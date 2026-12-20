@@ -1,0 +1,23 @@
+import type { Metadata, Viewport } from "next";
+import { RegisterServiceWorker } from "@/components/register-sw";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "PascalDent", template: "%s · PascalDent" },
+  description: "Gestión para consultorios odontológicos",
+  applicationName: "PascalDent",
+  appleWebApp: { capable: true, title: "PascalDent", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = { themeColor: "#0e7490" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="es-CO" className="h-full antialiased">
+      <body className="min-h-full flex flex-col">
+        {children}
+        <RegisterServiceWorker />
+      </body>
+    </html>
+  );
+}
