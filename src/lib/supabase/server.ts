@@ -10,6 +10,7 @@ export async function createClient() {
   }
   const cookieStore = await cookies();
   return createServerClient(url, key, {
+    db: { schema: "pascaldent" },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {

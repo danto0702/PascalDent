@@ -1,7 +1,9 @@
+begin;
+
 -- Seed: catálogo de features del MVP, planes, modos de interfaz y roles de sistema.
 -- Precios de los planes: pendientes del dueño (quedan en NULL).
 
-insert into public.features (code, module, name, description, depends_on) values
+insert into pascaldent.features (code, module, name, description, depends_on) values
   ('agenda',           'agenda',        'Agenda',                'Agenda por día/semana, profesional y sillón',                '{}'),
   ('pacientes',        'pacientes',     'Pacientes',             'Ficha configurable del paciente',                            '{}'),
   ('historia_clinica', 'clinica',       'Historia clínica',      'Historia clínica con trazabilidad (Res. 1995/1999)',         '{pacientes}'),
@@ -20,33 +22,33 @@ insert into public.features (code, module, name, description, depends_on) values
   ('sucursales',       'plataforma',    'Sucursales',            'Varias sedes y sillones por clínica',                        '{}'),
   ('recordatorios',    'agenda',        'Recordatorios',         'Recordatorios por correo y enlaces wa.me',                   '{agenda}');
 
-insert into public.plans (code, name, description, included_professionals) values
+insert into pascaldent.plans (code, name, description, included_professionals) values
   ('basico',  'Básico',  'Agenda, pacientes, historia clínica y caja',                1),
   ('pro',     'Pro',     'Básico + presupuestos, convenios y cobros flexibles',       1),
   ('premium', 'Premium', 'Todo el catálogo, incluido RIPS y varias sucursales',       1);
 
-insert into public.plan_features (plan_id, feature_code)
-select p.id, f.code from public.plans p join public.features f on
+insert into pascaldent.plan_features (plan_id, feature_code)
+select p.id, f.code from pascaldent.plans p join pascaldent.features f on
   (p.code = 'premium')
   or (p.code = 'pro' and f.code <> all (array['rips', 'sucursales']))
   or (p.code = 'basico' and f.code = any (array['agenda', 'pacientes', 'historia_clinica', 'odontograma',
                                                  'evoluciones', 'recetas', 'consentimientos', 'caja', 'recordatorios']));
 
-insert into public.ui_modes (code, name, description) values
+insert into pascaldent.ui_modes (code, name, description) values
   ('simple',   'Simple',   'Lo esencial: agenda, pacientes, historia y caja'),
   ('estandar', 'Estándar', 'Uso diario completo de un consultorio'),
   ('completo', 'Completo', 'Todas las funciones del plan');
 
-insert into public.ui_mode_features (mode_code, feature_code)
+insert into pascaldent.ui_mode_features (mode_code, feature_code)
 select 'simple', c from unnest(array['agenda', 'pacientes', 'historia_clinica', 'odontograma', 'evoluciones', 'recetas', 'caja']) c
 union all
 select 'estandar', c from unnest(array['agenda', 'pacientes', 'historia_clinica', 'odontograma', 'evoluciones', 'recetas', 'caja',
   'consentimientos', 'presupuestos', 'convenios', 'recordatorios', 'cobros_flexibles', 'pago_qr', 'reportes']) c
 union all
-select 'completo', code from public.features;
+select 'completo', code from pascaldent.features;
 
 -- Roles de sistema (clinic_id nulo).
-insert into public.roles (clinic_id, code, name, is_system) values
+insert into pascaldent.roles (clinic_id, code, name, is_system) values
   (null, 'owner',       'Dueño',          true),
   (null, 'admin',       'Administrador',  true),
   (null, 'profesional', 'Profesional',    true),
@@ -66,9 +68,11 @@ with allowed(role_code, feature_code) as (values
   ('caja', 'pacientes'), ('caja', 'presupuestos'), ('caja', 'caja'), ('caja', 'cobros_flexibles'), ('caja', 'pago_wompi'),
   ('caja', 'pago_qr'), ('caja', 'reportes')
 )
-insert into public.role_features (role_id, clinic_id, feature_code, enabled)
+insert into pascaldent.role_features (role_id, clinic_id, feature_code, enabled)
 select r.id, null, f.code, false
-from public.roles r
-cross join public.features f
+from pascaldent.roles r
+cross join pascaldent.features f
 where r.clinic_id is null and r.code in ('profesional', 'asistente', 'recepcion', 'caja')
   and not exists (select 1 from allowed a where a.role_code = r.code and a.feature_code = f.code);
+
+commit;
