@@ -1,26 +1,171 @@
 @import "tailwindcss";
 
+/* Tokens de PascalDent. El amarillo es acento accionable: nunca texto sobre fondo claro. */
+@theme {
+  --color-marino-50: #eef4fa;
+  --color-marino-100: #d9e5f1;
+  --color-marino-200: #b5cbe2;
+  --color-marino-300: #86a8cb;
+  --color-marino-400: #4f7caa;
+  --color-marino-500: #2a5c91;
+  --color-marino-600: #164a7e;
+  --color-marino-700: #0b4378;
+  --color-marino-800: #06406f;
+  --color-marino-900: #023867;
+  --color-marino-950: #01243f;
+
+  --color-amarillo-50: #fff9e0;
+  --color-amarillo-100: #fff1b3;
+  --color-amarillo-200: #ffe680;
+  --color-amarillo-300: #ffd84d;
+  --color-amarillo-400: #fdc303;
+  --color-amarillo-500: #e3ac00;
+  --color-amarillo-600: #b88a00;
+  --color-amarillo-700: #8a6700;
+  --color-amarillo-800: #5e4600;
+  --color-amarillo-900: #3b2c00;
+  --color-amarillo-950: #241a00;
+
+  --color-hueso: #fbfaf7;
+  --color-superficie: #ffffff;
+  --color-superficie-2: #f4f2ec;
+  --color-tinta: #0f2133;
+  --color-tinta-suave: #475a6e;
+  --color-linea: #d3dae3;
+  --color-linea-fuerte: #7a8ba0;
+
+  --color-exito: #1d6a44;
+  --color-exito-fondo: #e8f3ec;
+  --color-exito-borde: #a8d2ba;
+  --color-aviso: #7a5100;
+  --color-aviso-fondo: #fff4db;
+  --color-aviso-borde: #ecce8a;
+  --color-peligro: #a12f29;
+  --color-peligro-fondo: #fbeceb;
+  --color-peligro-borde: #e5aaa6;
+  --color-info: #1b5a8e;
+  --color-info-fondo: #e9f2fa;
+  --color-info-borde: #a9c9e4;
+
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --spacing: 4px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+
+  --shadow-sm: 0 1px 2px 0 rgb(2 56 103 / 0.08), 0 1px 1px 0 rgb(2 56 103 / 0.05);
+  --shadow-md: 0 4px 12px -2px rgb(2 56 103 / 0.12), 0 2px 4px -2px rgb(2 56 103 / 0.08);
+  --shadow-lg: 0 12px 28px -6px rgb(2 56 103 / 0.18), 0 4px 10px -4px rgb(2 56 103 / 0.1);
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.9rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.2rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.6rem;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --ring-color: #023867;
+  --ring-halo: rgb(253 195 3 / 0.6);
+  scrollbar-color: #7a8ba0 #f4f2ec;
+  scrollbar-width: thin;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  
-  
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-hueso);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--color-hueso);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.65rem;
+  caret-color: var(--color-marino-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cifras alineadas en datos: tablas, montos, horas, piezas FDI. */
+table,
+.datos,
+[data-datos],
+input[inputmode="numeric"],
+input[type="tel"],
+input[type="number"],
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-amarillo-300);
+  color: var(--color-marino-900);
+}
+
+/* Anillo de foco: marino + halo amarillo. Sobre fondos marino se invierte. */
+:focus-visible {
+  outline: 2px solid var(--ring-color);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ring-halo);
+  border-radius: var(--radius-md);
+}
+
+.superficie-marino {
+  --ring-color: #fdc303;
+  --ring-halo: rgb(253 195 3 / 0.35);
+  scrollbar-color: #4f7caa #01243f;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-superficie-2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-linea-fuerte);
+  border: 3px solid var(--color-superficie-2);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-marino-400);
+}
+
+/* Enlaces de texto: subrayado visible en marino, más grueso al pasar. */
+a:not([class]),
+.enlace {
+  color: var(--color-marino-700);
+  text-decoration: underline;
+  text-decoration-color: var(--color-marino-400);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+a:not([class]):hover,
+.enlace:hover {
+  color: var(--color-marino-900);
+  text-decoration-thickness: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

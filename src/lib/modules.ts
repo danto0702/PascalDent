@@ -1,0 +1,24 @@
+import type { FeatureCode } from "./features";
+
+export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion";
+
+export interface AppModule {
+  href: string;
+  label: string;
+  icon: ModuleIcon;
+  /** Feature que habilita el módulo; sin valor, el módulo siempre se muestra. */
+  feature?: FeatureCode;
+}
+
+export const APP_MODULES: readonly AppModule[] = [
+  { href: "/agenda", label: "Agenda", icon: "agenda", feature: "agenda" },
+  { href: "/pacientes", label: "Pacientes", icon: "pacientes", feature: "pacientes" },
+  { href: "/caja", label: "Caja", icon: "caja", feature: "caja" },
+  { href: "/reportes", label: "Reportes", icon: "reportes", feature: "reportes" },
+  { href: "/configuracion", label: "Configuración", icon: "configuracion" },
+];
+
+/** Deja solo los módulos cuya feature está habilitada para el usuario (la UI nunca es la única barrera). */
+export function visibleModules(enabled: Readonly<Record<string, boolean>>, modules: readonly AppModule[] = APP_MODULES): AppModule[] {
+  return modules.filter((m) => !m.feature || enabled[m.feature] === true);
+}

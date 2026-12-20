@@ -1,0 +1,143 @@
+"use client";
+
+import { CalendarDays, Ellipsis, LogOut, Settings, Users, Wallet, ChartColumn, X, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { cn } from "@/lib/cn";
+import type { AppModule, ModuleIcon } from "@/lib/modules";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+
+const ICONS: Record<ModuleIcon, LucideIcon> = {
+  agenda: CalendarDays,
+  pacientes: Users,
+  caja: Wallet,
+  reportes: ChartColumn,
+  configuracion: Settings,
+};
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Menú superior (escritorio). */
+export function TopNav({ modules }: { modules: AppModule[] }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Módulos" className="hidden md:block">
+      <ul className="flex items-stretch gap-1">
+        {modules.map((m) => {
+          const Icon = ICONS[m.icon];
+          const active = isActive(pathname, m.href);
+          return (
+            <li key={m.href}>
+              <Link
+                href={m.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10",
+                  active && "bg-white/10",
+                )}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+                {m.label}
+                {active ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+export function SignOutButton({ className, children }: { className?: string; children: React.ReactNode }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={className}
+      onClick={async () => {
+        setBusy(true);
+        await createBrowserSupabase()?.auth.signOut();
+        router.replace("/login");
+        router.refresh();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Menú inferior (móvil): hasta 4 accesos y «Más» con el resto y cerrar sesión. */
+export function BottomNav({ modules }: { modules: AppModule[] }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  // Con 5 módulos o menos caben 4 accesos + Más; «Más» siempre existe porque aloja cerrar sesión.
+  const main = modules.slice(0, 4);
+  const rest = modules.slice(4);
+  const tab = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold";
+
+  return (
+    <>
+      {open ? (
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Más opciones">
+          <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-marino-950/50" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-lg border-t border-linea bg-superficie p-4 pb-24 shadow-lg">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-lg font-bold text-marino-900">Más</p>
+              <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="flex size-11 items-center justify-center rounded-lg text-marino-900">
+                <X aria-hidden="true" className="size-6" />
+              </button>
+            </div>
+            <ul className="divide-y divide-linea">
+              {rest.map((m) => {
+                const Icon = ICONS[m.icon];
+                return (
+                  <li key={m.href}>
+                    <Link href={m.href} onClick={() => setOpen(false)} className="flex min-h-12 items-center gap-3 text-base font-semibold text-marino-900">
+                      <Icon aria-hidden="true" className="size-5" />
+                      {m.label}
+                    </Link>
+                  </li>
+                );
+              })}
+              <li>
+                <SignOutButton className="flex min-h-12 w-full items-center gap-3 text-base font-semibold text-peligro">
+                  <LogOut aria-hidden="true" className="size-5" />
+                  Cerrar sesión
+                </SignOutButton>
+              </li>
+            </ul>
+          </div>
+        </div>
+      ) : null}
+      <nav aria-label="Módulos" className="superficie-marino fixed inset-x-0 bottom-0 z-50 border-t border-marino-700 bg-marino-900 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <ul className="flex items-stretch px-1">
+          {main.map((m) => {
+            const Icon = ICONS[m.icon];
+            const active = isActive(pathname, m.href);
+            return (
+              <li key={m.href} className="flex flex-1">
+                <Link href={m.href} aria-current={active ? "page" : undefined} className={cn(tab, active ? "bg-white/10 text-white" : "text-marino-100")}>
+                  <Icon aria-hidden="true" className="size-6" />
+                  {m.label}
+                  <span aria-hidden="true" className={cn("h-1 w-6 rounded-full", active ? "bg-amarillo-400" : "bg-transparent")} />
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex flex-1">
+            <button type="button" aria-expanded={open} onClick={() => setOpen(true)} className={cn(tab, "text-marino-100")}>
+              <Ellipsis aria-hidden="true" className="size-6" />
+              Más
+              <span aria-hidden="true" className="h-1 w-6" />
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+}

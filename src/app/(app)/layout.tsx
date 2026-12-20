@@ -1,0 +1,74 @@
+export const dynamic = "force-dynamic";
+
+import { Building2, LogOut } from "lucide-react";
+import Image from "next/image";
+import { redirect } from "next/navigation";
+import { BottomNav, SignOutButton, TopNav } from "@/components/shell/app-nav";
+import { APP_MODULES, visibleModules } from "@/lib/modules";
+import { createClient } from "@/lib/supabase/server";
+
+/** Carga sesión, clínica y módulos habilitados. Devuelve null si no hay sesión (o falta configuración). */
+async function loadShell() {
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch {
+    return null; // faltan variables de entorno: /login muestra el aviso
+  }
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return null;
+
+  const { data: profile } = await supabase.from("profiles").select("clinic_id, full_name, is_platform_admin").eq("user_id", user.id).maybeSingle();
+  const clinicId = profile?.clinic_id ?? null;
+
+  let clinicName: string | null = null;
+  const enabled: Record<string, boolean> = {};
+  if (clinicId) {
+    const { data: clinic } = await supabase.from("clinics").select("name").eq("id", clinicId).maybeSingle();
+    clinicName = clinic?.name ?? null;
+    // feature_enabled() es la misma cascada que resolveFeature (plan, clínica, rol, usuario).
+    const codes = [...new Set(APP_MODULES.flatMap((m) => (m.feature ? [m.feature] : [])))];
+    await Promise.all(
+      codes.map(async (code) => {
+        const { data: ok } = await supabase.rpc("feature_enabled", { clinic: clinicId, user: user.id, code });
+        enabled[code] = ok === true;
+      }),
+    );
+  }
+  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled };
+}
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const shell = await loadShell();
+  if (!shell) redirect("/login");
+
+  const modules = visibleModules(shell.enabled);
+  // Sin clínica (p. ej. super administrador) solo queda Configuración.
+  return (
+    <div className="flex min-h-dvh flex-col bg-hueso">
+      <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-4 px-4 lg:px-6">
+          <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
+          <span className="hidden text-lg font-bold sm:inline">PascalDent</span>
+          <div className="ml-2 flex-1">
+            <TopNav modules={modules} />
+          </div>
+          <div className="flex min-w-0 items-center gap-2 text-sm" title="Clínica activa">
+            <Building2 aria-hidden="true" className="size-5 shrink-0 text-amarillo-300" />
+            <span className="min-w-0 truncate font-semibold">
+              <span className="sr-only">Clínica: </span>
+              {shell.clinicName ?? (shell.isPlatformAdmin ? "Plataforma" : "Sin clínica")}
+            </span>
+          </div>
+          <SignOutButton className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold text-white hover:bg-white/10 md:flex">
+            <LogOut aria-hidden="true" className="size-5" />
+            Salir
+          </SignOutButton>
+        </div>
+      </header>
+      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 md:pb-0">{children}</div>
+      <BottomNav modules={modules} />
+    </div>
+  );
+}
