@@ -7,7 +7,11 @@ import { cambiarEstadoPaciente } from "@/app/(app)/pacientes/actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { ESTADO_LABEL, ESTADO_TONO } from "@/lib/agenda/estados";
+import { fechaCorta, fechaEnZona, fechaLarga, horaLegible, minutosDelDia } from "@/lib/agenda/tiempo";
+import type { CitaProxima } from "@/lib/agenda/data.server";
 import { REGIMEN_LABEL, SEXO_LABEL, TIPO_DOCUMENTO_LABEL, type ConfigCampos } from "@/lib/pacientes/constantes";
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
@@ -29,7 +33,7 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo }: { paciente: PacienteFila; config: ConfigCampos; modo: string }) {
+export function FichaPaciente({ paciente, config, modo, proximas }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null }) {
   const router = useRouter();
   const [pestana, setPestana] = useState<PestanaId>("datos");
   const [confirmar, setConfirmar] = useState(false);
@@ -127,7 +131,27 @@ export function FichaPaciente({ paciente, config, modo }: { paciente: PacienteFi
         </section>
         <section className="rounded-lg border border-linea bg-superficie p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><CalendarDays aria-hidden="true" className="size-5" />Próximas citas</h2>
-          <p className="mt-3 text-base text-tinta-suave">Todavía no hay citas para mostrar. Cuando la agenda esté lista, las próximas aparecerán aquí.</p>
+          {proximas && proximas.citas.length ? (
+            <ul className="mt-3 divide-y divide-linea">
+              {proximas.citas.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="datos text-base font-semibold text-tinta">{fechaLarga(fechaEnZona(c.inicio, proximas.timezone))}, {horaLegible(minutosDelDia(c.inicio, proximas.timezone))}</p>
+                    <p className="truncate text-sm text-tinta-suave">{c.profesional}{c.motivo ? ` · ${c.motivo}` : ""}</p>
+                  </div>
+                  <Badge tone={ESTADO_TONO[c.estado]}>{ESTADO_LABEL[c.estado]}</Badge>
+                  <Link href={`/agenda?fecha=${fechaEnZona(c.inicio, proximas.timezone)}`} className="min-h-11 content-center text-sm font-semibold" aria-label={`Ver en la agenda, ${fechaCorta(fechaEnZona(c.inicio, proximas.timezone))}`}>Ver en la agenda</Link>
+                </li>
+              ))}
+            </ul>
+          ) : proximas ? (
+            <p className="mt-3 text-base text-tinta-suave">Este paciente no tiene citas próximas.</p>
+          ) : (
+            <p className="mt-3 text-base text-tinta-suave">La agenda no está disponible para tu usuario, por eso no podemos mostrar las citas.</p>
+          )}
+          {proximas ? (
+            <Link href={`/agenda?paciente=${paciente.id}`} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-amarillo-500 bg-amarillo-400 px-5 text-base font-semibold text-marino-900 no-underline shadow-sm hover:bg-amarillo-300">Agendar una cita</Link>
+          ) : null}
         </section>
         <section className="rounded-lg border border-linea bg-superficie p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><Wallet aria-hidden="true" className="size-5" />Saldo</h2>

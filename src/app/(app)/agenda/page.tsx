@@ -1,11 +1,20 @@
-import { EstadoMarca } from "@/components/shell/estado-marca";
+import { redirect } from "next/navigation";
+import { AgendaView } from "@/components/agenda/agenda-view";
+import { cargarAgenda, contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
+import { obtenerPaciente } from "@/lib/pacientes/data.server";
 
 export const metadata = { title: "Agenda" };
 
-export default function AgendaPage() {
-  return (
-    <EstadoMarca compacto titulo="Agenda: en construcción" href="/" accion="Ir al inicio">
-      Estamos preparando este módulo. Pronto lo verás aquí.
-    </EstadoMarca>
-  );
+export default async function AgendaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const ctx = await contextoAgenda();
+  if (!ctx) redirect("/login");
+  const [datos, esAdmin] = await Promise.all([cargarAgenda(ctx, sp), esAdminDeClinica(ctx.supabase)]);
+  // /agenda?paciente=<id> abre «Nueva cita» con ese paciente (enlace desde su ficha).
+  const idPaciente = Array.isArray(sp.paciente) ? sp.paciente[0] : sp.paciente;
+  const paciente = idPaciente ? await obtenerPaciente(ctx.supabase, idPaciente) : null;
+  const pacienteInicial = paciente
+    ? { id: paciente.id, nombre: `${paciente.nombres} ${paciente.apellidos}`.trim(), documento: `${paciente.tipo_documento} ${paciente.numero_documento}`, telefono: paciente.telefono_movil }
+    : null;
+  return <AgendaView datos={{ ...datos, esAdmin, pacienteInicial }} />;
 }
