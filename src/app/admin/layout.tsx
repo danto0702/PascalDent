@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 
 import Image from "next/image";
 import { AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
+import { BottomNav } from "@/components/shell/app-nav";
+import { ADMIN_MODULES } from "@/lib/modules";
 import { requirePlatformAdmin } from "@/lib/auth.server";
 
 export const metadata = { title: { default: "Plataforma", template: "%s · Plataforma · PascalDent" } };
@@ -16,18 +18,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <span className="text-lg font-bold">
             PascalDent<span className="hidden font-normal text-marino-200 sm:inline"> · Plataforma</span>
           </span>
-          <div className="order-last w-full pb-2 sm:order-none sm:ml-2 sm:w-auto sm:flex-1 sm:pb-0">
+          <div className="ml-2 hidden flex-1 md:block">
             <AdminNav />
           </div>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden max-w-60 truncate text-sm text-marino-100 md:inline" title="Super administrador">
               {profile?.full_name ?? user.email}
             </span>
-            <AdminSignOut />
+            <span className="hidden md:inline"><AdminSignOut /></span>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 lg:px-6 lg:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-24 md:pb-8 lg:px-6 lg:py-8">{children}</main>
+      <BottomNav modules={[...ADMIN_MODULES]} />
     </div>
   );
 }

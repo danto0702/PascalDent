@@ -4,8 +4,7 @@ import { Building2, LogOut } from "lucide-react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { BottomNav, SignOutButton, TopNav } from "@/components/shell/app-nav";
-import { getSessionState } from "@/lib/auth.server";
-import { APP_MODULES, visibleModules } from "@/lib/modules";
+import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 
 /** Carga sesión, clínica y módulos habilitados. Devuelve null si no hay sesión (o falta configuración). */
@@ -43,11 +42,9 @@ async function loadShell() {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const shell = await loadShell();
   if (!shell) redirect("/login");
-  // Defensa en profundidad: el proxy ya lo hace, pero la página no confía solo en él.
-  const state = await getSessionState();
-  if (state?.mfaPath) redirect(state.mfaPath);
 
-  const modules = visibleModules(shell.enabled);
+  // El super administrador sin clínica navega por la consola, no por módulos de clínica.
+  const modules = shell.isPlatformAdmin && !shell.clinicName ? [...ADMIN_MODULES] : visibleModules(shell.enabled);
   // Sin clínica (p. ej. super administrador) solo queda Configuración.
   return (
     <div className="flex min-h-dvh flex-col bg-hueso">

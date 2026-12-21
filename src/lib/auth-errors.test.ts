@@ -15,17 +15,12 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ code: "over_request_rate_limit" })).toMatch(/Espera unos minutos/);
     expect(authErrorMessage({ status: 429 })).toMatch(/Espera unos minutos/);
   });
-  it("errores de código 2FA", () => {
-    expect(authErrorMessage({ code: "mfa_verification_failed" }, "mfa")).toMatch(/6 dígitos/);
-    expect(authErrorMessage({ code: "mfa_challenge_expired" }, "mfa")).toMatch(/venció/);
-  });
   it("mensaje antiguo sin code", () => {
     expect(authErrorMessage({ message: "Invalid login credentials" })).toMatch(/correo o la contraseña/);
   });
   it("errores 5xx y desconocidos", () => {
     expect(authErrorMessage({ status: 503 })).toMatch(/nuestro lado/);
     expect(authErrorMessage(undefined)).toMatch(/Inténtalo de nuevo/);
-    expect(authErrorMessage(null, "mfa")).toMatch(/app de autenticación/);
   });
   it("nunca expone el texto técnico original", () => {
     expect(authErrorMessage({ message: "JWT expired at xyz" })).not.toMatch(/JWT/);
@@ -61,8 +56,7 @@ describe("errores de recuperación de contraseña", () => {
     expect(authErrorMessage({ code: "otp_expired" }, "reset")).toMatch(/venció/);
     expect(authErrorMessage({ code: "flow_state_not_found" }, "reset")).toMatch(/Pide uno nuevo/);
   });
-  it("misma contraseña y aal insuficiente", () => {
+  it("misma contraseña", () => {
     expect(authErrorMessage({ code: "same_password" }, "reset")).toMatch(/distinta/);
-    expect(authErrorMessage({ code: "insufficient_aal" }, "reset")).toMatch(/dos pasos/);
   });
 });

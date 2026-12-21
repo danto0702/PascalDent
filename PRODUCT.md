@@ -10,7 +10,7 @@ web
 - Recepción y caja de consultorios odontológicos en Colombia: agendan, reciben pacientes, cobran abonos y emiten recibos.
 - Odontólogos: consultan y llenan la historia clínica, el odontograma, las evoluciones y los consentimientos junto al sillón.
 - Dueños de clínica: configuran precios, usuarios, sucursales y reportes.
-- Super administrador de la plataforma (el dueño de PascalDent): gestiona clínicas, planes y activa o apaga funciones.
+- Super administrador de la plataforma (el dueño de PascalDent): gestiona clínicas, planes y usuarios (crea las cuentas y entrega usuario y contraseña) y activa o apaga funciones.
 - Uso repartido por igual entre computador y celular/tablet. Muchos usuarios son mayores o tienen poca experiencia digital.
 
 ## Product Purpose
@@ -25,6 +25,7 @@ Consultorios pequeños y medianos; recepción con atención simultánea al telé
 
 ## Capabilities and Constraints
 - MVP: ver docs/PLAN.md §5. Next.js PWA + Supabase; multi-clínica con RLS.
+- Acceso solo con usuario y contraseña, sin segundo factor (decisión del dueño, para usuarios con poca experiencia digital). La seguridad se apoya en contraseñas robustas generadas por el super administrador, sesiones revocables, desactivación de cuentas y auditoría.
 - Colombia: COP, RIPS, CUPS, CIE-10/11, Ley 1581, Res. 1995/1999 (la historia clínica no se borra y es auditable).
 - Sin decidir: precios de los planes en COP y proveedor de facturación DIAN (fase 2).
 

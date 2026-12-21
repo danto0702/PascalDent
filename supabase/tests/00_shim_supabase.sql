@@ -13,7 +13,7 @@ create or replace function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth, public to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
--- auth.jwt() como en Supabase: los claims de la petición (incluye "aal": aal1 | aal2).
+-- auth.jwt() como en Supabase: los claims de la petición.
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb
 $$;

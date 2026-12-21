@@ -8,14 +8,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Label } from "@/components/ui/label";
-import { OtpInput } from "@/components/ui/otp-input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { validateNewPassword } from "@/lib/password";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { AuthCard } from "./auth-card";
 
-type Phase = "verificando" | "codigo" | "formulario" | "invalido" | "hecho";
+type Phase = "verificando" | "formulario" | "invalido" | "hecho";
 
 /** Lee errores que Supabase pone en el fragmento (#error_code=otp_expired&...) o en la consulta. */
 function linkError(params: URLSearchParams): { code?: string } | null {
@@ -31,8 +30,6 @@ export function ResetView() {
   const started = useRef(false);
   const [phase, setPhase] = useState<Phase>("verificando");
   const [error, setError] = useState<string | null>(null);
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ password?: string; confirm?: string }>({});
@@ -59,40 +56,12 @@ export function ResetView() {
       }
       // Que el enlace no quede en la barra de direcciones ni en el historial.
       window.history.replaceState(null, "", "/restablecer");
-      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-        const { data: f } = await supabase.auth.mfa.listFactors();
-        setFactorId(f?.totp[0]?.id ?? null);
-        setPhase("codigo");
-      } else setPhase("formulario");
+      setPhase("formulario");
     })().catch((err) => {
       setError(authErrorMessage(err, "reset"));
       setPhase("invalido");
     });
   }, [params]);
-
-  async function verifyCode(value = otp) {
-    setError(null);
-    if (value.length !== 6) return setError("El código debe tener 6 dígitos. Complétalo y vuelve a tocar «Verificar».");
-    const supabase = createBrowserSupabase();
-    if (!supabase || !factorId) return;
-    setBusy(true);
-    try {
-      const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId });
-      if (chErr || !ch) return setError(authErrorMessage(chErr, "mfa"));
-      const { error: vErr } = await supabase.auth.mfa.verify({ factorId, challengeId: ch.id, code: value });
-      if (vErr) {
-        setError(authErrorMessage(vErr, "mfa"));
-        setOtp("");
-        return;
-      }
-      setPhase("formulario");
-    } catch (err) {
-      setError(authErrorMessage(err, "mfa"));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -130,16 +99,6 @@ export function ResetView() {
           <Alert tone="peligro" className="mt-4">{error}</Alert>
           <Link href="/recuperar" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-lg border border-amarillo-500 bg-amarillo-400 px-5 text-lg font-semibold text-marino-900 hover:bg-amarillo-300">Pedir un enlace nuevo</Link>
         </div>
-      ) : null}
-
-      {phase === "codigo" ? (
-        <form onSubmit={(e) => { e.preventDefault(); void verifyCode(); }}>
-          <h1 className="mt-4 text-3xl font-bold text-marino-900">Primero confirma que eres tú</h1>
-          <p className="mt-1.5 text-tinta-suave">Escribe el código de 6 dígitos de tu app de autenticación.</p>
-          <div className="mt-6"><OtpInput value={otp} onChange={setOtp} onComplete={(v) => void verifyCode(v)} disabled={busy} invalid={Boolean(error)} autoFocus /></div>
-          {error ? <Alert tone="peligro" className="mt-4">{error}</Alert> : null}
-          <Button type="submit" block loading={busy} loadingText="Verificando…" className="mt-5 min-h-12 text-lg">Verificar</Button>
-        </form>
       ) : null}
 
       {phase === "formulario" ? (

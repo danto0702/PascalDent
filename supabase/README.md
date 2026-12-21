@@ -16,5 +16,6 @@ Permisos: `anon` solo tiene `usage` sobre el esquema (no lee tablas); `authentic
 
 Pruebas SQL (Postgres local, incluye la comprobación de que no se crea ningún objeto fuera de `pascaldent`): `su postgres -c "$PWD/supabase/tests/run.sh"`.
 
-Segundo factor (migración 20261220000004): `pascaldent.is_aal2()` lee `auth.jwt()->>'aal'`. Las políticas de escritura de platform_admin y clinic_admin exigen aal2; las lecturas siguen con aal1. Aplicar esta migración en la base real solo después de que el super administrador y los dueños tengan su 2FA activa (flujo /seguridad/activar-2fa); de lo contrario quedarían sin poder escribir.
+Usuarios (migración 20261221000001): `pascaldent.profiles.username` (único, minúsculas/números/punto/guion, 3 a 30). El correo interno de una cuenta es `<usuario>@usuarios.pascaldent.lat`; el login acepta «usuario o correo». No hay segundo factor: el acceso es usuario y contraseña y las cuentas las crea el super administrador.
 
+Edge Function `supabase/functions/pascaldent-usuarios/index.ts` (crear, restablecer contraseña, desactivar). Verifica el JWT y `is_platform_admin`; usa `SUPABASE_SERVICE_ROLE_KEY` (la inyecta la plataforma, nunca va en el repositorio). La migración le da a `service_role` los permisos mínimos sobre `pascaldent`. Despliegue: `supabase functions deploy pascaldent-usuarios --project-ref <ref>`.

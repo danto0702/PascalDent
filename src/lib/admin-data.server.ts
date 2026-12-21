@@ -90,3 +90,23 @@ export async function loadClinicFeatureInput(db: Db, clinicId: string): Promise<
     },
   };
 }
+
+export interface UserRow {
+  user_id: string;
+  full_name: string | null;
+  username: string | null;
+  is_platform_admin: boolean;
+  clinic_id: string | null;
+  role_id: string | null;
+}
+export interface RoleRow { id: string; clinic_id: string | null; code: string; name: string }
+
+/** Perfiles, clínicas y roles para /admin/usuarios (el super administrador ve todo por RLS). */
+export async function loadUsersData(db: Db): Promise<{ users: UserRow[]; clinics: { id: string; name: string }[]; roles: RoleRow[] }> {
+  const [{ data: users }, { data: clinics }, { data: roles }] = await Promise.all([
+    db.from("profiles").select("user_id, full_name, username, is_platform_admin, clinic_id, role_id").order("created_at", { ascending: false }).limit(500),
+    db.from("clinics").select("id, name").order("name"),
+    db.from("roles").select("id, clinic_id, code, name").order("name"),
+  ]);
+  return { users: (users ?? []) as UserRow[], clinics: (clinics ?? []) as { id: string; name: string }[], roles: (roles ?? []) as RoleRow[] };
+}

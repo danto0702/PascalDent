@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { FdiGrid } from "@/components/brand/fdi-grid";
 
-/** Marco de las pantallas de cuenta (2FA, recuperar, restablecer): barra marino, tarjeta clara y la pieza FDI del paso. */
+/** Marco de las pantallas de cuenta (recuperar, restablecer): barra marino, tarjeta clara y la pieza FDI del paso. */
 export function AuthCard({
   piece,
   stepLabel,

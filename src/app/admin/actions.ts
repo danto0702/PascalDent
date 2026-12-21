@@ -9,17 +9,16 @@ import type { createClient } from "@/lib/supabase/server";
 type Db = Awaited<ReturnType<typeof createClient>>;
 type Ctx = { db: Db; userId: string };
 
-/** Solo el super administrador con segundo factor. La base lo exige otra vez (is_platform_admin + is_aal2). */
+/** Solo el super administrador. La base lo exige otra vez (política is_platform_admin). */
 async function adminContext(): Promise<Ctx | { error: string }> {
   const s = await getSessionState();
   if (!s) return { error: "Tu sesión terminó. Vuelve a ingresar." };
   if (!s.profile?.is_platform_admin) return { error: "No tienes permiso para hacer este cambio." };
-  if (s.mfaPath) return { error: "Confirma tu código de verificación en dos pasos para hacer cambios." };
   return { db: s.supabase, userId: s.user.id };
 }
 
 function failed(message: string, code?: string): ActionResult {
-  if (code === "42501") return { ok: false, error: "La base de datos rechazó el cambio: se requiere verificación en dos pasos vigente. Vuelve a ingresar y confirma tu código." };
+  if (code === "42501") return { ok: false, error: "La base de datos rechazó el cambio por permisos. Vuelve a ingresar e inténtalo de nuevo." };
   return { ok: false, error: message };
 }
 
@@ -56,7 +55,7 @@ export async function updateClinic(_prev: ActionResult | null, form: FormData): 
   if (!old) return { ok: false, error: "No encontramos la clínica. Puede que ya no exista." };
   const { data, error } = await ctx.db.from("clinics").update({ plan_id: planId, ui_mode_code: mode, status }).eq("id", id).select("id");
   if (error) return failed("No pudimos guardar los cambios. Inténtalo de nuevo.", error.code);
-  if (!data?.length) return failed("La base de datos no aplicó el cambio (permiso o verificación en dos pasos). Vuelve a ingresar e inténtalo.");
+  if (!data?.length) return failed("La base de datos no aplicó el cambio (permiso). Vuelve a ingresar e inténtalo.");
   const warn = await audit(ctx, { clinic_id: id, action: "clinica.editar", table_name: "clinics", record_id: id, old_data: old, new_data: { plan_id: planId, ui_mode_code: mode, status } });
   revalidatePath("/admin/clinicas");
   revalidatePath(`/admin/clinicas/${id}`);
@@ -106,7 +105,7 @@ export async function updatePlanPrices(_prev: ActionResult | null, form: FormDat
   if (!old) return { ok: false, error: "No encontramos el plan." };
   const { data, error } = await ctx.db.from("plans").update({ base_price_cop: basePrice, extra_professional_price_cop: extraPrice }).eq("id", planId).select("id");
   if (error) return failed("No pudimos guardar los precios. Inténtalo de nuevo.", error.code);
-  if (!data?.length) return failed("La base de datos no aplicó el cambio (permiso o verificación en dos pasos). Vuelve a ingresar e inténtalo.");
+  if (!data?.length) return failed("La base de datos no aplicó el cambio (permiso). Vuelve a ingresar e inténtalo.");
   const warn = await audit(ctx, { clinic_id: null, action: "plan.precios", table_name: "plans", record_id: planId, old_data: old, new_data: { base_price_cop: basePrice, extra_professional_price_cop: extraPrice } });
   revalidatePath("/admin/planes");
   return { ok: true, message: `Precios guardados.${warn ?? ""}` };

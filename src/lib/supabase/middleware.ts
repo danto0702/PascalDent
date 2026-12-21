@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { gatePath, isPublicPath, isSecurityPath, mfaGate, requiresTwoFactor } from "../mfa-gate";
+import { isPublicPath } from "../routes";
 
 /**
  * Renueva la sesión (cookies) y protege las rutas privadas:
- * sin sesión → /login; con sesión pero sin el segundo factor → activar o verificar 2FA.
- * El proxy solo orienta: cada layout y Server Action vuelve a comprobar, y la base exige aal2.
+ * sin sesión → /login. El proxy solo orienta: cada layout y Server Action vuelve a comprobar
+ * y la base de datos aplica Row Level Security.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,19 +36,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (isPublicPath(pathname)) return response;
     return withCookies(redirectTo(request, "/login", pathname + request.nextUrl.search), response);
   }
-  if (isPublicPath(pathname) || pathname === "/seguridad") return response;
-
-  // Páginas de seguridad: solo requieren sesión; /seguridad/* decide por su cuenta si ya no hacen falta.
-  if (isSecurityPath(pathname)) return response;
-
-  const { data: profile } = await supabase.from("profiles").select("is_platform_admin, roles(code)").eq("user_id", user.id).maybeSingle();
-  const role = profile?.roles as { code?: string } | { code?: string }[] | null | undefined;
-  const roleCode = Array.isArray(role) ? role[0]?.code : role?.code;
-  const required = requiresTwoFactor({ isPlatformAdmin: profile?.is_platform_admin === true, roleCode });
-
-  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const target = gatePath(mfaGate({ required, currentLevel: aal?.currentLevel, nextLevel: aal?.nextLevel }));
-  if (target) return withCookies(redirectTo(request, target, pathname + request.nextUrl.search), response);
   return response;
 }
 

@@ -1,9 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { requireFeature } from "@/lib/features.server";
+import { FeatureGate } from "@/components/shell/feature-gate";
 
-// Ejemplo del patrón: cada módulo bloquea su árbol de rutas con requireFeature en su layout.
-export default async function AgendaLayout({ children }: { children: React.ReactNode }) {
-  await requireFeature("agenda");
-  return <>{children}</>;
+// Patrón: cada módulo bloquea su árbol de rutas con FeatureGate (misma cascada feature_enabled de la base).
+export default function AgendaLayout({ children }: { children: React.ReactNode }) {
+  return <FeatureGate code="agenda">{children}</FeatureGate>;
 }

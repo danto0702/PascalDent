@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion";
+export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes";
 
 export interface AppModule {
   href: string;
@@ -17,6 +17,18 @@ export const APP_MODULES: readonly AppModule[] = [
   { href: "/reportes", label: "Reportes", icon: "reportes", feature: "reportes" },
   { href: "/configuracion", label: "Configuración", icon: "configuracion" },
 ];
+
+/** Consola del super administrador (menú superior e inferior). */
+export const ADMIN_MODULES: readonly AppModule[] = [
+  { href: "/admin/clinicas", label: "Clínicas", icon: "clinicas" },
+  { href: "/admin/usuarios", label: "Usuarios", icon: "usuarios" },
+  { href: "/admin/planes", label: "Planes", icon: "planes" },
+];
+
+/** Dónde empieza cada persona: el super administrador sin clínica en la consola, el resto en su agenda. */
+export function homePathFor(profile: { clinic_id: string | null; is_platform_admin: boolean } | null): string {
+  return profile?.is_platform_admin && !profile.clinic_id ? "/admin" : "/agenda";
+}
 
 /** Deja solo los módulos cuya feature está habilitada para el usuario (la UI nunca es la única barrera). */
 export function visibleModules(enabled: Readonly<Record<string, boolean>>, modules: readonly AppModule[] = APP_MODULES): AppModule[] {

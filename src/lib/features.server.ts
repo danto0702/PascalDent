@@ -1,5 +1,5 @@
 import "server-only";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import type { FeatureCode } from "./features";
 import { createClient } from "./supabase/server";
 
@@ -24,10 +24,10 @@ export async function checkFeature(
 
 /**
  * Bloquea la ruta (Server Component, layout o Route Handler) si la feature está apagada para el usuario.
- * Sin sesión redirige a /login; sin permiso responde 404 para no revelar módulos apagados.
+ * Sin sesión redirige a /login; sin permiso devuelve "denied" y el layout muestra el estado vacío (no un 404 crudo).
  * La decisión la toma la función SQL feature_enabled(), la misma que usa la base de datos.
  */
-export async function requireFeature(code: FeatureCode): Promise<void> {
+export async function requireFeature(code: FeatureCode): Promise<"ok" | "denied"> {
   const supabase = await createClient();
   const result = await checkFeature(code, {
     getUser: async () => {
@@ -45,5 +45,5 @@ export async function requireFeature(code: FeatureCode): Promise<void> {
     },
   });
   if (result === "anonymous") redirect("/login");
-  if (result === "denied") notFound();
+  return result === "denied" ? "denied" : "ok";
 }

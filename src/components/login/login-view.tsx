@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,69 +10,52 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { OtpInput } from "@/components/ui/otp-input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { authErrorMessage, safeNextPath, validateCredentials } from "@/lib/auth-errors";
+import { authErrorMessage, safeNextPath } from "@/lib/auth-errors";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { loginToEmail, validateLoginIdentifier } from "@/lib/usuarios";
 
-type Step = "credenciales" | "codigo";
-
-// Cada paso ilumina una pieza: 11 para entrar, 21 (su vecina) para verificar.
-const STEP_PIECE: Record<Step, number> = { credenciales: 11, codigo: 21 };
+// El paso del código ya no existe: la pieza 11 es la de entrar.
+const PIECE = 11;
 
 export function LoginView() {
   const router = useRouter();
   const params = useSearchParams();
-  const ids = { email: useId(), password: useId(), emailErr: useId(), passErr: useId(), otpErr: useId() };
+  const ids = { login: useId(), password: useId(), loginErr: useId(), passErr: useId() };
 
   const configured = isSupabaseConfigured();
-  const [step, setStep] = useState<Step>("credenciales");
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
-  const [code, setCode] = useState("");
-  const [factorId, setFactorId] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ login?: string; password?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const piece = STEP_PIECE[step];
+  const piece = PIECE;
 
   function goNext() {
-    router.replace(safeNextPath(params.get("next")));
+    const next = params.get("next");
+    // Sin destino pedido, «/» decide: super administrador a /admin, el resto a su agenda.
+    router.replace(next ? safeNextPath(next, "/") : "/");
     router.refresh();
   }
 
   async function submitCredentials(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const invalid = validateCredentials({ email, password });
-    setFieldErrors(invalid ?? {});
-    if (invalid) return;
+    const invalid: { login?: string; password?: string } = {};
+    const loginErr = validateLoginIdentifier(login);
+    if (loginErr) invalid.login = loginErr;
+    if (!password) invalid.password = "Escribe tu contraseña.";
+    setFieldErrors(invalid);
+    if (invalid.login || invalid.password) return;
     const supabase = createBrowserSupabase();
     if (!supabase) return;
 
     setBusy(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: loginToEmail(login), password });
       if (signInError) {
         setError(authErrorMessage(signInError, "login"));
-        return;
-      }
-      const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aalError) {
-        setError(authErrorMessage(aalError, "login"));
-        return;
-      }
-      if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-        const totp = factors?.totp?.[0];
-        if (factorsError || !totp) {
-          setError(authErrorMessage(factorsError ?? { code: "mfa_verification_failed" }, "mfa"));
-          return;
-        }
-        setFactorId(totp.id);
-        setCode("");
-        setStep("codigo");
         return;
       }
       goNext();
@@ -82,43 +64,6 @@ export function LoginView() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function submitCode(value = code) {
-    setError(null);
-    if (value.length !== 6) {
-      setError("El código debe tener 6 dígitos. Complétalo y vuelve a tocar «Verificar».");
-      return;
-    }
-    const supabase = createBrowserSupabase();
-    if (!supabase || !factorId) return;
-    setBusy(true);
-    try {
-      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
-      if (challengeError || !challenge) {
-        setError(authErrorMessage(challengeError, "mfa"));
-        return;
-      }
-      const { error: verifyError } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code: value });
-      if (verifyError) {
-        setError(authErrorMessage(verifyError, "mfa"));
-        setCode("");
-        return;
-      }
-      goNext();
-    } catch (err) {
-      setError(authErrorMessage(err, "mfa"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function backToCredentials() {
-    await createBrowserSupabase()?.auth.signOut();
-    setStep("credenciales");
-    setCode("");
-    setError(null);
-    setPassword("");
   }
 
   return (
@@ -137,7 +82,7 @@ export function LoginView() {
             title={`Cuadrícula de piezas dentales FDI con la pieza ${piece} resaltada`}
           />
           <p className="mt-4 text-sm text-marino-200" data-datos="">
-            Paso {step === "credenciales" ? 1 : 2} de 2 · pieza {piece}
+            Pieza {piece}
           </p>
         </div>
       </aside>
@@ -156,100 +101,56 @@ export function LoginView() {
             </Alert>
           ) : null}
 
-          {step === "credenciales" ? (
-            <form onSubmit={submitCredentials} noValidate aria-labelledby="login-titulo">
-              <h1 id="login-titulo" className="text-3xl font-bold text-marino-900">
-                Ingresar
-              </h1>
-              <p className="mt-1.5 text-tinta-suave">Usa el correo y la contraseña de tu cuenta.</p>
+          <form onSubmit={submitCredentials} noValidate aria-labelledby="login-titulo">
+            <h1 id="login-titulo" className="text-3xl font-bold text-marino-900">
+              Ingresar
+            </h1>
+            <p className="mt-1.5 text-tinta-suave">Usa tu usuario (o tu correo) y tu contraseña.</p>
 
-              <div className="mt-7">
-                <Label htmlFor={ids.email}>Correo electrónico</Label>
-                <Input
-                  id={ids.email}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  invalid={Boolean(fieldErrors.email)}
-                  aria-describedby={fieldErrors.email ? ids.emailErr : undefined}
-                  disabled={busy || !configured}
-                />
-                <FieldError id={ids.emailErr}>{fieldErrors.email}</FieldError>
-              </div>
+            <div className="mt-7">
+              <Label htmlFor={ids.login}>Usuario o correo</Label>
+              <Input
+                id={ids.login}
+                type="text"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={login}
+                onChange={(e) => setLogin(e.target.value)}
+                invalid={Boolean(fieldErrors.login)}
+                aria-describedby={fieldErrors.login ? ids.loginErr : undefined}
+                disabled={busy || !configured}
+              />
+              <FieldError id={ids.loginErr}>{fieldErrors.login}</FieldError>
+            </div>
 
-              <div className="mt-5">
-                <Label htmlFor={ids.password}>Contraseña</Label>
-                <PasswordInput
-                  id={ids.password}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={fieldErrors.password ? ids.passErr : undefined}
-                  disabled={busy || !configured}
-                />
-                <FieldError id={ids.passErr}>{fieldErrors.password}</FieldError>
-              </div>
+            <div className="mt-5">
+              <Label htmlFor={ids.password}>Contraseña</Label>
+              <PasswordInput
+                id={ids.password}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? ids.passErr : undefined}
+                disabled={busy || !configured}
+              />
+              <FieldError id={ids.passErr}>{fieldErrors.password}</FieldError>
+            </div>
 
-              <div className="mt-3">
-                <Link href={`/recuperar${email.trim() ? `?correo=${encodeURIComponent(email.trim())}` : ""}`} className="enlace inline-flex min-h-11 items-center text-base">
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
+            <div className="mt-3">
+              <Link href={`/recuperar${login.includes("@") ? `?correo=${encodeURIComponent(login.trim())}` : ""}`} className="enlace inline-flex min-h-11 items-center text-base">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
 
-              {error ? <Alert tone="peligro" className="mt-3">{error}</Alert> : null}
+            {error ? <Alert tone="peligro" className="mt-3">{error}</Alert> : null}
 
-              <Button type="submit" block loading={busy} loadingText="Entrando…" disabled={!configured} className="mt-5 min-h-12 text-lg">
-                Entrar
-              </Button>
-            </form>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void submitCode();
-              }}
-              aria-labelledby="codigo-titulo"
-            >
-              <div className="flex size-12 items-center justify-center rounded-lg bg-marino-900 text-white">
-                <ShieldCheck aria-hidden="true" className="size-6" />
-              </div>
-              <h1 id="codigo-titulo" className="mt-4 text-3xl font-bold text-marino-900">
-                Código de verificación
-              </h1>
-              <p className="mt-1.5 text-tinta-suave">Abre tu app de autenticación y escribe el código de 6 dígitos que aparece para PascalDent.</p>
-
-              <div className="mt-7">
-                <OtpInput
-                  value={code}
-                  onChange={setCode}
-                  onComplete={(v) => void submitCode(v)}
-                  disabled={busy}
-                  invalid={Boolean(error)}
-                  autoFocus
-                  describedBy={error ? ids.otpErr : undefined}
-                />
-              </div>
-
-              {error ? (
-                <div id={ids.otpErr}>
-                  <Alert tone="peligro" className="mt-4">{error}</Alert>
-                </div>
-              ) : null}
-
-              <Button type="submit" block loading={busy} loadingText="Verificando…" className="mt-5 min-h-12 text-lg">
-                Verificar
-              </Button>
-              <Button type="button" variant="fantasma" block onClick={backToCredentials} disabled={busy} className="mt-2">
-                <ArrowLeft aria-hidden="true" className="size-5" />
-                Volver
-              </Button>
-            </form>
-          )}
+            <Button type="submit" block loading={busy} loadingText="Entrando…" disabled={!configured} className="mt-5 min-h-12 text-lg">
+              Entrar
+            </Button>
+          </form>
         </div>
       </main>
     </div>

@@ -20,7 +20,7 @@ Referencia funcional: Dentalink (198 pantallazos revisados). Diferenciadores: **
 ## 2. Arquitectura
 
 - **Frontend:** Next.js (App Router) + TypeScript + Tailwind, PWA (service worker, manifest). Capacitor en fase 2.
-- **Backend:** Supabase: Postgres, Auth (con 2FA), Storage para radiografías, consentimientos y PDF, Edge Functions para webhooks de Wompi, PDF y tareas.
+- **Backend:** Supabase: Postgres, Auth (usuario y contraseña; las cuentas las crea el super administrador mediante una Edge Function), Storage para radiografías, consentimientos y PDF, Edge Functions para webhooks de Wompi, PDF y tareas.
 - **Multi-clínica:** tabla `clinics`; todas las tablas llevan `clinic_id`; **Row Level Security** obligatoria en cada tabla, basada en la clínica del usuario (claim del JWT).
 - **Escalabilidad:** índices compuestos `(clinic_id, …)`, paginación por cursor, particionado por fecha en `audit_log` y `payments` cuando crezcan, réplicas de lectura para reportes.
 - **Despliegue:** Vercel o Railway (frontend), Supabase (datos). Entornos dev / staging / prod.
@@ -47,7 +47,7 @@ Se evalúan en cascada; gana el nivel más específico, siempre dentro de lo que
 ## 4. Seguridad
 
 - RLS en el 100 % de las tablas, con pruebas automáticas de aislamiento entre clínicas.
-- 2FA obligatorio para dueños y para el super administrador; sesiones revocables; política de contraseñas.
+- Acceso solo con usuario y contraseña (sin 2FA, por decisión del dueño): las cuentas las crea el super administrador desde /admin/usuarios (Edge Function `pascaldent-usuarios`); contraseñas robustas (generador de 12 caracteres), sesiones revocables, desactivación de cuentas y auditoría de cada alta, restablecimiento y baja.
 - Auditoría inmutable de accesos y cambios en la historia clínica (la Res. 1995 exige trazabilidad; la historia no se borra).
 - Cifrado en tránsito y en reposo; URLs firmadas y de corta duración para archivos.
 - Webhooks de Wompi verificados con firma; idempotencia en pagos.
@@ -58,7 +58,7 @@ Se evalúan en cascada; gana el nivel más específico, siempre dentro de lo que
 
 | Código | Función |
 |---|---|
-| 1.1–1.6, 1.8 | Super administrador, modos de interfaz, perfiles y permisos, sesiones, 2FA y auditoría, sucursales y sillones, marca de la clínica |
+| 1.1–1.6, 1.8 | Super administrador, modos de interfaz, perfiles y permisos, sesiones, usuarios y auditoría, sucursales y sillones, marca de la clínica |
 | 2.1, 2.2, 2.4, 2.8 | Agenda de día/semana por profesional y sillón, estados, motivos, recordatorios (correo + wa.me) |
 | 3.1, 3.3, 3.4, 3.6–3.8 | Ficha configurable, historia clínica, odontograma, evoluciones y recetas, CIE-10, consentimientos con firma en pantalla |
 | 4.1–4.4, 4.6 | Precios CUPS, servicios, presupuestos y planes, firma de aceptación, convenios |
@@ -74,7 +74,7 @@ Se evalúan en cascada; gana el nivel más específico, siempre dentro de lo que
 
 | Fase | Contenido | Criterio de aceptación |
 |---|---|---|
-| F0 Fundaciones | Repo, CI, Supabase, auth+2FA, multi-clínica+RLS, feature flags, consola del super administrador, sistema de diseño (/impeccable) | Pruebas de aislamiento entre clínicas pasan; apagar un módulo lo oculta en la UI y lo bloquea en la API |
+| F0 Fundaciones | Repo, CI, Supabase, auth (usuario y contraseña), multi-clínica+RLS, feature flags, consola del super administrador, sistema de diseño (/impeccable) | Pruebas de aislamiento entre clínicas pasan; apagar un módulo lo oculta en la UI y lo bloquea en la API |
 | F1 Agenda y pacientes | Agenda, ficha configurable, importación Excel | Recepción agenda una cita en menos de 3 clics; prueba E2E |
 | F2 Clínica | Historia, odontograma, evoluciones, recetas, consentimientos | PDF firmado con hash; auditoría completa |
 | F3 Tratamientos y cobros | Precios, presupuestos, convenios, caja, cobros flexibles, Wompi, QR | Abono parcial → recibo PDF → saldo correcto; webhook idempotente |

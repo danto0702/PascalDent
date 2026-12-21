@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Ellipsis, LogOut, Settings, Users, Wallet, ChartColumn, X, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,12 +8,15 @@ import { cn } from "@/lib/cn";
 import type { AppModule, ModuleIcon } from "@/lib/modules";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
-const ICONS: Record<ModuleIcon, LucideIcon> = {
+export const ICONS: Record<ModuleIcon, LucideIcon> = {
   agenda: CalendarDays,
   pacientes: Users,
   caja: Wallet,
   reportes: ChartColumn,
   configuracion: Settings,
+  clinicas: Building2,
+  usuarios: UserCog,
+  planes: Tags,
 };
 
 function isActive(pathname: string, href: string) {

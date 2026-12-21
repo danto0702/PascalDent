@@ -47,7 +47,7 @@ export function Button({
       {...rest}
     >
       {loading ? <Spinner /> : null}
-      <span>{loading && loadingText ? loadingText : children}</span>
+      {loading && loadingText ? loadingText : children}
     </button>
   );
 }

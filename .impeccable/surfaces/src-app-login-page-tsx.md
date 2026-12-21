@@ -9,7 +9,7 @@ related_targets: ["src/app/layout.tsx"]
 
 Scope: shell de la app (menú, áreas de trabajo) y pantalla de inicio de sesión de PascalDent. Modo: Operate.
 Audiencia: recepción, caja y odontólogos; muchos mayores; computador y celular por igual.
-Tarea: entrar rápido y seguro (correo + contraseña + 2FA) y llegar a la agenda del día.
+Tarea: entrar rápido y seguro (usuario o correo + contraseña) y llegar a la agenda del día.
 Restricciones: logo public/brand/logo-app.png; amarillo #FDC303 nunca como texto sobre blanco; texto base ≥16 px; objetivos ≥44 px; WCAG 2.2 AA.
 
 ## Direction contract

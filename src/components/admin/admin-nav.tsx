@@ -1,21 +1,18 @@
 "use client";
 
-import { Building2, LogOut, Tags } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignOutButton } from "@/components/shell/app-nav";
+import { ICONS, SignOutButton } from "@/components/shell/app-nav";
 import { cn } from "@/lib/cn";
-
-const ITEMS = [
-  { href: "/admin/clinicas", label: "Clínicas", Icon: Building2 },
-  { href: "/admin/planes", label: "Planes", Icon: Tags },
-];
+import { ADMIN_MODULES } from "@/lib/modules";
 
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Consola de la plataforma" className="flex items-stretch gap-1">
-      {ITEMS.map(({ href, label, Icon }) => {
+    <nav aria-label="Consola de la plataforma" className="hidden items-stretch gap-1 md:flex">
+      {ADMIN_MODULES.map(({ href, label, icon }) => {
+        const Icon = ICONS[icon];
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", active && "bg-white/10")}>
