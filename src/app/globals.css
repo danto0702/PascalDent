@@ -169,3 +169,18 @@ a:not([class]):hover,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Impresión de la historia clínica: papel blanco, sin sombras, con márgenes del navegador. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body {
+    font-size: 11pt;
+  }
+}

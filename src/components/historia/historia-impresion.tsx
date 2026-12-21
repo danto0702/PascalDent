@@ -1,0 +1,103 @@
+import Image from "next/image";
+import { calcularEstado, etiquetaSuperficie, listaCronologica, TIPO_LABEL } from "@/lib/historia/odontograma";
+import { fechaHora, soloFecha } from "@/lib/historia/formato";
+import type { DatosHistoria } from "@/lib/historia/tipos";
+import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
+import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
+import type { PacienteFila } from "@/lib/pacientes/tipos";
+import { calcularEdad } from "@/lib/pacientes/validacion";
+import { OdontogramaSvg } from "./odontograma-svg";
+import { ResumenAnamnesis } from "./resumen-anamnesis";
+import { NotasDe } from "./nota-aclaratoria";
+
+function Titulo({ children }: { children: React.ReactNode }) {
+  return <h2 className="mt-6 border-b-2 border-marino-900 pb-1 text-xl font-bold text-marino-900 break-after-avoid">{children}</h2>;
+}
+
+/** Vista de impresión de la historia (CSS print): clínica, paciente, anamnesis vigente, odontograma y entradas. */
+export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impresoEn }: { clinica: string; paciente: PacienteFila; datos: DatosHistoria; impresoPor: string; impresoEn: string }) {
+  const vigente = datos.versiones[0] ?? null;
+  const actual = calcularEstado(datos.entradas);
+  const inicial = calcularEstado(datos.entradas, { inicial: true });
+  const lista = listaCronologica(datos.entradas).reverse();
+  const nombres = new Map(datos.condiciones.map((c) => [c.code, c.nombre]));
+  const edad = calcularEdad(paciente.fecha_nacimiento);
+  const notasDe = (tabla: string, id: string) => datos.notas.filter((n) => n.target_table === tabla && n.target_id === id);
+  const temporales = datos.entradas.some((e) => e.diente >= 51);
+
+  return (
+    <article className="mx-auto max-w-[210mm] bg-superficie p-6 text-tinta print:p-0">
+      <header className="flex items-center gap-4 border-b border-linea-fuerte pb-3">
+        <Image src="/brand/logo-app.png" alt="Logo" width={56} height={56} className="size-14 rounded-[10px]" />
+        <div className="flex-1">
+          <p className="text-2xl font-bold text-marino-900">{clinica}</p>
+          <p className="text-base text-tinta-suave">Historia clínica</p>
+        </div>
+        <p className="datos text-right text-sm text-tinta-suave">Impresa el {impresoEn}<br />por {impresoPor}</p>
+      </header>
+
+      <section aria-label="Datos del paciente" className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-base">
+        <p className="col-span-2 text-xl font-bold">{nombreCompleto(paciente)}</p>
+        <p><span className="font-semibold">Documento: </span><span className="datos">{TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} {documentoLegible(paciente.numero_documento)}</span></p>
+        <p><span className="font-semibold">Edad: </span><span className="datos">{edad !== null ? `${edad} años` : "Sin indicar"}</span></p>
+        {paciente.fecha_nacimiento ? <p><span className="font-semibold">Nacimiento: </span><span className="datos">{soloFecha(`${paciente.fecha_nacimiento}T12:00:00Z`)}</span></p> : null}
+        {paciente.eps ? <p><span className="font-semibold">EPS: </span>{paciente.eps}</p> : null}
+        {paciente.alertas_medicas ? <p className="col-span-2 rounded-md border border-peligro-borde bg-peligro-fondo px-3 py-1.5 font-semibold text-peligro">Alertas médicas: {paciente.alertas_medicas}</p> : null}
+      </section>
+
+      <Titulo>Anamnesis vigente</Titulo>
+      {vigente ? (
+        <div className="mt-3 break-inside-avoid">
+          <ResumenAnamnesis v={vigente} />
+          <NotasDe notas={notasDe("anamnesis_versions", vigente.id)} />
+        </div>
+      ) : (
+        <p className="mt-3 text-base text-tinta-suave">Sin anamnesis registrada.</p>
+      )}
+      {datos.versiones.length > 1 ? <p className="datos mt-2 text-sm text-tinta-suave">Esta historia tiene {datos.versiones.length} versiones de anamnesis; las anteriores quedan en el sistema, con su autor y fecha.</p> : null}
+
+      {datos.odontograma ? (
+        <>
+          <Titulo>Odontograma</Titulo>
+          <div className="break-inside-avoid text-marino-900">
+            <p className="mt-3 text-base font-semibold">Actual</p>
+            <OdontogramaSvg dentadura="permanente" estado={actual} condiciones={datos.condiciones} className="h-auto w-full" prefijo="pa" />
+            {temporales ? <OdontogramaSvg dentadura="temporal" estado={actual} condiciones={datos.condiciones} className="mx-auto mt-2 h-auto w-3/5" prefijo="pt" /> : null}
+            <p className="mt-3 text-base font-semibold">Inicial (diagnóstico inicial)</p>
+            <OdontogramaSvg dentadura="permanente" estado={inicial} condiciones={datos.condiciones} className="h-auto w-full" prefijo="pi" />
+            <p className="mt-2 flex flex-wrap gap-x-5 text-sm text-tinta"><span><b style={{ color: "#B3261E" }}>■</b> Rojo: patología, hallazgo pendiente o plan</span><span><b style={{ color: "#1B5FA8" }}>■</b> Azul: realizado o restauración existente</span><span><b style={{ color: "#475A6E" }}>■</b> Gris: otros</span></p>
+          </div>
+
+          <Titulo>Entradas del odontograma (cronológicas)</Titulo>
+          {lista.length ? (
+            <table className="mt-3 w-full text-left text-sm">
+              <thead><tr className="border-b border-linea-fuerte"><th scope="col" className="py-1 pr-2">Fecha</th><th scope="col" className="pr-2">Diente</th><th scope="col" className="pr-2">Registro</th><th scope="col" className="pr-2">CUPS</th><th scope="col">Autor</th></tr></thead>
+              <tbody className="divide-y divide-linea">
+                {lista.map((e) => (
+                  <tr key={e.id} className="break-inside-avoid align-top">
+                    <td className="datos whitespace-nowrap py-1.5 pr-3">{fechaHora(e.created_at)}</td>
+                    <td className="datos whitespace-nowrap pr-3">{e.diente}{e.superficie ? ` ${etiquetaSuperficie(e.diente, e.superficie)}` : ""}</td>
+                    <td className="pr-2">
+                      <span className={e.anulada ? "line-through" : undefined}>{e.estado === "anulacion" ? "Anulación de " : ""}{nombres.get(e.condition_code) ?? e.condition_code} · {TIPO_LABEL[e.tipo]}</span>
+                      {e.anulada ? <b> (anulada)</b> : null}
+                      {e.motivo ? <><br />Motivo: {e.motivo}</> : null}
+                      {notasDe("odontogram_entries", e.id).map((n) => <span key={n.id} className="block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
+                    </td>
+                    <td className="datos pr-2">{e.cups_codigo ?? "—"}</td>
+                    <td>{e.autor ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="mt-3 text-base text-tinta-suave">Sin entradas.</p>
+          )}
+        </>
+      ) : null}
+
+      <footer className="mt-8 border-t border-linea-fuerte pt-2 text-xs text-tinta-suave">
+        Documento generado desde PascalDent. La historia clínica es inalterable y trazable (Resolución 1995 de 1999): las correcciones constan como notas aclaratorias.
+      </footer>
+    </article>
+  );
+}

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // pdfjs-dist se carga tal cual en Node (lectura del PDF de la resolución CUPS).
+  serverExternalPackages: ["pdfjs-dist"],
   async headers() {
     return [
       {

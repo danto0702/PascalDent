@@ -1,0 +1,50 @@
+"use client";
+
+import { Printer } from "lucide-react";
+import { useEffect, useState } from "react";
+import { abrirHistoria } from "@/app/(app)/pacientes/historia-actions";
+import { Alert } from "@/components/ui/alert";
+import { LinkButton } from "@/components/ui/link-button";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/cn";
+import type { DatosHistoria } from "@/lib/historia/tipos";
+import { AnamnesisPanel } from "./anamnesis-panel";
+import { OdontogramaPanel } from "./odontograma-panel";
+
+/** Pestaña «Historia»: al abrirla se registra el acceso (auditoría) y se cargan anamnesis, odontograma y notas. */
+export function HistoriaView({ patientId, datosIniciales, subpestanaInicial = "anamnesis" }: { patientId: string; datosIniciales?: DatosHistoria; subpestanaInicial?: "anamnesis" | "odontograma" }) {
+  const [datos, setDatos] = useState<DatosHistoria | null>(datosIniciales ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [sub, setSub] = useState<"anamnesis" | "odontograma">(subpestanaInicial);
+
+  useEffect(() => {
+    if (datosIniciales) return;
+    let vivo = true;
+    abrirHistoria(patientId).then((r) => {
+      if (!vivo) return;
+      if (r.ok) setDatos(r.datos);
+      else setError(r.error);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [patientId, datosIniciales]);
+
+  if (error) return <Alert tone="peligro">{error}</Alert>;
+  if (!datos) return <p role="status" className="flex items-center gap-2 py-6 text-base text-tinta-suave"><Spinner />Abriendo la historia…</p>;
+
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Historia clínica" className="flex gap-1 rounded-lg bg-superficie-2 p-1">
+          {([["anamnesis", "Anamnesis"], ...(datos.odontograma ? [["odontograma", "Odontograma"]] : [])] as Array<["anamnesis" | "odontograma", string]>).map(([id, t]) => (
+            <button key={id} role="tab" type="button" aria-selected={sub === id} onClick={() => setSub(id)} className={cn("min-h-11 rounded-md px-5 text-base font-semibold", sub === id ? "bg-superficie text-marino-900 shadow-sm" : "text-tinta-suave hover:text-marino-900")}>{t}</button>
+          ))}
+        </div>
+        <LinkButton href={`/pacientes/${patientId}/historia/imprimir`} variant="secundario" className="ml-auto" target="_blank"><Printer aria-hidden="true" className="size-5" />Imprimir historia (PDF)</LinkButton>
+      </div>
+      <p className="text-sm text-tinta-suave">La historia clínica es inalterable (Resolución 1995 de 1999): nada se edita ni se borra. Para corregir, agrega una nota aclaratoria.</p>
+      {sub === "anamnesis" ? <AnamnesisPanel patientId={patientId} datos={datos} onDatos={setDatos} /> : <OdontogramaPanel patientId={patientId} datos={datos} onDatos={setDatos} />}
+    </div>
+  );
+}

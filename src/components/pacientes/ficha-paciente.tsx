@@ -16,13 +16,14 @@ import { REGIMEN_LABEL, SEXO_LABEL, TIPO_DOCUMENTO_LABEL, type ConfigCampos } fr
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
+import { HistoriaView } from "@/components/historia/historia-view";
 import { FormularioPaciente } from "./formulario-paciente";
 
-const PESTANAS = [
+const PESTANAS_BASE = [
   { id: "datos", etiqueta: "Datos" },
   { id: "resumen", etiqueta: "Resumen" },
 ] as const;
-type PestanaId = (typeof PESTANAS)[number]["id"];
+type PestanaId = "datos" | "resumen" | "historia";
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -33,12 +34,14 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo, proximas }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null }) {
+export function FichaPaciente({ paciente, config, modo, proximas, historia = false }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean }) {
+  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = historia ? [...PESTANAS_BASE, { id: "historia", etiqueta: "Historia" }] : PESTANAS_BASE;
   const router = useRouter();
   const [pestana, setPestana] = useState<PestanaId>("datos");
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cambiando, empezar] = useTransition();
+  const [historiaAbierta, setHistoriaAbierta] = useState(false);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const edad = calcularEdad(paciente.fecha_nacimiento);
   const activo = paciente.estado === "activo";
@@ -57,6 +60,7 @@ export function FichaPaciente({ paciente, config, modo, proximas }: { paciente: 
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const j = (i + (e.key === "ArrowRight" ? 1 : PESTANAS.length - 1)) % PESTANAS.length;
     setPestana(PESTANAS[j].id);
+    if (PESTANAS[j].id === "historia") setHistoriaAbierta(true);
     refs.current[PESTANAS[j].id]?.focus();
   }
 
@@ -103,7 +107,7 @@ export function FichaPaciente({ paciente, config, modo, proximas }: { paciente: 
             aria-selected={pestana === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={pestana === t.id ? 0 : -1}
-            onClick={() => setPestana(t.id)}
+            onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); }}
             onKeyDown={(e) => teclas(e, i)}
             className={cn(
               "-mb-px min-h-12 rounded-t-lg border-b-4 px-6 text-base font-semibold",
@@ -118,6 +122,12 @@ export function FichaPaciente({ paciente, config, modo, proximas }: { paciente: 
       <div role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden={pestana !== "datos"}>
         <FormularioPaciente config={config} modo={modo} paciente={paciente} />
       </div>
+
+      {historia ? (
+        <div role="tabpanel" id="panel-historia" aria-labelledby="tab-historia" hidden={pestana !== "historia"}>
+          {historiaAbierta ? <HistoriaView patientId={paciente.id} /> : null}
+        </div>
+      ) : null}
 
       <div role="tabpanel" id="panel-resumen" aria-labelledby="tab-resumen" hidden={pestana !== "resumen"} className="grid gap-5 lg:grid-cols-2">
         <section className="rounded-lg border border-linea bg-superficie p-5 lg:col-span-2">

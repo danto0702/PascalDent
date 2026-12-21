@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes";
+export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
 
 export interface AppModule {
   href: string;
@@ -23,6 +23,7 @@ export const ADMIN_MODULES: readonly AppModule[] = [
   { href: "/admin/clinicas", label: "Clínicas", icon: "clinicas" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "usuarios" },
   { href: "/admin/planes", label: "Planes", icon: "planes" },
+  { href: "/admin/cups", label: "Catálogo CUPS", icon: "cups" },
 ];
 
 /** Dónde empieza cada persona: el super administrador sin clínica en la consola, el resto en su agenda. */
