@@ -9,25 +9,26 @@ import { sha256Bytes, type CampoFirma } from "./pdf";
  *
  * Configuración (solo variables de entorno del servidor; nada va en el código):
  *   PASCALSIGN_API_URL     URL de la función pascalpdf-firma.
- *   PASCALSIGN_TOKEN       token de sesión de la cuenta PascalSign de la plataforma (plan Pro o Suite; la API exige cuenta para «crear»).
+ *   PASCALSIGN_INTEGRACION_KEY llave de integración de PascalDent en PascalSign (cupo propio, sin cuenta de usuario). PascalSign solo guarda su
+ *                          huella SHA-256 (secreto PASCALPDF_INTEGRACION_PASCALDENT_HASH). Viaja solo en el encabezado de «crear».
  *   PASCALSIGN_CLAVE_LOCAL cadena aleatoria de 32+ caracteres para cifrar en la base la clave y el token de cada envío.
  *   PASCALSIGN_SITIO       (opcional) sitio de la página de firma; por defecto https://pascalia.lat.
  */
 
 export interface ConfigPascalSign {
   apiUrl: string;
-  token: string;
+  integracionKey: string;
   claveLocal: string;
   sitio: string;
 }
 
 export function configPascalSign(env: Record<string, string | undefined> = process.env): ConfigPascalSign | null {
   const apiUrl = (env.PASCALSIGN_API_URL ?? "").trim();
-  const token = (env.PASCALSIGN_TOKEN ?? "").trim();
+  const integracionKey = (env.PASCALSIGN_INTEGRACION_KEY ?? "").trim();
   const claveLocal = (env.PASCALSIGN_CLAVE_LOCAL ?? "").trim();
   const sitio = (env.PASCALSIGN_SITIO ?? "https://pascalia.lat").trim().replace(/\/+$/, "");
-  if (!/^https:\/\/[^\s]+$/.test(apiUrl) || token.length < 16 || claveLocal.length < 32 || !/^https:\/\/[^\s/]+$/.test(sitio)) return null;
-  return { apiUrl, token, claveLocal, sitio };
+  if (!/^https:\/\/[^\s]+$/.test(apiUrl) || integracionKey.length < 32 || claveLocal.length < 32 || !/^https:\/\/[^\s/]+$/.test(sitio)) return null;
+  return { apiUrl, integracionKey, claveLocal, sitio };
 }
 
 /** La firma a distancia está activa solo si el servicio está configurado. */
@@ -36,7 +37,7 @@ export function firmaRemotaDisponible(): boolean {
 }
 
 export class ErrorPascalSign extends Error {
-  constructor(mensaje: string, readonly estado = 502) {
+  constructor(mensaje: string, readonly estado = 502, readonly codigo?: string) {
     super(mensaje);
   }
 }
@@ -95,18 +96,21 @@ export function abrir(sellado: string, secreto: string): string {
 
 type Fetch = typeof fetch;
 
-async function llamar(cfg: ConfigPascalSign, cuerpo: Record<string, unknown>, f: Fetch): Promise<Record<string, unknown>> {
+async function llamar(cfg: ConfigPascalSign, cuerpo: Record<string, unknown>, f: Fetch, conLlave = false): Promise<Record<string, unknown>> {
   let r: Response;
   try {
-    r = await f(cfg.apiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    r = await f(cfg.apiUrl, { method: "POST", headers: { "Content-Type": "application/json", ...(conLlave ? { "x-pascalpdf-integracion": cfg.integracionKey } : {}) }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(20_000), cache: "no-store" });
   } catch {
     throw new ErrorPascalSign("No pudimos comunicarnos con PascalSign. Revisa la conexión e inténtalo de nuevo.", 503);
   }
-  let j: { ok?: boolean; error?: string } & Record<string, unknown> = {};
+  let j: { ok?: boolean; error?: string; codigo?: string } & Record<string, unknown> = {};
   try { j = await r.json(); } catch { /* respuesta sin JSON */ }
   if (!r.ok || j.ok === false) {
+    if (j.codigo === "cupo_agotado") throw new ErrorPascalSign("Se agotó el cupo mensual de firmas a distancia de PascalDent. Firma en la tableta de la clínica o pide ampliar el cupo al administrador de la plataforma; se renueva el primer día del mes.", 402, j.codigo);
+    if (j.codigo === "cupo_clinica_agotado") throw new ErrorPascalSign("Esta clínica alcanzó su cupo mensual de firmas a distancia. Firma en la tableta de la clínica o pide ampliar el cupo al administrador de la plataforma; se renueva el primer día del mes.", 402, j.codigo);
+    if (j.codigo === "integracion_inactiva") throw new ErrorPascalSign("La integración de PascalDent con PascalSign está desactivada. Avisa al administrador de la plataforma.", 403, j.codigo);
     if (r.status === 401 || r.status === 403) throw new ErrorPascalSign("PascalSign rechazó las credenciales de PascalDent. Avisa al administrador de la plataforma.", 502);
-    if (r.status === 402) throw new ErrorPascalSign(`PascalSign: ${j.error ?? "el plan de la cuenta no permite más envíos."}`, 402);
+    if (r.status === 402) throw new ErrorPascalSign(`PascalSign: ${j.error ?? "se agotó el cupo de firmas a distancia."}`, 402);
     throw new ErrorPascalSign(typeof j.error === "string" && j.error ? `PascalSign: ${j.error}` : "PascalSign no pudo procesar la solicitud.", r.status >= 500 ? 502 : r.status);
   }
   return j;
@@ -119,6 +123,8 @@ export interface EnvioCreado {
   venceEn: string;
   /** Enlace que se comparte con el paciente (lleva la clave después del «#»). */
   enlaceFirma: string;
+  /** Cupo mensual de PascalDent tras este envío (si PascalSign lo informa). */
+  cupo: { restante: number; cupoMensual: number } | null;
 }
 
 export interface DatosEnvio {
@@ -129,6 +135,8 @@ export interface DatosEnvio {
   firmanteCorreo: string;
   mensaje?: string;
   campos: CampoFirma[];
+  /** Clínica (clinic_id): PascalSign la usa como sub-inquilino para contar el cupo por clínica. */
+  clinicId: string;
 }
 
 export function enlaceDeFirma(cfg: ConfigPascalSign, id: string, clave: string): string {
@@ -138,9 +146,9 @@ export function enlaceDeFirma(cfg: ConfigPascalSign, id: string, clave: string):
 export async function crearEnvio(cfg: ConfigPascalSign, d: DatosEnvio, f: Fetch = fetch): Promise<EnvioCreado> {
   const { paquete, clave } = cifrarDocumento(d.pdf);
   const r = await llamar(cfg, {
-    accion: "crear", token: cfg.token, remitente_nombre: d.remitenteNombre, firmante_nombre: d.firmanteNombre, firmante_correo: d.firmanteCorreo.toLowerCase(),
+    accion: "crear", tenant_id: d.clinicId, remitente_nombre: d.remitenteNombre, firmante_nombre: d.firmanteNombre, firmante_correo: d.firmanteCorreo.toLowerCase(),
     documento_nombre: d.nombreDocumento, documento_tipo: "Autorización", documento_hash: sha256Bytes(d.pdf), mensaje: d.mensaje ?? "", campos: d.campos,
-  }, f);
+  }, f, true);
   const id = String(r.id ?? "");
   const tokenSeguimiento = String(r.token_remitente ?? "");
   const subida = String(r.subida ?? "");
@@ -152,7 +160,9 @@ export async function crearEnvio(cfg: ConfigPascalSign, d: DatosEnvio, f: Fetch 
     throw new ErrorPascalSign("No se pudo subir el documento cifrado a PascalSign. Inténtalo de nuevo.", 503);
   }
   if (!up.ok) throw new ErrorPascalSign("No se pudo subir el documento cifrado a PascalSign. Inténtalo de nuevo.", 502);
-  return { pascalsignId: id, tokenSeguimiento, clave, venceEn: String(r.vence_en ?? ""), enlaceFirma: enlaceDeFirma(cfg, id, clave) };
+  const c = r.cupo as { restante?: unknown; cupo_mensual?: unknown } | undefined;
+  const cupo = c && Number.isFinite(Number(c.restante)) && Number.isFinite(Number(c.cupo_mensual)) ? { restante: Number(c.restante), cupoMensual: Number(c.cupo_mensual) } : null;
+  return { pascalsignId: id, tokenSeguimiento, clave, venceEn: String(r.vence_en ?? ""), enlaceFirma: enlaceDeFirma(cfg, id, clave), cupo };
 }
 
 export interface EstadoEnvio {

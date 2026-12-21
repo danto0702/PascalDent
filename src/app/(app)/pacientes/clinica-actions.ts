@@ -246,7 +246,7 @@ export async function enviarAFirmarPascalSign(patientId: string, entrada: Entrad
   try {
     envio = await crearEnvio(cfg, {
       pdf: base.bytes, nombreDocumento: arm.datosPdf.nombreArchivo, remitenteNombre: arm.datosPdf.clinica.slice(0, 120), firmanteNombre: arm.firmante.nombre.slice(0, 120),
-      firmanteCorreo: correo, mensaje: mensaje || `Consentimiento informado de ${arm.datosPdf.clinica}`, campos: [base.campos.paciente],
+      firmanteCorreo: correo, mensaje: mensaje || `Consentimiento informado de ${arm.datosPdf.clinica}`, campos: [base.campos.paciente], clinicId: ctx.clinicId,
     });
   } catch (e) {
     return { ok: false, error: errorDe(e) };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { abrir, cancelarEnvio, configPascalSign, cifrarDocumento, crearEnvio, descifrarDocumento, enlaceDeFirma, ErrorPascalSign, estadoEnvio, sellar, traerFirmado } from "./remoto";
 import { sha256Bytes } from "./pdf";
 
-const cfg = { apiUrl: "https://ejemplo.supabase.co/functions/v1/pascalpdf-firma", token: "t".repeat(24), claveLocal: "k".repeat(40), sitio: "https://pascalia.lat" };
+const cfg = { apiUrl: "https://ejemplo.supabase.co/functions/v1/pascalpdf-firma", integracionKey: "i".repeat(48), claveLocal: "k".repeat(40), sitio: "https://pascalia.lat" };
 
 function respuesta(cuerpo: unknown, status = 200) {
   return new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
@@ -11,12 +11,12 @@ function respuesta(cuerpo: unknown, status = 200) {
 describe("configuración de PascalSign", () => {
   it("sin variables o con valores flojos, la firma a distancia queda apagada", () => {
     expect(configPascalSign({})).toBeNull();
-    expect(configPascalSign({ PASCALSIGN_API_URL: "http://inseguro", PASCALSIGN_TOKEN: "t".repeat(24), PASCALSIGN_CLAVE_LOCAL: "k".repeat(40) })).toBeNull();
-    expect(configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_TOKEN: "corto", PASCALSIGN_CLAVE_LOCAL: "k".repeat(40) })).toBeNull();
-    expect(configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_TOKEN: "t".repeat(24), PASCALSIGN_CLAVE_LOCAL: "corta" })).toBeNull();
+    expect(configPascalSign({ PASCALSIGN_API_URL: "http://inseguro", PASCALSIGN_INTEGRACION_KEY: "i".repeat(48), PASCALSIGN_CLAVE_LOCAL: "k".repeat(40) })).toBeNull();
+    expect(configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_INTEGRACION_KEY: "corta", PASCALSIGN_CLAVE_LOCAL: "k".repeat(40) })).toBeNull();
+    expect(configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_INTEGRACION_KEY: "i".repeat(48), PASCALSIGN_CLAVE_LOCAL: "corta" })).toBeNull();
   });
   it("con todo configurado se activa y el sitio por defecto es pascalia.lat", () => {
-    const c = configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_TOKEN: cfg.token, PASCALSIGN_CLAVE_LOCAL: cfg.claveLocal });
+    const c = configPascalSign({ PASCALSIGN_API_URL: cfg.apiUrl, PASCALSIGN_INTEGRACION_KEY: cfg.integracionKey, PASCALSIGN_CLAVE_LOCAL: cfg.claveLocal });
     expect(c).toMatchObject({ apiUrl: cfg.apiUrl, sitio: "https://pascalia.lat" });
   });
 });
@@ -50,27 +50,34 @@ describe("cifrado compatible con PascalSign", () => {
 describe("API pascalpdf-firma", () => {
   it("crea la solicitud, sube el PDF cifrado y devuelve el enlace con la clave después del #", async () => {
     const pdf = new TextEncoder().encode("%PDF-1.7 consentimiento");
-    const llamadas: Array<{ url: string; metodo?: string; cuerpo?: unknown }> = [];
+    const llamadas: Array<{ url: string; metodo?: string; cuerpo?: unknown; cabeceras?: Record<string, string> }> = [];
     const f = (async (url: string, init?: RequestInit) => {
-      llamadas.push({ url, metodo: init?.method, cuerpo: init?.method === "POST" ? JSON.parse(String(init.body)) : init?.body });
+      llamadas.push({ url, metodo: init?.method, cabeceras: init?.headers as Record<string, string>, cuerpo: init?.method === "POST" ? JSON.parse(String(init.body)) : init?.body });
       if (init?.method === "PUT") return new Response("", { status: 200 });
       return respuesta({ ok: true, id: "11111111-1111-4111-8111-111111111111", token_remitente: "tok", vence_en: "2026-12-28T00:00:00Z", subida: "https://almacen.test/subida" });
     }) as unknown as typeof fetch;
-    const e = await crearEnvio(cfg, { pdf, nombreDocumento: "x.pdf", remitenteNombre: "Clínica K", firmanteNombre: "Ana", firmanteCorreo: "ANA@Ejemplo.com", campos: [{ pagina: 0, x: 0.1, y: 0.8, w: 0.4, h: 0.1 }] }, f);
-    expect(llamadas[0].cuerpo).toMatchObject({ accion: "crear", token: cfg.token, firmante_correo: "ana@ejemplo.com", documento_hash: sha256Bytes(pdf), documento_tipo: "Autorización" });
+    const e = await crearEnvio(cfg, { pdf, nombreDocumento: "x.pdf", remitenteNombre: "Clínica K", firmanteNombre: "Ana", firmanteCorreo: "ANA@Ejemplo.com", campos: [{ pagina: 0, x: 0.1, y: 0.8, w: 0.4, h: 0.1 }], clinicId: "clinica-123" }, f);
+    expect(llamadas[0].cuerpo).toMatchObject({ accion: "crear", tenant_id: "clinica-123", firmante_correo: "ana@ejemplo.com", documento_hash: sha256Bytes(pdf), documento_tipo: "Autorización" });
     expect(llamadas[1].metodo).toBe("PUT");
     expect((llamadas[1].cuerpo as Buffer).length).toBe(12 + pdf.length + 16);
     expect(e.enlaceFirma).toBe(enlaceDeFirma(cfg, e.pascalsignId, e.clave));
     expect(e.enlaceFirma).toMatch(/^https:\/\/pascalia\.lat\/PascalPDF_Studio\/firmar\/#s=11111111-1111-4111-8111-111111111111\.[A-Za-z0-9_-]{43}$/);
-    // El token de la cuenta nunca viaja en el enlace ni en el cuerpo de la subida.
-    expect(e.enlaceFirma).not.toContain(cfg.token);
+    // La llave de integración va solo en el encabezado de «crear»: ni en el cuerpo, ni en el enlace, ni en la subida.
+    expect(llamadas[0].cabeceras?.["x-pascalpdf-integracion"]).toBe(cfg.integracionKey);
+    expect(JSON.stringify(llamadas[0].cuerpo)).not.toContain(cfg.integracionKey);
+    expect(llamadas[1].cabeceras?.["x-pascalpdf-integracion"]).toBeUndefined();
+    expect(e.enlaceFirma).not.toContain(cfg.integracionKey);
   });
 
   it("traduce los errores: credenciales, plan y fallas de red", async () => {
     const f = (status: number, error: string) => (async () => respuesta({ ok: false, error }, status)) as unknown as typeof fetch;
-    const base = { pdf: new Uint8Array([1]), nombreDocumento: "x.pdf", remitenteNombre: "C", firmanteNombre: "A", firmanteCorreo: "a@b.co", campos: [] };
+    const base = { pdf: new Uint8Array([1]), nombreDocumento: "x.pdf", remitenteNombre: "C", firmanteNombre: "A", firmanteCorreo: "a@b.co", campos: [], clinicId: "c1" };
     await expect(crearEnvio(cfg, base, f(401, "Sesión no válida"))).rejects.toThrow(/rechazó las credenciales/);
     await expect(crearEnvio(cfg, base, f(402, "Tu plan venció."))).rejects.toThrow(/Tu plan venció/);
+    const conCodigo = (status: number, codigo: string) => (async () => respuesta({ ok: false, error: "x", codigo }, status)) as unknown as typeof fetch;
+    await expect(crearEnvio(cfg, base, conCodigo(402, "cupo_agotado"))).rejects.toThrow(/cupo mensual de firmas a distancia de PascalDent/);
+    await expect(crearEnvio(cfg, base, conCodigo(402, "cupo_clinica_agotado"))).rejects.toThrow(/Esta clínica alcanzó su cupo mensual/);
+    await expect(crearEnvio(cfg, base, conCodigo(403, "integracion_inactiva"))).rejects.toThrow(/desactivada/);
     await expect(crearEnvio(cfg, base, (async () => { throw new Error("red"); }) as unknown as typeof fetch)).rejects.toThrow(/No pudimos comunicarnos/);
   });
 

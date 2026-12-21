@@ -20,16 +20,22 @@ Variables de entorno del servidor (nunca en el código; ver `.env.example`):
 | Variable | Qué es |
 |---|---|
 | `PASCALSIGN_API_URL` | `https://dfzoqenxvpqkzkuakmli.supabase.co/functions/v1/pascalpdf-firma` |
-| `PASCALSIGN_TOKEN` | Token de sesión de una cuenta PascalSign de la plataforma (plan Pro o Suite). Se obtiene iniciando sesión en PascalSign con esa cuenta. Dura 180 días. |
+| `PASCALSIGN_INTEGRACION_KEY` | Llave de integración de PascalDent (`openssl rand -base64 48`). PascalSign solo guarda su huella SHA-256 en el secreto `PASCALPDF_INTEGRACION_PASCALDENT_HASH`. Reemplaza al antiguo `PASCALSIGN_TOKEN` (sesión de una cuenta personal). |
 | `PASCALSIGN_CLAVE_LOCAL` | Cadena aleatoria de 32+ caracteres (`openssl rand -base64 48`). Cifra en la base la clave y el token de cada envío. Si cambia, los envíos pendientes ya no se pueden abrir. |
 | `PASCALSIGN_SITIO` | Opcional. Por defecto `https://pascalia.lat`. |
 
-## Límites de la API de PascalSign (por qué hace falta decisión del dueño)
-- `crear` exige una cuenta con plan vigente y descuenta cupo mensual: prueba 3, Pro 15, Suite 50 solicitudes (más paquetes de 10). Todas
-  las clínicas compartirían la cuenta del `PASCALSIGN_TOKEN`: para más de unas decenas de consentimientos al mes hace falta un plan o cupo
-  propio para PascalDent (cambio del lado de PascalSign).
-- Quien firma también debe iniciar sesión/crear cuenta en PascalSign (la función lo exige) y confirmar su correo con un código.
-- Los avisos de «ya firmó» llegan al correo de la cuenta de la plataforma, no a la clínica: por eso el seguimiento es manual («Revisar si ya
-  firmó»). PascalSign borra el firmado a los 7 días; hay que traerlo antes.
-- Los datos que ve PascalSign: nombre y correo del paciente, nombre del documento y las huellas. El PDF viaja cifrado y la clave solo la
+## Cupo propio de PascalDent
+PascalDent no usa una cuenta de usuario de PascalSign: «crear» se autentica con la llave de integración (encabezado `x-pascalpdf-integracion`,
+solo en esa llamada) y cuenta contra su propio cupo mensual (`pascalpdf_integraciones`, 2000 al mes de partida; ajustable en la base de PascalSign,
+con tope opcional por clínica). PascalDent envía `clinic_id` como sub-inquilino, así que PascalSign lleva el consumo por clínica. Si el cupo se
+agota, el profesional ve un mensaje claro (cupo de PascalDent o cupo de la clínica; se renueva el primer día del mes, hora de Colombia) y puede firmar en la tableta.
+Ver `supabase/pascalpdf/README.md` en pascalia-web para la migración y el despliegue.
+
+## Límites y pendientes
+- Quien firma, hoy, también debe iniciar sesión/crear cuenta en PascalSign (`exige_cuenta_firmante = true` para `pascaldent`) y confirmar su correo
+  con un código. PascalSign ya soporta `false` (solo el código de un solo uso al correo); se cambia con
+  `update pascalpdf_integraciones set exige_cuenta_firmante = false where cliente = 'pascaldent'` cuando el dueño lo confirme. Solo afecta a envíos nuevos.
+- No hay aviso de «ya firmó» a la plataforma para las integraciones: el seguimiento es «Revisar si ya firmó» (consulta de estado).
+  PascalSign borra el firmado a los 7 días; hay que traerlo antes.
+- Los datos que ve PascalSign: nombre y correo del paciente, nombre del documento, la clínica (identificador) y las huellas. El PDF viaja cifrado y la clave solo la
   conocen PascalDent y el enlace.
