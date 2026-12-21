@@ -1,0 +1,140 @@
+"use client";
+
+import { CalendarDays, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { cambiarEstadoPaciente } from "@/app/(app)/pacientes/actions";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { REGIMEN_LABEL, SEXO_LABEL, TIPO_DOCUMENTO_LABEL, type ConfigCampos } from "@/lib/pacientes/constantes";
+import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
+import type { PacienteFila } from "@/lib/pacientes/tipos";
+import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
+import { FormularioPaciente } from "./formulario-paciente";
+
+const PESTANAS = [
+  { id: "datos", etiqueta: "Datos" },
+  { id: "resumen", etiqueta: "Resumen" },
+] as const;
+type PestanaId = (typeof PESTANAS)[number]["id"];
+
+function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm font-semibold text-tinta-suave">{etiqueta}</dt>
+      <dd className="datos mt-0.5 text-base text-tinta">{children || <span className="text-tinta-suave">Sin indicar</span>}</dd>
+    </div>
+  );
+}
+
+export function FichaPaciente({ paciente, config, modo }: { paciente: PacienteFila; config: ConfigCampos; modo: string }) {
+  const router = useRouter();
+  const [pestana, setPestana] = useState<PestanaId>("datos");
+  const [confirmar, setConfirmar] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cambiando, empezar] = useTransition();
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const edad = calcularEdad(paciente.fecha_nacimiento);
+  const activo = paciente.estado === "activo";
+
+  function alternarEstado() {
+    setError(null);
+    empezar(async () => {
+      const r = await cambiarEstadoPaciente(paciente.id, activo ? "inactivo" : "activo");
+      if (!r.ok) return setError(r.error);
+      setConfirmar(false);
+      router.refresh();
+    });
+  }
+
+  function teclas(e: React.KeyboardEvent, i: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const j = (i + (e.key === "ArrowRight" ? 1 : PESTANAS.length - 1)) % PESTANAS.length;
+    setPestana(PESTANAS[j].id);
+    refs.current[PESTANAS[j].id]?.focus();
+  }
+
+  return (
+    <div className="grid gap-5">
+      <header className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold text-marino-900">{nombreCompleto(paciente)}</h1>
+          <p className="datos mt-1 text-base text-tinta-suave">
+            {TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} {documentoLegible(paciente.numero_documento)}
+            {edad !== null ? ` · ${edad} años` : ""}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {activo ? <Badge tone="exito">Activo</Badge> : <Badge tone="neutro">Inactivo</Badge>}
+          {confirmar ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-tinta">{activo ? "¿Inactivar a este paciente? No se borra nada." : "¿Reactivar a este paciente?"}</span>
+              <Button variant={activo ? "peligro" : "primario"} onClick={alternarEstado} loading={cambiando} loadingText="Guardando…">{activo ? "Sí, inactivar" : "Sí, reactivar"}</Button>
+              <Button variant="fantasma" onClick={() => setConfirmar(false)}>Cancelar</Button>
+            </div>
+          ) : (
+            <Button variant="secundario" onClick={() => setConfirmar(true)}>{activo ? "Inactivar" : "Reactivar"}</Button>
+          )}
+        </div>
+      </header>
+
+      {error ? <Alert tone="peligro">{error}</Alert> : null}
+
+      {paciente.alertas_medicas ? (
+        <Alert tone="peligro" title="Alertas médicas">
+          <p className="whitespace-pre-line">{paciente.alertas_medicas}</p>
+        </Alert>
+      ) : null}
+
+      <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-1 border-b border-linea-fuerte">
+        {PESTANAS.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => void (refs.current[t.id] = el)}
+            role="tab"
+            type="button"
+            id={`tab-${t.id}`}
+            aria-selected={pestana === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={pestana === t.id ? 0 : -1}
+            onClick={() => setPestana(t.id)}
+            onKeyDown={(e) => teclas(e, i)}
+            className={cn(
+              "-mb-px min-h-12 rounded-t-lg border-b-4 px-6 text-base font-semibold",
+              pestana === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900",
+            )}
+          >
+            {t.etiqueta}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden={pestana !== "datos"}>
+        <FormularioPaciente config={config} modo={modo} paciente={paciente} />
+      </div>
+
+      <div role="tabpanel" id="panel-resumen" aria-labelledby="tab-resumen" hidden={pestana !== "resumen"} className="grid gap-5 lg:grid-cols-2">
+        <section className="rounded-lg border border-linea bg-superficie p-5 lg:col-span-2">
+          <h2 className="text-lg font-bold text-marino-900">Datos de contacto</h2>
+          <dl className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Dato etiqueta="Celular">{formatearTelefono(paciente.telefono_movil)}</Dato>
+            <Dato etiqueta="Correo">{paciente.email}</Dato>
+            <Dato etiqueta="Sexo">{paciente.sexo ? SEXO_LABEL[paciente.sexo] : ""}</Dato>
+            <Dato etiqueta="EPS y régimen">{[paciente.eps, paciente.regimen ? REGIMEN_LABEL[paciente.regimen] : null].filter(Boolean).join(" · ")}</Dato>
+          </dl>
+        </section>
+        <section className="rounded-lg border border-linea bg-superficie p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><CalendarDays aria-hidden="true" className="size-5" />Próximas citas</h2>
+          <p className="mt-3 text-base text-tinta-suave">Todavía no hay citas para mostrar. Cuando la agenda esté lista, las próximas aparecerán aquí.</p>
+        </section>
+        <section className="rounded-lg border border-linea bg-superficie p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><Wallet aria-hidden="true" className="size-5" />Saldo</h2>
+          <p className="datos mt-3 text-3xl font-bold text-tinta-suave" aria-label="Sin saldo disponible">—</p>
+          <p className="mt-1 text-base text-tinta-suave">El saldo del paciente se mostrará aquí cuando Caja esté lista.</p>
+        </section>
+      </div>
+    </div>
+  );
+}
