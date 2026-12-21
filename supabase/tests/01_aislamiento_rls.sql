@@ -51,7 +51,7 @@ where n.nspname = 'pascaldent' and c.relkind in ('r', 'p');
 
 -- 1) Dueño de A: solo ve la clínica A.
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}', true);
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal2"}', true);
 
 select pg_temp.check('A: ve solo su clínica', (select count(*) from pascaldent.clinics) = 1 and (select id from pascaldent.clinics) = 'a0000000-0000-0000-0000-00000000000a');
 select pg_temp.check('A: no ve sedes de B', (select count(*) from pascaldent.branches where clinic_id = 'b0000000-0000-0000-0000-00000000000b') = 0 and (select count(*) from pascaldent.branches) = 1);
@@ -126,7 +126,7 @@ begin
 end $$;
 
 -- 3) Dueño de B ve solo B; anon no ve nada.
-select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000001"}', true);
+select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","aal":"aal2"}', true);
 select pg_temp.check('B: ve solo sus sedes', (select count(*) from pascaldent.branches) = 1 and (select name from pascaldent.branches) = 'Sede B1');
 reset role;
 set local role anon;
@@ -141,7 +141,7 @@ end $$;
 -- 4) Super administrador ve todo.
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001","aal":"aal2"}', true);
 select pg_temp.check('Super admin: ve las 2 clínicas y las 2 sedes', (select count(*) from pascaldent.clinics) = 2 and (select count(*) from pascaldent.branches) = 2);
 select pg_temp.check('Super admin: ve auditoría de ambas', (select count(*) from pascaldent.audit_log) >= 2);
 select pg_temp.check('Super admin: feature_enabled sobre B (premium, rips)', pascaldent.feature_enabled('b0000000-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000001', 'rips'));

@@ -1,0 +1,33 @@
+export const dynamic = "force-dynamic";
+
+import Image from "next/image";
+import { AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
+import { requirePlatformAdmin } from "@/lib/auth.server";
+
+export const metadata = { title: { default: "Plataforma", template: "%s · Plataforma · PascalDent" } };
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { profile, user } = await requirePlatformAdmin();
+  return (
+    <div className="flex min-h-dvh flex-col bg-hueso">
+      <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1 lg:px-6">
+          <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
+          <span className="text-lg font-bold">
+            PascalDent<span className="hidden font-normal text-marino-200 sm:inline"> · Plataforma</span>
+          </span>
+          <div className="order-last w-full pb-2 sm:order-none sm:ml-2 sm:w-auto sm:flex-1 sm:pb-0">
+            <AdminNav />
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden max-w-60 truncate text-sm text-marino-100 md:inline" title="Super administrador">
+              {profile?.full_name ?? user.email}
+            </span>
+            <AdminSignOut />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 lg:px-6 lg:py-8">{children}</main>
+    </div>
+  );
+}

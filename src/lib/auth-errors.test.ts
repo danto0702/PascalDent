@@ -55,3 +55,14 @@ describe("safeNextPath", () => {
     expect(safeNextPath(null)).toBe("/agenda");
   });
 });
+
+describe("errores de recuperación de contraseña", () => {
+  it("enlace vencido o usado", () => {
+    expect(authErrorMessage({ code: "otp_expired" }, "reset")).toMatch(/venció/);
+    expect(authErrorMessage({ code: "flow_state_not_found" }, "reset")).toMatch(/Pide uno nuevo/);
+  });
+  it("misma contraseña y aal insuficiente", () => {
+    expect(authErrorMessage({ code: "same_password" }, "reset")).toMatch(/distinta/);
+    expect(authErrorMessage({ code: "insufficient_aal" }, "reset")).toMatch(/dos pasos/);
+  });
+});

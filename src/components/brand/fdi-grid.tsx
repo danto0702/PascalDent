@@ -3,18 +3,18 @@ import { FDI_LOWER, FDI_UPPER, toothKind, type ToothKind } from "@/lib/fdi";
 const CELL = 30;
 const MID_GAP = 14;
 const PAD = 6;
-const NUM_H = 18; // franja del número
-const TOOTH_H = 36; // franja de la corona
-const GAP_Y = 14; // plano oclusal entre arcadas
+const NUM_H = 24; // franja del número
+const TOOTH_H = 54; // franja de la corona
+const GAP_Y = 18; // plano oclusal entre arcadas
 const ROW_H = NUM_H + TOOTH_H;
 const WIDTH = PAD * 2 + CELL * 16 + MID_GAP;
 const HEIGHT = ROW_H * 2 + GAP_Y + PAD * 2;
 
 const SIZE: Record<ToothKind, { w: number; h: number }> = {
-  molar: { w: 26, h: 24 },
-  premolar: { w: 21, h: 24 },
-  canino: { w: 18, h: 30 },
-  incisivo: { w: 17, h: 28 },
+  molar: { w: 27, h: 38 },
+  premolar: { w: 22, h: 38 },
+  canino: { w: 19, h: 48 },
+  incisivo: { w: 18, h: 44 },
 };
 
 function cellX(index: number): number {
@@ -43,7 +43,7 @@ export function FdiGrid({ highlight = [], className, title }: FdiGridProps) {
       // Las coronas se apoyan en el plano oclusal: las superiores cuelgan hacia él, las inferiores parten de él.
       const y = upper ? top + NUM_H + (TOOTH_H - h) : top;
       const on = lit.has(code);
-      const numY = upper ? top + 12 : top + TOOTH_H + 13;
+      const numY = upper ? top + 16 : top + TOOTH_H + 18;
       return (
         <g key={code} data-fdi={code} data-on={on || undefined}>
           <rect
@@ -59,13 +59,13 @@ export function FdiGrid({ highlight = [], className, title }: FdiGridProps) {
           {kindDetail(toothKind(code), cx, y, w, h, on)}
           {on ? (
             <>
-              <rect x={cx - 12} y={numY - 12} width={24} height={16} rx={5} fill="#fdc303" />
-              <text x={cx} y={numY} textAnchor="middle" fontSize={11} fontWeight={700} fill="#023867" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <rect x={cx - 13} y={numY - 14} width={26} height={19} rx={5} fill="#fdc303" />
+              <text x={cx} y={numY} textAnchor="middle" fontSize={13} fontWeight={700} fill="#023867" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {code}
               </text>
             </>
           ) : (
-            <text x={cx} y={numY} textAnchor="middle" fontSize={11} fill="currentColor" style={{ fontVariantNumeric: "tabular-nums" }}>
+            <text x={cx} y={numY} textAnchor="middle" fontSize={13} fill="currentColor" style={{ fontVariantNumeric: "tabular-nums" }}>
               {code}
             </text>
           )}
@@ -101,13 +101,13 @@ function kindDetail(kind: ToothKind, cx: number, y: number, w: number, h: number
     // Cruz oclusal.
     return (
       <>
-        <line x1={cx} y1={y + 7} x2={cx} y2={y + h - 7} {...common} />
+        <line x1={cx} y1={y + 9} x2={cx} y2={y + h - 9} {...common} />
         <line x1={cx - w / 2 + 7} y1={y + h / 2} x2={cx + w / 2 - 7} y2={y + h / 2} {...common} />
       </>
     );
   }
   if (kind === "premolar") {
-    return <line x1={cx} y1={y + 7} x2={cx} y2={y + h - 7} {...common} />;
+    return <line x1={cx} y1={y + 9} x2={cx} y2={y + h - 9} {...common} />;
   }
   return null;
 }

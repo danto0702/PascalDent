@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { FdiGrid } from "@/components/brand/fdi-grid";
@@ -33,7 +34,6 @@ export function LoginView() {
   const [code, setCode] = useState("");
   const [factorId, setFactorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const piece = STEP_PIECE[step];
@@ -46,7 +46,6 @@ export function LoginView() {
   async function submitCredentials(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setNotice(null);
     const invalid = validateCredentials({ email, password });
     setFieldErrors(invalid ?? {});
     if (invalid) return;
@@ -114,28 +113,6 @@ export function LoginView() {
     }
   }
 
-  async function forgotPassword() {
-    setError(null);
-    setNotice(null);
-    const value = email.trim();
-    if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setFieldErrors({ email: "Escribe tu correo aquí y vuelve a tocar «¿Olvidaste tu contraseña?» para enviarte el enlace." });
-      return;
-    }
-    const supabase = createBrowserSupabase();
-    if (!supabase) return;
-    setBusy(true);
-    try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(value, { redirectTo: `${window.location.origin}/login` });
-      if (resetError) setError(authErrorMessage(resetError, "reset"));
-      else setNotice(`Si ${value} tiene una cuenta, le enviamos un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.`);
-    } catch (err) {
-      setError(authErrorMessage(err, "reset"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function backToCredentials() {
     await createBrowserSupabase()?.auth.signOut();
     setStep("credenciales");
@@ -156,7 +133,7 @@ export function LoginView() {
         <div>
           <FdiGrid
             highlight={[piece]}
-            className="w-full text-marino-300/70"
+            className="w-[36.8vw] max-w-full text-marino-300/70"
             title={`Cuadrícula de piezas dentales FDI con la pieza ${piece} resaltada`}
           />
           <p className="mt-4 text-sm text-marino-200" data-datos="">
@@ -219,13 +196,12 @@ export function LoginView() {
               </div>
 
               <div className="mt-3">
-                <button type="button" onClick={forgotPassword} disabled={busy || !configured} className="enlace min-h-11 text-base disabled:opacity-60">
+                <Link href={`/recuperar${email.trim() ? `?correo=${encodeURIComponent(email.trim())}` : ""}`} className="enlace inline-flex min-h-11 items-center text-base">
                   ¿Olvidaste tu contraseña?
-                </button>
+                </Link>
               </div>
 
               {error ? <Alert tone="peligro" className="mt-3">{error}</Alert> : null}
-              {notice ? <Alert tone="exito" className="mt-3">{notice}</Alert> : null}
 
               <Button type="submit" block loading={busy} loadingText="Entrando…" disabled={!configured} className="mt-5 min-h-12 text-lg">
                 Entrar

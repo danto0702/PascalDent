@@ -40,6 +40,15 @@ export function authErrorMessage(error: unknown, context: AuthContext = "login")
       return "El código no es correcto. Abre tu app de autenticación, escribe el código nuevo de 6 dígitos e inténtalo otra vez.";
     case "mfa_challenge_expired":
       return "El código venció. Escribe el código nuevo que muestra tu app de autenticación.";
+    case "otp_expired":
+    case "flow_state_expired":
+    case "flow_state_not_found":
+    case "bad_code_verifier":
+      return "El enlace venció, ya se usó o se abrió en otro navegador. Pide uno nuevo en «Recuperar contraseña» y ábrelo en el mismo navegador donde lo pediste.";
+    case "same_password":
+      return "La contraseña nueva debe ser distinta de la anterior. Escribe otra.";
+    case "insufficient_aal":
+      return "Para hacer este cambio primero confirma tu código de verificación en dos pasos.";
     case "session_expired":
     case "session_not_found":
       return "Tu sesión terminó. Vuelve a ingresar con tu correo y contraseña.";
