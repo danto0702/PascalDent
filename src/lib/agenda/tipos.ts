@@ -25,6 +25,7 @@ export interface Profesional {
   nombre: string;
   color: string;
   especialidad: string | null;
+  registro_profesional: string | null;
   activo: boolean;
   profile_id: string | null;
 }

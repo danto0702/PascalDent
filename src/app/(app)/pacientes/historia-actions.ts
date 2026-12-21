@@ -100,7 +100,7 @@ export async function anularEntradaOdonto(patientId: string, entradaId: string, 
   return { ok: true, datos: await cargarHistoria(ctx, patientId) };
 }
 
-const OBJETIVOS: readonly ObjetivoNota[] = ["clinical_records", "anamnesis_versions", "odontogram_entries", "clinical_addenda"];
+const OBJETIVOS: readonly ObjetivoNota[] = ["clinical_records", "anamnesis_versions", "odontogram_entries", "clinical_addenda", "clinical_evolutions", "prescriptions", "patient_consents"];
 
 /** Nota aclaratoria ligada a cualquier registro de la historia: la forma de corregir sin editar. */
 export async function agregarNota(patientId: string, objetivo: { tabla: ObjetivoNota; id: string }, texto: string): Promise<ResultadoHistoria<{ datos: DatosHistoria }>> {

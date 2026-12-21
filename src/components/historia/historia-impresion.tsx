@@ -9,6 +9,8 @@ import { calcularEdad } from "@/lib/pacientes/validacion";
 import { OdontogramaSvg } from "./odontograma-svg";
 import { ResumenAnamnesis } from "./resumen-anamnesis";
 import { NotasDe } from "./nota-aclaratoria";
+import { formatoCie10 } from "@/lib/historia/evolucion";
+import { resumenItem } from "@/lib/historia/receta";
 
 function Titulo({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-6 border-b-2 border-marino-900 pb-1 text-xl font-bold text-marino-900 break-after-avoid">{children}</h2>;
@@ -83,7 +85,7 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
                       {e.motivo ? <><br />Motivo: {e.motivo}</> : null}
                       {notasDe("odontogram_entries", e.id).map((n) => <span key={n.id} className="block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
                     </td>
-                    <td className="datos pr-2">{e.cups_codigo ?? "—"}</td>
+                    <td className="pr-2">{e.cups_codigo ? <><span className="datos font-semibold">{e.cups_codigo}</span>{datos.cupsDescripciones[e.cups_codigo] ? <><br />{datos.cupsDescripciones[e.cups_codigo]}</> : null}</> : "—"}</td>
                     <td>{e.autor ?? "—"}</td>
                   </tr>
                 ))}
@@ -92,6 +94,57 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
           ) : (
             <p className="mt-3 text-base text-tinta-suave">Sin entradas.</p>
           )}
+        </>
+      ) : null}
+
+      {datos.modulos.evoluciones ? (
+        <>
+          <Titulo>Evoluciones</Titulo>
+          {datos.evoluciones.length ? (
+            <div className="mt-3 grid gap-4">
+              {[...datos.evoluciones].reverse().map((e) => (
+                <section key={e.id} className="break-inside-avoid text-base">
+                  <p className="font-bold"><span className="datos">{fechaHora(e.created_at)}</span> · {e.profesional_nombre ?? "Usuario"}{e.profesional_registro ? <span className="datos font-normal"> · Reg. {e.profesional_registro}</span> : null}</p>
+                  {e.formato === "soap"
+                    ? ([["S", e.subjetivo], ["O", e.objetivo], ["A", e.analisis], ["P", e.plan_manejo]] as const).filter(([, v]) => v).map(([k, v]) => <p key={k} className="whitespace-pre-line"><b>{k}:</b> {v}</p>)
+                    : <p className="whitespace-pre-line">{e.nota_libre}</p>}
+                  {e.diagnosticos.length ? <p className="mt-1"><b>Diagnósticos:</b> {e.diagnosticos.map((d) => `${d.cie10_codigo ? `${formatoCie10(d.cie10_codigo)} ` : ""}${d.descripcion}${d.tipo === "principal" ? " (principal)" : ""}`).join("; ")}</p> : null}
+                  {e.procedimientos.length ? (
+                    <p className="mt-1"><b>Procedimientos:</b> {e.procedimientos.map((p) => `${p.cups_codigo ? `CUPS ${p.cups_codigo} · ` : ""}${p.descripcion}${p.diente ? ` (diente ${p.diente})` : ""}${p.cantidad > 1 ? ` x${p.cantidad}` : ""}`).join("; ")}</p>
+                  ) : null}
+                  {notasDe("clinical_evolutions", e.id).map((n) => <span key={n.id} className="block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
+                </section>
+              ))}
+            </div>
+          ) : <p className="mt-3 text-base text-tinta-suave">Sin evoluciones.</p>}
+        </>
+      ) : null}
+
+      {datos.modulos.recetas && datos.recetas.length ? (
+        <>
+          <Titulo>Formulación</Titulo>
+          <ul className="mt-3 grid gap-2 text-base">
+            {datos.recetas.map((r) => (
+              <li key={r.id} className="break-inside-avoid">
+                <p className="font-bold"><span className="datos">Receta N.º {r.consecutivo} · {fechaHora(r.created_at)}</span> · {r.profesional_nombre ?? "Usuario"}{r.anulacion ? <span className="text-peligro"> · ANULADA ({r.anulacion.motivo})</span> : null}</p>
+                {r.items.map((i) => <p key={i.id} className={r.anulacion ? "line-through" : undefined}>{resumenItem(i)}{i.cantidad ? ` · cant. ${i.cantidad}` : ""}</p>)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {datos.modulos.consentimientos && datos.consentimientos.length ? (
+        <>
+          <Titulo>Consentimientos informados</Titulo>
+          <ul className="mt-3 grid gap-2 text-base">
+            {datos.consentimientos.map((c) => (
+              <li key={c.id} className="break-inside-avoid">
+                <p><b>{c.template_titulo}</b> · <span className="datos">{fechaHora(c.firmado_en)}</span> · firmó {c.firmante_nombre} ({c.firmante_documento}){c.anulacion ? <span className="text-peligro"> · ANULADO ({c.anulacion.motivo})</span> : null}</p>
+                <p className="datos text-sm text-tinta-suave">Hash: {c.documento_hash}</p>
+              </li>
+            ))}
+          </ul>
         </>
       ) : null}
 

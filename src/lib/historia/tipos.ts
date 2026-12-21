@@ -1,7 +1,8 @@
 import type { VersionAnamnesis } from "./anamnesis";
+import type { DatosPlantilla } from "./plantilla";
 import type { CondicionOdonto, EntradaOdonto } from "./odontograma";
 
-export type ObjetivoNota = "clinical_records" | "anamnesis_versions" | "odontogram_entries" | "clinical_addenda";
+export type ObjetivoNota = "clinical_records" | "anamnesis_versions" | "odontogram_entries" | "clinical_addenda" | "clinical_evolutions" | "prescriptions" | "patient_consents";
 
 export interface NotaAclaratoria {
   id: string;
@@ -11,6 +12,107 @@ export interface NotaAclaratoria {
   created_by: string | null;
   created_at: string;
   autor?: string | null;
+}
+
+export interface DiagnosticoEvolucion {
+  id: string;
+  tipo: "principal" | "relacionado";
+  cie10_codigo: string | null;
+  descripcion: string;
+  orden: number;
+}
+
+export interface ProcedimientoEvolucion {
+  id: string;
+  cups_codigo: string | null;
+  descripcion: string;
+  diente: number | null;
+  cantidad: number;
+  observacion: string | null;
+  orden: number;
+}
+
+export interface Evolucion {
+  id: string;
+  seq: number;
+  formato: "soap" | "libre";
+  subjetivo: string | null;
+  objetivo: string | null;
+  analisis: string | null;
+  plan_manejo: string | null;
+  nota_libre: string | null;
+  profesional_nombre: string | null;
+  profesional_registro: string | null;
+  created_by: string | null;
+  created_at: string;
+  diagnosticos: DiagnosticoEvolucion[];
+  procedimientos: ProcedimientoEvolucion[];
+}
+
+export interface ItemReceta {
+  id: string;
+  orden: number;
+  medicamento: string;
+  presentacion: string | null;
+  dosis: string | null;
+  frecuencia: string | null;
+  via: string | null;
+  duracion: string | null;
+  cantidad: string | null;
+  indicaciones: string | null;
+}
+
+export interface Anulacion {
+  motivo: string;
+  created_at: string;
+  autor: string | null;
+}
+
+export interface Receta {
+  id: string;
+  consecutivo: number;
+  evolution_id: string | null;
+  diagnostico: string | null;
+  indicaciones_generales: string | null;
+  profesional_nombre: string | null;
+  profesional_registro: string | null;
+  created_at: string;
+  items: ItemReceta[];
+  anulacion: Anulacion | null;
+}
+
+export interface PlantillaConsentimiento {
+  id: string;
+  codigo: string;
+  titulo: string;
+  cuerpo: string;
+  version: number;
+  activo: boolean;
+  revision_legal_pendiente: boolean;
+}
+
+export interface Consentimiento {
+  id: string;
+  template_codigo: string;
+  template_titulo: string;
+  template_version: number;
+  firmante_tipo: "paciente" | "representante";
+  firmante_nombre: string;
+  firmante_documento: string;
+  firmante_parentesco: string | null;
+  firma_profesional_path: string | null;
+  profesional_nombre: string | null;
+  profesional_registro: string | null;
+  documento_hash: string;
+  firmado_en: string;
+  anulacion: Anulacion | null;
+}
+
+/** Qué módulos clínicos están activos para quien consulta (rol permitido y feature encendida). */
+export interface ModulosClinicos {
+  evoluciones: boolean;
+  recetas: boolean;
+  consentimientos: boolean;
 }
 
 export interface DatosHistoria {
@@ -24,6 +126,26 @@ export interface DatosHistoria {
   cupsConDatos: boolean;
   puedeEscribir: boolean;
   odontograma: boolean;
+  modulos: ModulosClinicos;
+  evoluciones: Evolucion[];
+  recetas: Receta[];
+  consentimientos: Consentimiento[];
+  plantillas: PlantillaConsentimiento[];
+  /** El catálogo CIE-10 ya tiene datos: el diagnóstico se elige del catálogo (si no, se escribe libre). */
+  cie10ConDatos: boolean;
+  /** Dueño o administrador de la clínica: puede editar las plantillas de consentimiento. */
+  puedeEditarPlantillas: boolean;
+  /** Descripción de cada código CUPS que aparece en la historia (para mostrar código + descripción). */
+  cupsDescripciones: Record<string, string>;
+  /** Datos con que se arma el texto del consentimiento (vista previa antes de firmar). */
+  datosConsentimiento: DatosPlantilla | null;
+}
+
+export interface OpcionCie10 {
+  codigo: string;
+  nombre: string;
+  es_odontologico: boolean;
+  usos: number;
 }
 
 export interface OpcionCups {

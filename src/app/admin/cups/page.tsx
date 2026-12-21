@@ -37,6 +37,7 @@ export default async function CupsPage({ searchParams }: { searchParams: Promise
           Mientras esté vacío, el odontograma permite registrar tratamientos sin código CUPS; en cuanto tenga datos, el código es obligatorio en «tratamiento realizado».
         </p>
         <p className="datos mt-2 text-base font-semibold text-marino-900">{(total ?? 0).toLocaleString("es-CO")} códigos · {(odonto ?? 0).toLocaleString("es-CO")} odontológicos</p>
+        <LinkButton href="/admin/cie10" variant="secundario" className="mt-3">Catálogo de diagnósticos CIE-10</LinkButton>
       </div>
 
       <section aria-labelledby="versiones-cups" className="rounded-lg border border-linea bg-superficie p-5">

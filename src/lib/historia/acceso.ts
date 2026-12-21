@@ -15,3 +15,11 @@ export function calcularAcceso(rol: string | null | undefined, features: { histo
   const escribe = lee && (ROLES_ESCRITURA_HISTORIA as readonly string[]).includes(rol as string);
   return { puedeLeer: lee, puedeEscribir: escribe, odontograma: lee && features.odontograma };
 }
+
+/** Evoluciones, recetas y consentimientos: mismo rol que la historia, cada uno con su propia feature. */
+export function calcularModulos(rol: string | null | undefined, features: { historia_clinica: boolean; evoluciones: boolean; recetas: boolean; consentimientos: boolean }) {
+  const lee = !!rol && (ROLES_LECTURA_HISTORIA as readonly string[]).includes(rol) && features.historia_clinica;
+  return { evoluciones: lee && features.evoluciones, recetas: lee && features.recetas, consentimientos: lee && features.consentimientos };
+}
+
+export const ROLES_PLANTILLAS = ["owner", "admin"] as const;

@@ -46,6 +46,8 @@ export const esquemaProfesional = z.object({
   id: uuid.nullable(),
   nombre: z.string().trim().min(1, "Escribe el nombre.").max(120, "Máximo 120 caracteres."),
   especialidad: z.string().trim().max(120, "Máximo 120 caracteres.").nullable(),
+  /** Registro o tarjeta profesional: sale impreso en recetas, evoluciones y consentimientos. Ausente = no se cambia. */
+  registro_profesional: z.string().trim().max(60, "Máximo 60 caracteres.").nullable().optional(),
   color: hex,
   profile_id: uuid.nullable(),
   activo: z.boolean(),

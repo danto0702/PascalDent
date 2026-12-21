@@ -21,11 +21,12 @@ import { BuscarCups } from "./buscar-cups";
 import { OdontogramaSvg, type SeleccionDiente } from "./odontograma-svg";
 import { Patrones, rellenoSuperficie, simboloDiente } from "./simbolos";
 
+// «Tratamiento realizado» va primero y con el nombre completo: es lo que se registra al atender y lleva código CUPS.
 const TIPOS: Array<{ id: TipoEntrada; etiqueta: string }> = [
-  { id: "diagnostico_inicial", etiqueta: "Diagnóstico inicial" },
+  { id: "tratamiento_realizado", etiqueta: "Tratamiento realizado" },
+  { id: "plan", etiqueta: "Plan de tratamiento" },
   { id: "hallazgo", etiqueta: "Hallazgo" },
-  { id: "tratamiento_realizado", etiqueta: "Realizado" },
-  { id: "plan", etiqueta: "Plan" },
+  { id: "diagnostico_inicial", etiqueta: "Diagnóstico inicial" },
 ];
 
 const BADGE: Record<TipoEntrada, "neutro" | "info" | "exito" | "peligro"> = { diagnostico_inicial: "neutro", hallazgo: "info", tratamiento_realizado: "exito", plan: "peligro" };
@@ -174,20 +175,29 @@ export function OdontogramaPanel({ patientId, datos, onDatos }: { patientId: str
                 </ul>
               </div>
               <div>
-                <p className="mb-1.5 text-base font-semibold">2. Tipo de registro</p>
+                <p className="mb-1 text-base font-semibold">2. Tipo de registro</p>
+                <p className="mb-2 text-base text-tinta-suave">Para lo que acaba de hacer, elija «Tratamiento realizado»: pedirá su código CUPS.</p>
                 <div role="group" aria-label="Tipo de registro" className="flex flex-wrap gap-2">
                   {TIPOS.map((t) => (
                     <button key={t.id} type="button" aria-pressed={tipo === t.id} onClick={() => setTipo(t.id)} className={cn("min-h-11 rounded-lg border-2 px-4 text-base font-semibold", tipo === t.id ? "border-marino-900 bg-marino-900 text-white" : "border-linea-fuerte hover:bg-marino-50")}>{t.etiqueta}</button>
                   ))}
                 </div>
               </div>
-              {lleva ? <BuscarCups valor={cups} onChange={setCups} obligatorio={tipo === "tratamiento_realizado"} catalogoConDatos={datos.cupsConDatos} /> : null}
+              {lleva ? (
+                <div className="rounded-lg border-2 border-marino-300 bg-marino-50/50 p-3">
+                  <BuscarCups
+                    valor={cups} onChange={setCups} obligatorio={tipo === "tratamiento_realizado"} catalogoConDatos={datos.cupsConDatos}
+                    etiqueta="3. Código CUPS del procedimiento"
+                    ayuda={tipo === "tratamiento_realizado" ? "Busque por código o por nombre (por ejemplo «resina» o «extracción») y toque el procedimiento. Es obligatorio." : "Opcional: el código CUPS del procedimiento que se planea."}
+                  />
+                </div>
+              ) : null}
               <div>
                 <Label htmlFor="obs-odo">Observación (opcional)</Label>
                 <Input id="obs-odo" value={observacion} onChange={(e) => setObservacion(e.target.value)} maxLength={1000} />
               </div>
               {error ? <Alert tone="peligro">{error}</Alert> : null}
-              <div><Button onClick={() => void guardar()} loading={guardando} loadingText="Guardando…" disabled={!condicion || !tipo}>3. Guardar en la historia</Button></div>
+              <div><Button onClick={() => void guardar()} loading={guardando} loadingText="Guardando…" disabled={!condicion || !tipo}>Guardar en la historia</Button></div>
             </section>
           ) : puedeEditar ? (
             <p className="rounded-lg border border-dashed border-linea-fuerte p-4 text-base text-tinta-suave">Toca un diente (su número) o una de sus cinco superficies para registrar un hallazgo, un tratamiento realizado o un plan.</p>
@@ -212,7 +222,7 @@ export function OdontogramaPanel({ patientId, datos, onDatos }: { patientId: str
                         <span className={cn("text-base", e.anulada && "line-through")}>{c?.nombre ?? e.condition_code}</span>
                         <Badge tone={BADGE[e.tipo]}>{TIPO_LABEL[e.tipo]}</Badge>
                         {e.anulada ? <Badge tone="neutro">Anulada</Badge> : null}
-                        {e.cups_codigo ? <span className="datos text-sm font-semibold text-marino-900">CUPS {e.cups_codigo}</span> : null}
+                        {e.cups_codigo ? <span className="text-base"><span className="datos font-semibold text-marino-900">CUPS {e.cups_codigo}</span>{datos.cupsDescripciones[e.cups_codigo] ? <> · {datos.cupsDescripciones[e.cups_codigo]}</> : null}</span> : null}
                       </div>
                       <p className="datos mt-0.5 text-sm text-tinta-suave">{e.autor ?? "Usuario"} · {fechaHora(e.created_at)}</p>
                       {e.motivo ? <p className="mt-0.5 text-base"><span className="font-semibold">Motivo:</span> {e.motivo}</p> : null}

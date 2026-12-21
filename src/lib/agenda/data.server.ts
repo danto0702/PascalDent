@@ -33,7 +33,7 @@ export async function cargarConfig(supabase: Supabase): Promise<ConfigAgenda> {
 /** Profesionales, sillones, motivos, horarios y bloqueos: lo que no depende del día. */
 export async function cargarCatalogos(supabase: Supabase) {
   const [prof, sillones, motivos, horarios] = await Promise.all([
-    supabase.from("professionals").select("id, nombre, color, especialidad, activo, profile_id").order("nombre"),
+    supabase.from("professionals").select("id, nombre, color, especialidad, registro_profesional, activo, profile_id").order("nombre"),
     supabase.from("chairs").select("id, name, branch_id, activa").order("name"),
     supabase.from("visit_reasons").select("id, nombre, duracion_min, color, activo, orden").order("orden").order("nombre"),
     supabase.from("work_hours").select("id, professional_id, branch_id, dia_semana, hora_inicio, hora_fin").eq("activo", true).order("dia_semana").order("hora_inicio"),

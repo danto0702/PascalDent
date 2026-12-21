@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import type { OpcionCups } from "@/lib/historia/tipos";
 
 /** Buscador de CUPS por código o texto: solo odontológicos por defecto y los más usados por la clínica primero. */
-export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos }: { valor: OpcionCups | null; onChange: (o: OpcionCups | null) => void; obligatorio: boolean; catalogoConDatos: boolean }) {
+export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, etiqueta = "Código CUPS", ayuda }: { valor: OpcionCups | null; onChange: (o: OpcionCups | null) => void; obligatorio: boolean; catalogoConDatos: boolean; etiqueta?: string; ayuda?: string }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [soloOdonto, setSoloOdonto] = useState(true);
@@ -41,10 +41,10 @@ export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos }: {
   if (valor) {
     return (
       <div>
-        <p className="mb-1.5 text-base font-semibold text-tinta">Código CUPS</p>
+        <p className="mb-1.5 text-base font-semibold text-tinta">{etiqueta}</p>
         <div className="flex min-h-12 items-center gap-3 rounded-lg border border-marino-300 bg-marino-50 px-3.5">
           <span className="datos font-bold text-marino-900">{valor.codigo}</span>
-          <span className="min-w-0 flex-1 truncate text-base">{valor.descripcion}</span>
+          <span className="min-w-0 flex-1 text-base">{valor.descripcion}</span>
           <button type="button" onClick={() => onChange(null)} aria-label="Quitar el código CUPS" className="grid size-11 place-items-center rounded-lg hover:bg-marino-100"><X aria-hidden="true" className="size-5" /></button>
         </div>
       </div>
@@ -52,7 +52,8 @@ export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos }: {
   }
   return (
     <div>
-      <Label htmlFor={id}>Código CUPS{obligatorio ? " *" : " (opcional)"}</Label>
+      <Label htmlFor={id}>{etiqueta}{obligatorio ? " *" : " (opcional)"}</Label>
+      {ayuda ? <p className="mb-1.5 text-base text-tinta-suave">{ayuda}</p> : null}
       <Input id={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Código o parte del nombre" autoComplete="off" />
       <label className="mt-2 flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={soloOdonto} onChange={(e) => setSoloOdonto(e.target.checked)} />Solo procedimientos odontológicos</label>
       {error ? <p role="alert" className="text-sm font-semibold text-peligro">{error}</p> : null}

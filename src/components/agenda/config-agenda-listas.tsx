@@ -83,9 +83,9 @@ export function SeccionMotivos({ motivos }: { motivos: Motivo[] }) {
 export function SeccionProfesionales({ profesionales, cuentas }: { profesionales: Profesional[]; cuentas: Array<{ id: string; nombre: string }> }) {
   const id = useId();
   const [editando, setEditando] = useState<Profesional | "nuevo" | null>(null);
-  const [f, setF] = useState({ nombre: "", especialidad: "", color: COLORES[0] as string, profile_id: "" });
+  const [f, setF] = useState({ nombre: "", especialidad: "", registro: "", color: COLORES[0] as string, profile_id: "" });
   const g = useGuardar();
-  const abrir = (p: Profesional | "nuevo") => { setEditando(p); setF(p === "nuevo" ? { nombre: "", especialidad: "", color: COLORES[profesionales.length % COLORES.length], profile_id: "" } : { nombre: p.nombre, especialidad: p.especialidad ?? "", color: p.color, profile_id: p.profile_id ?? "" }); };
+  const abrir = (p: Profesional | "nuevo") => { setEditando(p); setF(p === "nuevo" ? { nombre: "", especialidad: "", registro: "", color: COLORES[profesionales.length % COLORES.length], profile_id: "" } : { nombre: p.nombre, especialidad: p.especialidad ?? "", registro: p.registro_profesional ?? "", color: p.color, profile_id: p.profile_id ?? "" }); };
   const nombreCuenta = (pid: string | null) => cuentas.find((c) => c.id === pid)?.nombre;
   const alternar = (p: Profesional) => g.ejecutar(() => guardarProfesional({ id: p.id, nombre: p.nombre, especialidad: p.especialidad, color: p.color, profile_id: p.profile_id, activo: !p.activo }), p.activo ? "Profesional desactivado: ya no recibe citas nuevas." : "Profesional activado.");
 
@@ -111,7 +111,7 @@ export function SeccionProfesionales({ profesionales, cuentas }: { profesionales
           onSubmit={(e) => {
             e.preventDefault();
             const ed = editando === "nuevo" ? null : editando;
-            g.ejecutar(() => guardarProfesional({ id: ed?.id ?? null, nombre: f.nombre, especialidad: f.especialidad.trim() || null, color: f.color, profile_id: f.profile_id || null, activo: ed?.activo ?? true }), "Profesional guardado.", () => setEditando(null));
+            g.ejecutar(() => guardarProfesional({ id: ed?.id ?? null, nombre: f.nombre, especialidad: f.especialidad.trim() || null, registro_profesional: f.registro.trim() || null, color: f.color, profile_id: f.profile_id || null, activo: ed?.activo ?? true }), "Profesional guardado.", () => setEditando(null));
           }}>
           <div>
             <Label htmlFor={`${id}-n`}>Nombre (como se verá en la agenda)</Label>
@@ -121,6 +121,10 @@ export function SeccionProfesionales({ profesionales, cuentas }: { profesionales
           <div>
             <Label htmlFor={`${id}-e`}>Especialidad (opcional)</Label>
             <Input id={`${id}-e`} value={f.especialidad} onChange={(e) => setF({ ...f, especialidad: e.target.value })} placeholder="Odontología general" />
+          </div>
+          <div>
+            <Label htmlFor={`${id}-r`}>Registro profesional (sale en recetas y consentimientos)</Label>
+            <Input id={`${id}-r`} value={f.registro} onChange={(e) => setF({ ...f, registro: e.target.value })} placeholder="Tarjeta profesional o registro" maxLength={60} />
           </div>
           <div>
             <Label htmlFor={`${id}-u`}>Usuario de acceso (opcional)</Label>
