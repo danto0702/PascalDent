@@ -293,6 +293,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
             </div>
           </fieldset>
 
+          {datos.firmaRemota ? (
           <div>
             <p className="mb-1.5 text-base font-semibold">4. Cómo se firma</p>
             <div role="group" aria-label="Cómo se firma" className="grid w-full gap-1 sm:grid-cols-2">
@@ -301,8 +302,8 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
                   className={`min-h-11 rounded-lg border-2 border-marino-900 px-4 py-1 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${via === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
               ))}
             </div>
-            {!datos.firmaRemota ? <p className="mt-1 text-sm text-tinta-suave">La firma a distancia con PascalSign aún no está activada en esta instalación (falta configurar el servicio). Mientras tanto se firma en esta pantalla.</p> : null}
           </div>
+          ) : null}
 
           {via === "clinica" ? (
             <>
