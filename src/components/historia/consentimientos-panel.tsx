@@ -1,9 +1,9 @@
 "use client";
 
-import { FileSignature, Printer } from "lucide-react";
+import { Copy, FileSignature, FileText, MessageCircle, Printer, RefreshCw, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import { agregarNota } from "@/app/(app)/pacientes/historia-actions";
-import { anularConsentimiento, firmarConsentimiento, guardarPlantilla } from "@/app/(app)/pacientes/clinica-actions";
+import { anularConsentimiento, cancelarEnvioFirma, enlaceDeEnvio, enviarAFirmarPascalSign, firmarConsentimiento, guardarPlantilla, revisarEnvioFirma } from "@/app/(app)/pacientes/clinica-actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkButton } from "@/components/ui/link-button";
 import { Select } from "@/components/ui/select";
+import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { validarMotivo } from "@/lib/historia/entrada";
 import { fechaHora } from "@/lib/historia/formato";
 import { rellenarPlantilla } from "@/lib/historia/plantilla";
-import type { DatosHistoria, PlantillaConsentimiento } from "@/lib/historia/tipos";
+import type { DatosHistoria, EnvioFirma, EstadoEnvioFirma, PlantillaConsentimiento } from "@/lib/historia/tipos";
 import { AreaTexto } from "./campos";
-import { FirmaPad } from "./firma-pad";
+import { FirmaPascalSign, type FirmaCapturada } from "@/components/pascalsign/firma-pascalsign";
+import { SelloPascalSign } from "@/components/pascalsign/marca";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
 
 function EditorPlantilla({ patientId, p, onDatos }: { patientId: string; p: PlantillaConsentimiento; onDatos: (d: DatosHistoria) => void }) {
@@ -62,6 +64,101 @@ function EditorPlantilla({ patientId, p, onDatos }: { patientId: string; p: Plan
   );
 }
 
+const ETIQUETA_ENVIO: Record<EstadoEnvioFirma, { texto: string; tono: "aviso" | "exito" | "neutro" | "peligro" }> = {
+  enviada: { texto: "Esperando la firma", tono: "aviso" },
+  firmada: { texto: "Firmada: falta traerla", tono: "aviso" },
+  importada: { texto: "Firmada y guardada", tono: "exito" },
+  cancelada: { texto: "Cancelada", tono: "neutro" },
+  vencida: { texto: "Vencida", tono: "peligro" },
+};
+
+function mensajeWhatsapp(nombre: string, titulo: string, enlace: string): string {
+  return `Hola, ${nombre}. Te envío «${titulo}» para que lo firmes en PascalSign desde tu celular. Te llegará un código a tu correo para confirmar que eres tú: ${enlace}`;
+}
+
+/** Enlace listo para compartir con el paciente: WhatsApp (wa.me), copiar y abrir. */
+function EnlaceCompartir({ enlace, nombre, titulo, telefono }: { enlace: string; nombre: string; titulo: string; telefono: string | null }) {
+  const [copiado, setCopiado] = useState(false);
+  const msg = mensajeWhatsapp(nombre, titulo, enlace);
+  const wa = urlWhatsapp(telefono, msg) ?? `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  async function copiar() {
+    try { await navigator.clipboard.writeText(enlace); setCopiado(true); } catch { window.prompt("Copia el enlace:", enlace); }
+  }
+  return (
+    <div className="mt-2 grid gap-2">
+      <p className="datos break-all rounded-md border border-linea bg-superficie-2 p-2 text-sm">{enlace}</p>
+      <div className="flex flex-wrap gap-2">
+        <LinkButton href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" className="size-5" />Enviar por WhatsApp</LinkButton>
+        <Button variant="secundario" onClick={() => void copiar()}><Copy aria-hidden="true" className="size-5" />{copiado ? "Enlace copiado" : "Copiar enlace"}</Button>
+      </div>
+    </div>
+  );
+}
+
+function EnviosFirma({ patientId, envios, telefono, puedeEscribir, onDatos }: { patientId: string; envios: EnvioFirma[]; telefono: string | null; puedeEscribir: boolean; onDatos: (d: DatosHistoria) => void }) {
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ tono: "exito" | "info" | "peligro"; texto: string } | null>(null);
+  const [enlaces, setEnlaces] = useState<Record<string, string>>({});
+  if (!envios.length) return null;
+
+  async function revisar(e: EnvioFirma) {
+    setOcupado(e.id); setAviso(null);
+    const r = await revisarEnvioFirma(patientId, e.id);
+    setOcupado(null);
+    if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
+    onDatos(r.datos);
+    setAviso(r.importado ? { tono: "exito", texto: `${e.firmante_nombre} firmó. El PDF firmado quedó guardado en la historia.` } : { tono: "info", texto: "Revisado: todavía no ha firmado." });
+  }
+  async function reenviar(e: EnvioFirma) {
+    setOcupado(e.id); setAviso(null);
+    const r = await enlaceDeEnvio(patientId, e.id);
+    setOcupado(null);
+    if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
+    setEnlaces((x) => ({ ...x, [e.id]: r.enlace }));
+  }
+  async function cancelar(e: EnvioFirma) {
+    if (!window.confirm("¿Cancelar este envío? El enlace dejará de funcionar.")) return;
+    setOcupado(e.id); setAviso(null);
+    const r = await cancelarEnvioFirma(patientId, e.id);
+    setOcupado(null);
+    if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
+    onDatos(r.datos);
+  }
+
+  return (
+    <section aria-labelledby="cons-envios" className="grid gap-2">
+      <h3 id="cons-envios" className="flex items-center gap-2 text-lg font-bold text-marino-900"><Smartphone aria-hidden="true" className="size-5" />Enviados a firmar por PascalSign</h3>
+      {aviso ? <Alert tone={aviso.tono}>{aviso.texto}</Alert> : null}
+      <ul className="grid gap-2">
+        {envios.map((e) => {
+          const et = ETIQUETA_ENVIO[e.estado];
+          const pendiente = e.estado === "enviada" || e.estado === "firmada";
+          return (
+            <li key={e.id} className="rounded-lg border border-linea bg-superficie p-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-base font-semibold">{e.template_titulo}</span>
+                <Badge tone={et.tono}>{et.texto}</Badge>
+                <span className="datos text-sm text-tinta-suave">{fechaHora(e.created_at)}</span>
+              </div>
+              <p className="mt-1 text-base">Para {e.firmante_nombre} <span className="datos text-tinta-suave">({e.firmante_correo})</span>{e.estado === "enviada" ? <>. Vence: {fechaHora(e.vence_en)}</> : "."}</p>
+              {puedeEscribir && pendiente ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button variant="secundario" onClick={() => void revisar(e)} loading={ocupado === e.id} loadingText="Revisando…"><RefreshCw aria-hidden="true" className="size-5" />{e.estado === "firmada" ? "Traer la firma" : "Revisar si ya firmó"}</Button>
+                  {e.estado === "enviada" ? <Button variant="secundario" onClick={() => void reenviar(e)} disabled={ocupado === e.id}><MessageCircle aria-hidden="true" className="size-5" />Reenviar enlace</Button> : null}
+                  {e.estado === "enviada" ? <Button variant="fantasma" onClick={() => void cancelar(e)} disabled={ocupado === e.id}>Cancelar envío</Button> : null}
+                </div>
+              ) : null}
+              {enlaces[e.id] ? <EnlaceCompartir enlace={enlaces[e.id]} nombre={e.firmante_nombre} titulo={e.template_titulo} telefono={telefono} /> : null}
+              {e.estado === "importada" && e.consent_id ? <LinkButton href={`/pacientes/${patientId}/consentimientos/${e.consent_id}/pdf`} target="_blank" variant="secundario" className="mt-2"><FileText aria-hidden="true" className="size-5" />Abrir el PDF firmado</LinkButton> : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-tinta-suave">PascalSign guarda el documento firmado 7 días: revisa el envío antes para traerlo a la historia. Al firmarse, queda aquí con su huella (SHA-256).</p>
+    </section>
+  );
+}
+
 export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId: string; datos: DatosHistoria; onDatos: (d: DatosHistoria) => void }) {
   const activas = datos.plantillas.filter((p) => p.activo);
   const [abierto, setAbierto] = useState(false);
@@ -70,9 +167,13 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
   const [nombre, setNombre] = useState("");
   const [documento, setDocumento] = useState("");
   const [parentesco, setParentesco] = useState("");
-  const [firma, setFirma] = useState<string | null>(null);
+  const [firma, setFirma] = useState<FirmaCapturada | null>(null);
   const [conProfesional, setConProfesional] = useState(false);
-  const [firmaProf, setFirmaProf] = useState<string | null>(null);
+  const [firmaProf, setFirmaProf] = useState<FirmaCapturada | null>(null);
+  const [via, setVia] = useState<"clinica" | "celular">("clinica");
+  const [correo, setCorreo] = useState("");
+  const [mensajeEnvio, setMensajeEnvio] = useState("");
+  const [enlaceNuevo, setEnlaceNuevo] = useState<{ enlace: string; nombre: string; titulo: string } | null>(null);
   const [claveFirma, setClaveFirma] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +194,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^\S+\s/, ""));
     setParentesco("");
     setFirma(null); setFirmaProf(null); setConProfesional(false);
+    setVia("clinica"); setCorreo(datos.contactoPaciente?.email ?? ""); setMensajeEnvio(""); setEnlaceNuevo(null);
     setClaveFirma((k) => k + 1);
   }
   function cambiaQuien(q: "paciente" | "representante") {
@@ -106,11 +208,25 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     if (conProfesional && !firmaProf) return setError("Falta la firma del profesional (o desmarca esa opción).");
     setGuardando(true);
     setError(null);
-    const r = await firmarConsentimiento(patientId, { plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, firmaPaciente: firma, firmaProfesional: conProfesional ? firmaProf : null });
+    const r = await firmarConsentimiento(patientId, {
+      plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, firmaPaciente: firma.png, metodoPaciente: firma.metodo,
+      firmaProfesional: conProfesional && firmaProf ? firmaProf.png : null, metodoProfesional: firmaProf?.metodo,
+    });
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
     setNuevo(r.consentimientoId ?? null);
+    setAbierto(false);
+  }
+
+  async function enviar() {
+    setGuardando(true);
+    setError(null);
+    const r = await enviarAFirmarPascalSign(patientId, { plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, correo, mensaje: mensajeEnvio });
+    setGuardando(false);
+    if (!r.ok) return setError(r.error);
+    onDatos(r.datos);
+    setEnlaceNuevo({ enlace: r.enlace ?? "", nombre, titulo: plantilla?.titulo ?? "consentimiento" });
     setAbierto(false);
   }
 
@@ -134,9 +250,20 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
       {!datos.puedeEscribir ? <Alert tone="info">Tu rol puede consultar los consentimientos, pero no hacerlos firmar.</Alert> : null}
       {nuevo ? (
         <Alert tone="exito" title="Consentimiento firmado y guardado">
-          <LinkButton href={`/pacientes/${patientId}/consentimientos/${nuevo}/imprimir`} target="_blank" variant="secundario" className="mt-2"><Printer aria-hidden="true" className="size-5" />Ver e imprimir (PDF) con la firma</LinkButton>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <SelloPascalSign />
+            <LinkButton href={`/pacientes/${patientId}/consentimientos/${nuevo}/pdf`} target="_blank" variant="secundario"><FileText aria-hidden="true" className="size-5" />Abrir el PDF firmado</LinkButton>
+            <LinkButton href={`/pacientes/${patientId}/consentimientos/${nuevo}/imprimir`} target="_blank" variant="secundario"><Printer aria-hidden="true" className="size-5" />Ver e imprimir</LinkButton>
+          </div>
         </Alert>
       ) : null}
+      {enlaceNuevo ? (
+        <Alert tone="exito" title="Listo: envíale este enlace al paciente">
+          <p className="text-base">{enlaceNuevo.nombre} firma desde su celular en PascalSign. Le llegará un código a su correo para confirmar que es él. Cuando firme, vuelve aquí y toca «Revisar si ya firmó».</p>
+          <EnlaceCompartir enlace={enlaceNuevo.enlace} nombre={enlaceNuevo.nombre} titulo={enlaceNuevo.titulo} telefono={datos.contactoPaciente?.telefono ?? null} />
+        </Alert>
+      ) : null}
+      <EnviosFirma patientId={patientId} envios={datos.enviosFirma} telefono={datos.contactoPaciente?.telefono ?? null} puedeEscribir={datos.puedeEscribir} onDatos={onDatos} />
 
       {abierto ? (
         <section aria-labelledby="firmar-cons" className="grid gap-4 rounded-lg border-2 border-marino-900 bg-superficie p-4">
@@ -167,18 +294,42 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
           </fieldset>
 
           <div>
-            <p className="mb-1.5 text-base font-semibold">4. Firma {quien === "paciente" ? "del paciente" : "del representante"}</p>
-            <FirmaPad key={`p-${claveFirma}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} />
+            <p className="mb-1.5 text-base font-semibold">4. Cómo se firma</p>
+            <div role="group" aria-label="Cómo se firma" className="grid w-full gap-1 sm:grid-cols-2">
+              {([["clinica", "Aquí, en esta pantalla"], ["celular", "En el celular del paciente"]] as const).map(([id, t]) => (
+                <button key={id} type="button" aria-pressed={via === id} onClick={() => { setVia(id); setError(null); }} disabled={id === "celular" && !datos.firmaRemota}
+                  className={`min-h-11 rounded-lg border-2 border-marino-900 px-4 py-1 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${via === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
+              ))}
+            </div>
+            {!datos.firmaRemota ? <p className="mt-1 text-sm text-tinta-suave">La firma a distancia con PascalSign aún no está activada en esta instalación (falta configurar el servicio). Mientras tanto se firma en esta pantalla.</p> : null}
           </div>
-          <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={conProfesional} onChange={(e) => setConProfesional(e.target.checked)} />También firma el profesional en esta pantalla (opcional)</label>
-          {conProfesional ? <div><p className="mb-1.5 text-base font-semibold">Firma del profesional</p><FirmaPad key={`f-${claveFirma}`} etiqueta="Firma del profesional" onChange={setFirmaProf} alto={150} /></div> : null}
+
+          {via === "clinica" ? (
+            <>
+              <div>
+                <p className="mb-1.5 text-base font-semibold">Firma {quien === "paciente" ? "del paciente" : "del representante"}</p>
+                <FirmaPascalSign key={`p-${claveFirma}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} nombreSugerido={nombre} />
+              </div>
+              <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={conProfesional} onChange={(e) => setConProfesional(e.target.checked)} />También firma el profesional en esta pantalla (opcional)</label>
+              {conProfesional ? <div><p className="mb-1.5 text-base font-semibold">Firma del profesional</p><FirmaPascalSign key={`f-${claveFirma}`} etiqueta="Firma del profesional" onChange={setFirmaProf} alto={150} /></div> : null}
+            </>
+          ) : (
+            <div className="grid gap-3 rounded-lg border-2 border-amarillo-400 bg-amarillo-50 p-3">
+              <p className="text-base">PascalSign le envía al paciente un enlace para firmar en su celular. Antes de firmar, confirma su correo con un código. El documento viaja cifrado: PascalSign no puede leerlo.</p>
+              <div><Label htmlFor="cons-correo">Correo del paciente *</Label><Input id="cons-correo" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} maxLength={254} autoComplete="off" inputMode="email" /></div>
+              <div><Label htmlFor="cons-msg">Mensaje (opcional)</Label><Input id="cons-msg" value={mensajeEnvio} onChange={(e) => setMensajeEnvio(e.target.value)} maxLength={500} /></div>
+              <p className="text-sm text-tinta-suave">Confirma con el paciente que autoriza usar su correo para este envío. Comparte el enlace por WhatsApp en el paso siguiente.</p>
+            </div>
+          )}
 
           {error ? <Alert tone="peligro">{error}</Alert> : null}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => void firmar()} loading={guardando} loadingText="Guardando firma…" disabled={!firma || !plantillaId}>Firmar y guardar</Button>
+            {via === "clinica"
+              ? <Button onClick={() => void firmar()} loading={guardando} loadingText="Firmando el PDF…" disabled={!firma || !plantillaId}>Firmar con PascalSign y guardar</Button>
+              : <Button onClick={() => void enviar()} loading={guardando} loadingText="Enviando a PascalSign…" disabled={!plantillaId || !correo.trim()}><Smartphone aria-hidden="true" className="size-5" />Enviar a firmar por PascalSign</Button>}
             <Button variant="fantasma" onClick={() => setAbierto(false)} disabled={guardando}>Cancelar</Button>
           </div>
-          <p className="text-sm text-tinta-suave">Al guardar se conserva una copia exacta del texto y la firma, con la fecha, la hora y un código de verificación (hash). No se pueden editar después.</p>
+          <p className="text-sm text-tinta-suave">Al firmar se genera un PDF del consentimiento con la firma incrustada y una hoja de evidencia (PascalSign), con la fecha, la hora y su huella SHA-256. Se conserva una copia exacta del texto y no se puede editar después.</p>
         </section>
       ) : null}
 
@@ -194,10 +345,15 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
                     <h4 className="text-base font-bold text-marino-900">{c.template_titulo}</h4>
                     <span className="datos text-base">{fechaHora(c.firmado_en)}</span>
                     {c.anulacion ? <Badge tone="peligro">Anulado</Badge> : <Badge tone="exito">Firmado</Badge>}
-                    <LinkButton href={`/pacientes/${patientId}/consentimientos/${c.id}/imprimir`} target="_blank" variant="secundario" className="ml-auto"><Printer aria-hidden="true" className="size-5" />Ver / imprimir</LinkButton>
+                    {c.firma_origen !== "lienzo" ? <SelloPascalSign texto={c.firma_origen === "pascalsign_remoto" ? "Firmado con PascalSign (a distancia)" : "Firmado con PascalSign"} /> : null}
+                    <span className="ml-auto flex flex-wrap gap-2">
+                      {c.pdf_path ? <LinkButton href={`/pacientes/${patientId}/consentimientos/${c.id}/pdf`} target="_blank" variant="secundario"><FileText aria-hidden="true" className="size-5" />PDF firmado</LinkButton> : null}
+                      <LinkButton href={`/pacientes/${patientId}/consentimientos/${c.id}/imprimir`} target="_blank" variant="secundario"><Printer aria-hidden="true" className="size-5" />Ver / imprimir</LinkButton>
+                    </span>
                   </div>
-                  <p className="mt-1 text-base">Firmó {c.firmante_nombre} <span className="datos text-tinta-suave">({c.firmante_documento})</span>{c.firmante_tipo === "representante" ? <> como representante ({c.firmante_parentesco})</> : null}{c.firma_profesional_path ? <>; firma también {c.profesional_nombre}</> : null}.</p>
+                  <p className="mt-1 text-base">Firmó {c.firmante_nombre} <span className="datos text-tinta-suave">({c.firmante_documento})</span>{c.firmante_tipo === "representante" ? <> como representante ({c.firmante_parentesco})</> : null}{c.firma_profesional_path ? <>; firma también {c.profesional_nombre}</> : null}{c.firma_origen === "pascalsign_remoto" ? <>, desde su celular con el correo verificado por PascalSign</> : null}.</p>
                   <p className="datos mt-0.5 break-all text-sm text-tinta-suave">Hash: {c.documento_hash}</p>
+                  {c.pdf_sha256 ? <p className="datos mt-0.5 break-all text-sm text-tinta-suave">SHA-256 del PDF firmado: {c.pdf_sha256}</p> : null}
                   {c.anulacion ? <p className="mt-1 text-base"><span className="font-semibold text-peligro">Anulado</span> por {c.anulacion.autor ?? "Usuario"} el {fechaHora(c.anulacion.created_at)}. Motivo: {c.anulacion.motivo}</p> : null}
                   <NotasDe notas={notas} />
                   {datos.puedeEscribir ? (

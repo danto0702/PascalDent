@@ -1,6 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { LinkButton } from "@/components/ui/link-button";
 import { BotonImprimir } from "@/components/historia/boton-imprimir";
 import { ConsentimientoImpresion, type ConsentimientoCompleto } from "@/components/historia/consentimiento-impresion";
 import { hashDocumento, sha256Hex } from "@/lib/historia/consentimiento";
@@ -21,6 +22,14 @@ async function descargarFirma(ctx: ContextoHistoria, ruta: string | null): Promi
   return { url: `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`, sha256: sha256Hex(bytes) };
 }
 
+/** SHA-256 del PDF firmado que está en el bucket (null si no se pudo leer). */
+async function descargarPdf(ctx: ContextoHistoria, ruta: string | null): Promise<string | null> {
+  if (!ruta) return null;
+  const { data, error } = await ctx.supabase.storage.from("pascaldent-firmas").download(ruta);
+  if (error || !data) return null;
+  return sha256Hex(new Uint8Array(await data.arrayBuffer()));
+}
+
 export default async function ImprimirConsentimientoPage({ params }: { params: Promise<{ id: string; consId: string }> }) {
   const { id, consId } = await params;
   if (!UUID.test(consId)) notFound();
@@ -39,22 +48,27 @@ export default async function ImprimirConsentimientoPage({ params }: { params: P
     cargarEncabezado(ctx),
     cargarHistoria(ctx, id),
   ]);
-  const c = fila.data as (ConsentimientoCompleto & { firma_paciente_path: string; firma_profesional_path: string | null }) | null;
+  const c = fila.data as (ConsentimientoCompleto & { firma_paciente_path: string | null; firma_profesional_path: string | null }) | null;
   if (!c) notFound();
   const anulacion = datos.consentimientos.find((x) => x.id === consId)?.anulacion ?? (anul.data ? { motivo: anul.data.motivo as string, created_at: anul.data.created_at as string, autor: null } : null);
 
-  const [fp, fprof] = await Promise.all([descargarFirma(ctx, c.firma_paciente_path), descargarFirma(ctx, c.firma_profesional_path)]);
+  const [fp, fprof, pdf] = await Promise.all([descargarFirma(ctx, c.firma_paciente_path), descargarFirma(ctx, c.firma_profesional_path), descargarPdf(ctx, c.pdf_path)]);
   const recalculado = hashDocumento({
-    texto: c.texto_snapshot, firmaPacienteSha256: c.firma_paciente_sha256, firmaProfesionalSha256: c.firma_profesional_sha256,
+    texto: c.texto_snapshot, firmaPacienteSha256: c.firma_paciente_sha256 ?? c.pdf_sha256 ?? "", firmaProfesionalSha256: c.firma_profesional_sha256,
     firmanteNombre: c.firmante_nombre, firmanteDocumento: c.firmante_documento, firmadoEn: c.firmado_en,
   });
-  const firmasOk = !!fp && fp.sha256 === c.firma_paciente_sha256 && (!c.firma_profesional_path || (!!fprof && fprof.sha256 === c.firma_profesional_sha256));
+  const pngOk = !c.firma_paciente_path || (!!fp && fp.sha256 === c.firma_paciente_sha256 && (!c.firma_profesional_path || (!!fprof && fprof.sha256 === c.firma_profesional_sha256)));
+  const pdfOk = !c.pdf_path || (!!pdf && pdf === c.pdf_sha256);
+  const firmasOk = pngOk && pdfOk;
 
   return (
     <main className="p-4 lg:p-8 print:p-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center gap-3 print:hidden">
         <Link href={`/pacientes/${id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-marino-800 hover:underline"><ArrowLeft aria-hidden="true" className="size-5" />Volver a la ficha</Link>
-        <div className="ml-auto"><BotonImprimir /></div>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {c.pdf_path ? <LinkButton href={`/pacientes/${id}/consentimientos/${consId}/pdf`} target="_blank" variant="secundario"><FileText aria-hidden="true" className="size-5" />Abrir el PDF firmado</LinkButton> : null}
+          <BotonImprimir />
+        </div>
       </div>
       <ConsentimientoImpresion
         clinica={clinica} paciente={paciente} c={{ ...c, anulacion }} firmaPaciente={fp?.url ?? null} firmaProfesional={fprof?.url ?? null}

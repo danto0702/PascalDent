@@ -105,7 +105,26 @@ export interface Consentimiento {
   profesional_registro: string | null;
   documento_hash: string;
   firmado_en: string;
+  /** Cómo se firmó: lienzo antiguo, PascalSign en la clínica o PascalSign a distancia (en el celular del paciente). */
+  firma_origen: "lienzo" | "pascalsign_presencial" | "pascalsign_remoto";
+  pdf_path: string | null;
+  pdf_sha256: string | null;
   anulacion: Anulacion | null;
+}
+
+export type EstadoEnvioFirma = "enviada" | "firmada" | "importada" | "cancelada" | "vencida";
+
+/** Consentimiento enviado a firmar por PascalSign al celular del paciente (sin los secretos del envío). */
+export interface EnvioFirma {
+  id: string;
+  template_titulo: string;
+  firmante_nombre: string;
+  firmante_correo: string;
+  estado: EstadoEnvioFirma;
+  vence_en: string;
+  consent_id: string | null;
+  estado_revisado_en: string | null;
+  created_at: string;
 }
 
 /** Qué módulos clínicos están activos para quien consulta (rol permitido y feature encendida). */
@@ -139,6 +158,12 @@ export interface DatosHistoria {
   cupsDescripciones: Record<string, string>;
   /** Datos con que se arma el texto del consentimiento (vista previa antes de firmar). */
   datosConsentimiento: DatosPlantilla | null;
+  /** Correo y celular del paciente (para enviarle el consentimiento a firmar). */
+  contactoPaciente: { email: string | null; telefono: string | null } | null;
+  /** El servicio de firma a distancia de PascalSign está configurado en el servidor. */
+  firmaRemota: boolean;
+  /** Envíos a firmar por PascalSign (más recientes primero). */
+  enviosFirma: EnvioFirma[];
 }
 
 export interface OpcionCie10 {

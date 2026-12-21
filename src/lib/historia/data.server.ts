@@ -6,7 +6,8 @@ import type { DatosPlantilla } from "./plantilla";
 import { soloFecha } from "./formato";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
-import type { Anulacion, Consentimiento, DatosHistoria, Evolucion, NotaAclaratoria, PlantillaConsentimiento, Receta, ModulosClinicos } from "./tipos";
+import { firmaRemotaDisponible } from "@/lib/pascalsign/remoto";
+import type { Anulacion, Consentimiento, DatosHistoria, EnvioFirma, Evolucion, NotaAclaratoria, PlantillaConsentimiento, Receta, ModulosClinicos } from "./tipos";
 import { getSessionState } from "@/lib/auth.server";
 import type { Supabase } from "@/lib/pacientes/data.server";
 
@@ -45,10 +46,11 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   const recordId = (rec?.id as string | undefined) ?? null;
   const vacio: DatosHistoria = { recordId, versiones: [], entradas: [], notas: [], condiciones: [], cupsConDatos: false, puedeEscribir: ctx.acceso.puedeEscribir, odontograma: ctx.acceso.odontograma,
     modulos: ctx.modulos, evoluciones: [], recetas: [], consentimientos: [], plantillas: [], cie10ConDatos: false,
-    puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null };
+    puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null, contactoPaciente: null,
+    firmaRemota: ctx.modulos.consentimientos && firmaRemotaDisponible(), enviosFirma: [] };
   if (!recordId) return { ...vacio, plantillas: await cargarPlantillas(ctx) };
 
-  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie] = await Promise.all([
+  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie, envios] = await Promise.all([
     supabase.from("anamnesis_versions").select("*").eq("record_id", recordId).order("version", { ascending: false }),
     ctx.acceso.odontograma ? supabase.from("odontogram_entries").select("*").eq("record_id", recordId).order("seq", { ascending: false }).limit(5000) : Promise.resolve({ data: [] }),
     supabase.from("clinical_addenda").select("*").eq("record_id", recordId).order("created_at", { ascending: true }),
@@ -61,11 +63,12 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     ctx.modulos.recetas ? supabase.from("prescription_items").select("*").eq("patient_id", patientId).order("orden").limit(3000) : Promise.resolve({ data: [] }),
     ctx.modulos.recetas ? supabase.from("prescription_voids").select("*").eq("patient_id", patientId) : Promise.resolve({ data: [] }),
     ctx.modulos.consentimientos
-      ? supabase.from("patient_consents").select("id, template_codigo, template_titulo, template_version, firmante_tipo, firmante_nombre, firmante_documento, firmante_parentesco, firma_profesional_path, profesional_nombre, profesional_registro, documento_hash, firmado_en").eq("patient_id", patientId).order("firmado_en", { ascending: false }).limit(300)
+      ? supabase.from("patient_consents").select("id, template_codigo, template_titulo, template_version, firmante_tipo, firmante_nombre, firmante_documento, firmante_parentesco, firma_profesional_path, profesional_nombre, profesional_registro, documento_hash, firmado_en, firma_origen, pdf_path, pdf_sha256").eq("patient_id", patientId).order("firmado_en", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] }),
     ctx.modulos.consentimientos ? supabase.from("consent_voids").select("*").eq("patient_id", patientId) : Promise.resolve({ data: [] }),
     cargarPlantillas(ctx),
     ctx.modulos.evoluciones ? supabase.from("cie10_catalog").select("codigo", { count: "exact", head: true }).limit(1) : Promise.resolve({ count: 0 }),
+    ctx.modulos.consentimientos ? supabase.from("consent_signature_requests").select("id, template_titulo, firmante_nombre, firmante_correo, estado, vence_en, consent_id, estado_revisado_en, created_at").eq("patient_id", patientId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
   ]);
   const versiones = (v.data ?? []) as VersionAnamnesis[];
   const entradas = ((e.data ?? []) as EntradaOdonto[]).map((x) => ({ ...x, seq: Number(x.seq) }));
@@ -109,35 +112,36 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     const { data: ds } = await supabase.from("cups_catalog").select("codigo, descripcion").in("codigo", codigos);
     for (const d of ds ?? []) cupsDescripciones[d.codigo as string] = d.descripcion as string;
   }
-  const datosConsentimiento = ctx.modulos.consentimientos ? await datosParaConsentimiento(ctx, patientId) : null;
+  const contacto = ctx.modulos.consentimientos ? await datosParaConsentimiento(ctx, patientId) : null;
   return {
-    ...vacio, datosConsentimiento,
+    ...vacio, datosConsentimiento: contacto?.plantilla ?? null, contactoPaciente: contacto ? { email: contacto.email, telefono: contacto.telefono } : null,
     versiones: versiones.map((x) => ({ ...x, autor: autor(x.created_by) })),
     entradas: entradas.map((x) => ({ ...x, autor: autor(x.created_by) })),
     notas: notas.map((x) => ({ ...x, autor: autor(x.created_by) })),
     condiciones: (c.data ?? []) as CondicionOdonto[],
     cupsConDatos: ((cups as { count?: number | null }).count ?? 0) > 0,
     evoluciones, recetas, consentimientos, plantillas, cupsDescripciones,
+    enviosFirma: (envios.data ?? []) as EnvioFirma[],
     cie10ConDatos: ((cie as { count?: number | null }).count ?? 0) > 0,
   };
 }
 
 /** Los mismos datos con que la acción de firmar arma el texto del consentimiento (para mostrarlo antes de firmar). */
-async function datosParaConsentimiento(ctx: ContextoHistoria, patientId: string): Promise<DatosPlantilla | null> {
+async function datosParaConsentimiento(ctx: ContextoHistoria, patientId: string): Promise<{ plantilla: DatosPlantilla; email: string | null; telefono: string | null } | null> {
   const [p, c, u] = await Promise.all([
-    ctx.supabase.from("patients").select("nombres, apellidos, tipo_documento, numero_documento").eq("id", patientId).maybeSingle(),
+    ctx.supabase.from("patients").select("nombres, apellidos, tipo_documento, numero_documento, email, telefono_movil").eq("id", patientId).maybeSingle(),
     ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
     ctx.supabase.from("profiles").select("full_name").eq("user_id", ctx.userId).maybeSingle(),
   ]);
   if (!p.data) return null;
-  const x = p.data as { nombres: string; apellidos: string; tipo_documento: keyof typeof TIPO_DOCUMENTO_LABEL; numero_documento: string };
-  return {
+  const x = p.data as { nombres: string; apellidos: string; tipo_documento: keyof typeof TIPO_DOCUMENTO_LABEL; numero_documento: string; email: string | null; telefono_movil: string | null };
+  return { email: x.email, telefono: x.telefono_movil, plantilla: {
     paciente: nombreCompleto(x),
     documento: `${TIPO_DOCUMENTO_LABEL[x.tipo_documento]} ${documentoLegible(x.numero_documento)}`,
     clinica: (c.data?.name as string | undefined) ?? "la clínica",
     profesional: (u.data?.full_name as string | null) ?? "el profesional tratante",
     fecha: soloFecha(new Date().toISOString()),
-  };
+  } };
 }
 
 async function cargarPlantillas(ctx: ContextoHistoria): Promise<PlantillaConsentimiento[]> {

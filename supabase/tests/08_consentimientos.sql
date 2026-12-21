@@ -158,8 +158,9 @@ select pg_temp.check('aislamiento: otra clínica no firma sobre un paciente ajen
 reset role;
 
 -- ───────── Bucket privado pascaldent-firmas ─────────
-select pg_temp.check('bucket: existe, es privado, solo PNG y con tope de tamaño',
-  (select (public, allowed_mime_types, file_size_limit) = (false, array['image/png'], 524288::bigint) from storage.buckets where id = 'pascaldent-firmas'));
+-- (desde la migración 9, PascalSign: también application/pdf y tope de 3 MB; lo cubre 09_pascalsign.sql)
+select pg_temp.check('bucket: existe, es privado, acepta PNG y PDF y con tope de tamaño',
+  (select (public, allowed_mime_types, file_size_limit) = (false, array['image/png', 'application/pdf'], 3145728::bigint) from storage.buckets where id = 'pascaldent-firmas'));
 set local role authenticated;
 select pg_temp.como('c1000000-0000-0000-0000-000000000002');   -- profesional K
 select pg_temp.check('bucket: el profesional sube a la carpeta de su clínica',
