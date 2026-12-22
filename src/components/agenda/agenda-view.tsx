@@ -18,6 +18,7 @@ import { DialogoSobrecupo, type DatosDialogo } from "./dialogo-sobrecupo";
 import { GrillaAgenda } from "./grilla-agenda";
 import { PanelCita, type EntradaPanel, type ModoPanel } from "./panel-cita";
 import type { CambioCita, Columna } from "./tipos-vista";
+import { conRespuesta } from "@/lib/respuesta";
 
 export interface DatosVista {
   parametros: ParametrosAgenda;
@@ -150,7 +151,7 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
     const choques = detectarChoques(cand, citas, bloqueos);
     const decision = decidirSobrecupo(config.politica_sobrecupo, choques);
     const verbo = existente ? "mover" : "agendar";
-    const ejecutar = (sobrecupo: boolean) => (existente ? actualizarCita(existente.id, { ...entrada, sobrecupo }) : crearCita({ ...entrada, sobrecupo }));
+    const ejecutar = (sobrecupo: boolean) => (existente ? conRespuesta(actualizarCita(existente.id, { ...entrada, sobrecupo })) : conRespuesta(crearCita({ ...entrada, sobrecupo })));
     const cancelado: ResultadoAgenda = { ok: false, error: "" };
     const mensajes = choques.map((c) => mensajeChoque(c, nombres));
 
@@ -184,7 +185,7 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
   }
 
   async function cambiarEstado(cita: Cita, estado: EstadoCita, motivo?: string): Promise<ResultadoAgenda> {
-    const r = await cambiarEstadoCita(cita.id, estado, motivo);
+    const r = await conRespuesta(cambiarEstadoCita(cita.id, estado, motivo));
     if (r.ok) {
       mostrarAviso({ tono: "exito", texto: estado === "cancelada" ? "La cita quedó cancelada." : "Listo, cambiamos el estado de la cita." });
       router.refresh();

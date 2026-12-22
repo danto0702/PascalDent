@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { camposCie10Faltantes, COLUMNAS_CIE10, enLotes, mapearEncabezadosCie10, parsearFilasCie10, TAMANO_LOTE_CIE10 } from "@/lib/cie10/importar";
 import { leerArchivo } from "@/lib/pacientes/importar/archivo";
+import { conRespuesta, MS_LOTE } from "@/lib/respuesta";
 
 type Paso = "archivo" | "vista" | "cargando" | "listo";
 
@@ -51,17 +52,13 @@ export function ImportarCie10() {
     const lotes = enLotes(validas, TAMANO_LOTE_CIE10);
     setProgreso({ hecho: siguiente.current, total: lotes.length });
     for (let i = siguiente.current; i < lotes.length; i++) {
-      let r;
-      try {
-        r = await cargarLoteCie10(lotes[i]);
-      } catch {
-        r = { ok: false as const, error: "Se perdió la conexión. Puedes reintentar: lo ya cargado no se repite." };
-      }
+      const r = await conRespuesta(cargarLoteCie10(lotes[i]), MS_LOTE, "Se perdió la conexión o el servidor no respondió. Puedes reintentar: lo ya cargado no se repite.");
       if (!r.ok) return setError(r.error);
       siguiente.current = i + 1;
       setProgreso({ hecho: i + 1, total: lotes.length });
     }
-    await terminarCargaCie10();
+    // Solo refresca la página: si no responde, lo cargado ya quedó guardado.
+    await conRespuesta(terminarCargaCie10().then(() => ({ ok: true as const })));
     setPaso("listo");
   }
 

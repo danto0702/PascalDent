@@ -17,6 +17,7 @@ import type { DatosPresupuestos } from "@/lib/presupuestos/datos";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { ESTADO_PLAN_LABEL, ESTADO_PLAN_TONO } from "@/lib/presupuestos/estados";
 import { fechaLargaIso, tituloPlan } from "@/lib/presupuestos/resumen";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 function hoyIso(dias = 0): string {
   const d = new Date(Date.now() + dias * 86400000);
@@ -39,7 +40,7 @@ function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientI
 
   async function guardar() {
     setGuardando(true); setError(null);
-    const r = await crearPresupuesto(patientId, { agreement_id: convenioId || null, professional_id: profesional || null, vigencia_hasta: vigencia, notas: notas || null, items: lineas.map(lineaAEntrada) });
+    const r = await conRespuesta(crearPresupuesto(patientId, { agreement_id: convenioId || null, professional_id: profesional || null, vigencia_hasta: vigencia, notas: notas || null, items: lineas.map(lineaAEntrada) }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onCreado(r.datos, r.planId);
@@ -89,7 +90,7 @@ function ConvenioDelPaciente({ patientId, datos, onDatos }: { patientId: string;
   const cambio = id !== (datos.convenioPaciente?.agreement_id ?? "") || afiliado !== (datos.convenioPaciente?.numero_afiliado ?? "");
   async function guardar() {
     setOcupado(true); setError(null);
-    const r = await asignarConvenioPaciente(patientId, id || null, afiliado);
+    const r = await conRespuesta(asignarConvenioPaciente(patientId, id || null, afiliado));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -115,7 +116,7 @@ export function PresupuestosPaciente({ patientId, planInicial }: { patientId: st
 
   useEffect(() => {
     let vivo = true;
-    abrirPresupuestos(patientId).then((r) => { if (!vivo) return; if (r.ok) setDatos(r.datos); else setError(r.error); });
+    conRespuesta(abrirPresupuestos(patientId), 25_000, SIN_CARGA).then((r) => { if (!vivo) return; if (r.ok) setDatos(r.datos); else setError(r.error); });
     return () => { vivo = false; };
   }, [patientId]);
 

@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { CAMPO_LABEL, CAMPOS_CONFIG, resolverConfig, SEXO_LABEL, SEXOS, TIPO_DOCUMENTO_LABEL, TIPOS_DOCUMENTO, type CampoConfig } from "@/lib/pacientes/constantes";
 import type { PacienteBusqueda } from "@/lib/agenda/tipos";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 /** Campos obligatorios que el alta rápida sabe dibujar. El resto se completa en la ficha del paciente. */
 const CAMPOS_RAPIDOS: Partial<Record<CampoConfig, { tipo: "text" | "tel" | "email" | "date" | "sexo"; clave: string }>> = {
@@ -52,7 +53,7 @@ export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
     const mia = ++secuencia.current;
     temporizador.current = setTimeout(() => {
       empezar(async () => {
-        const r = await buscarPacientesAgenda(valor);
+        const r = await conRespuesta(buscarPacientesAgenda(valor), 25_000, SIN_CARGA);
         if (mia !== secuencia.current) return;
         if (!r.ok) return setAviso(r.error);
         setItems(r.items);
@@ -127,7 +128,7 @@ function PacienteRapido({ reglas, textoInicial, onCancelar, onCreado }: { reglas
     e.preventDefault();
     setError(null);
     empezar(async () => {
-      const r = await crearPacienteRapido({ ...v, consentimiento_datos: autoriza });
+      const r = await conRespuesta(crearPacienteRapido({ ...v, consentimiento_datos: autoriza }));
       if (!r.ok) {
         setErrores(r.errores ?? {});
         return setError(r.error);

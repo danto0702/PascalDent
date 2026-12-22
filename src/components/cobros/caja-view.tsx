@@ -18,7 +18,7 @@ import { diferenciaCierre } from "@/lib/cobros/reparto";
 import { mensajeWhatsappRecordatorio, nombreMedio } from "@/lib/cobros/recibo";
 import type { CuentaPorCobrar, MedioPago, MovimientoCaja, PagoPorVerificar, Recibo, ResumenCaja, SesionCaja } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
-import { conRespuesta } from "@/lib/respuesta";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import { nuevaLlave } from "@/lib/cobros/llave";
@@ -254,7 +254,7 @@ function VistaRecibos({ d }: { d: DatosCaja }) {
   async function buscar(e: React.FormEvent) {
     e.preventDefault();
     setOcupado(true); setError(null);
-    const r = await buscarRecibosAccion(texto);
+    const r = await conRespuesta(buscarRecibosAccion(texto), 25_000, SIN_CARGA);
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setLista(r.recibos);
@@ -304,9 +304,9 @@ function VistaHistorial({ d }: { d: DatosCaja }) {
 }
 
 /** /caja: abrir y cerrar caja, movimientos del día, resumen por medio, cuentas por cobrar, recibos e historial. */
-export function CajaView({ datos }: { datos: DatosCaja }) {
+export function CajaView({ datos, pestana }: { datos: DatosCaja; pestana?: string }) {
   const router = useRouter();
-  const [tab, setTab] = useState<TabId>("hoy");
+  const [tab, setTab] = useState<TabId>(() => TABS.find((t) => t.id === pestana && (t.id !== "verificar" || datos.puedeVerificar))?.id ?? "hoy");
   const [pendientes, setPendientes] = useState(datos.pendientes);
   const tabs = TABS.filter((t) => t.id !== "verificar" || datos.puedeVerificar);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});

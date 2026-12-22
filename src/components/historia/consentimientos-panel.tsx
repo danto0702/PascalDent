@@ -20,6 +20,7 @@ import { AreaTexto } from "./campos";
 import { FirmaPascalSign, type FirmaCapturada } from "@/components/pascalsign/firma-pascalsign";
 import { SelloPascalSign } from "@/components/pascalsign/marca";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
+import { conRespuesta, MS_FIRMA, SIN_CARGA } from "@/lib/respuesta";
 
 function EditorPlantilla({ patientId, p, onDatos }: { patientId: string; p: PlantillaConsentimiento; onDatos: (d: DatosHistoria) => void }) {
   const [abierto, setAbierto] = useState(false);
@@ -33,7 +34,7 @@ function EditorPlantilla({ patientId, p, onDatos }: { patientId: string; p: Plan
   async function guardar() {
     setGuardando(true);
     setError(null);
-    const r = await guardarPlantilla(patientId, p.id, { titulo, cuerpo, activo, revisado });
+    const r = await conRespuesta(guardarPlantilla(patientId, p.id, { titulo, cuerpo, activo, revisado }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -103,7 +104,7 @@ function EnviosFirma({ patientId, envios, telefono, puedeEscribir, onDatos }: { 
 
   async function revisar(e: EnvioFirma) {
     setOcupado(e.id); setAviso(null);
-    const r = await revisarEnvioFirma(patientId, e.id);
+    const r = await conRespuesta(revisarEnvioFirma(patientId, e.id), MS_FIRMA);
     setOcupado(null);
     if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
     onDatos(r.datos);
@@ -111,7 +112,7 @@ function EnviosFirma({ patientId, envios, telefono, puedeEscribir, onDatos }: { 
   }
   async function reenviar(e: EnvioFirma) {
     setOcupado(e.id); setAviso(null);
-    const r = await enlaceDeEnvio(patientId, e.id);
+    const r = await conRespuesta(enlaceDeEnvio(patientId, e.id), 25_000, SIN_CARGA);
     setOcupado(null);
     if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
     setEnlaces((x) => ({ ...x, [e.id]: r.enlace }));
@@ -119,7 +120,7 @@ function EnviosFirma({ patientId, envios, telefono, puedeEscribir, onDatos }: { 
   async function cancelar(e: EnvioFirma) {
     if (!window.confirm("¿Cancelar este envío? El enlace dejará de funcionar.")) return;
     setOcupado(e.id); setAviso(null);
-    const r = await cancelarEnvioFirma(patientId, e.id);
+    const r = await conRespuesta(cancelarEnvioFirma(patientId, e.id));
     setOcupado(null);
     if (!r.ok) return setAviso({ tono: "peligro", texto: r.error });
     onDatos(r.datos);
@@ -208,10 +209,10 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     if (conProfesional && !firmaProf) return setError("Falta la firma del profesional (o desmarca esa opción).");
     setGuardando(true);
     setError(null);
-    const r = await firmarConsentimiento(patientId, {
+    const r = await conRespuesta(firmarConsentimiento(patientId, {
       plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, firmaPaciente: firma.png, metodoPaciente: firma.metodo,
       firmaProfesional: conProfesional && firmaProf ? firmaProf.png : null, metodoProfesional: firmaProf?.metodo,
-    });
+    }), MS_FIRMA);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -222,7 +223,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
   async function enviar() {
     setGuardando(true);
     setError(null);
-    const r = await enviarAFirmarPascalSign(patientId, { plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, correo, mensaje: mensajeEnvio });
+    const r = await conRespuesta(enviarAFirmarPascalSign(patientId, { plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, correo, mensaje: mensajeEnvio }), MS_FIRMA);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -234,7 +235,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     const falla = validarMotivo(motivo);
     if (falla) return setError(falla);
     setGuardando(true);
-    const r = await anularConsentimiento(patientId, id, motivo);
+    const r = await conRespuesta(anularConsentimiento(patientId, id, motivo));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -360,7 +361,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
                   {datos.puedeEscribir ? (
                     <div className="mt-2 flex flex-wrap items-start gap-2">
                       {!c.anulacion && anulando !== c.id ? <Button variant="fantasma" onClick={() => { setAnulando(c.id); setMotivo(""); setError(null); }}>Anular</Button> : null}
-                      <BotonNota onGuardar={async (t) => { const x = await agregarNota(patientId, { tabla: "patient_consents", id: c.id }, t); if (!x.ok) return x.error; onDatos(x.datos); return null; }} />
+                      <BotonNota onGuardar={async (t) => { const x = await conRespuesta(agregarNota(patientId, { tabla: "patient_consents", id: c.id }, t)); if (!x.ok) return x.error; onDatos(x.datos); return null; }} />
                     </div>
                   ) : null}
                   {anulando === c.id ? (

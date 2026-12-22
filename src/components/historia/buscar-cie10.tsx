@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatoCie10 } from "@/lib/historia/evolucion";
 import type { OpcionCie10 } from "@/lib/historia/tipos";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 /** Buscador CIE-10 por código (con o sin punto) o nombre. Los odontológicos (K00–K14) salen primero. */
 export function BuscarCie10({ etiqueta, valor, onChange, onTextoLibre, catalogoConDatos, textoLibre }: {
@@ -28,7 +29,7 @@ export function BuscarCie10({ etiqueta, valor, onChange, onTextoLibre, catalogoC
     let vigente = true;
     const t = setTimeout(async () => {
       setCargando(true);
-      const r = await buscarCie10(q, false);
+      const r = await conRespuesta(buscarCie10(q, false), 25_000, SIN_CARGA);
       if (!vigente) return;
       setCargando(false);
       if (r.ok) {

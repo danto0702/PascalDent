@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { documentoLegible, nombreLista } from "@/lib/pacientes/formato";
 import type { CursorPacientes, FiltroEstado, PacienteFila } from "@/lib/pacientes/tipos";
 import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 interface Props {
   q: string;
@@ -42,7 +43,7 @@ export function ListaPacientes({ q, estado, inicial, siguienteInicial }: Props) 
     if (!siguiente) return;
     setError(null);
     empezar(async () => {
-      const r = await cargarMasPacientes({ q, estado, cursor: siguiente });
+      const r = await conRespuesta(cargarMasPacientes({ q, estado, cursor: siguiente }), 25_000, SIN_CARGA);
       if (!r.ok) return setError(r.error);
       setItems((prev) => [...prev, ...r.items.filter((n) => !prev.some((p) => p.id === n.id))]);
       setSiguiente(r.siguiente);

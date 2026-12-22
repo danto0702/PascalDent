@@ -18,6 +18,7 @@ import { resumenItem, VIAS_RECETA, type ItemRecetaEntrada } from "@/lib/historia
 import type { DatosHistoria, Receta } from "@/lib/historia/tipos";
 import { AreaTexto } from "./campos";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
+import { conRespuesta } from "@/lib/respuesta";
 
 const ITEM_VACIO: ItemRecetaEntrada = { medicamento: "", presentacion: "", dosis: "", frecuencia: "", via: "Oral", duracion: "", cantidad: "", indicaciones: "" };
 
@@ -53,7 +54,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
   async function guardar() {
     setGuardando(true);
     setError(null);
-    const r = await guardarReceta(patientId, { evolution_id: evolucion || null, diagnostico, indicaciones_generales: generales, items });
+    const r = await conRespuesta(guardarReceta(patientId, { evolution_id: evolucion || null, diagnostico, indicaciones_generales: generales, items }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -66,7 +67,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
     const falla = validarMotivo(motivo);
     if (falla) return setError(falla);
     setGuardando(true);
-    const res = await anularReceta(patientId, r.id, motivo);
+    const res = await conRespuesta(anularReceta(patientId, r.id, motivo));
     setGuardando(false);
     if (!res.ok) return setError(res.error);
     onDatos(res.datos);
@@ -152,7 +153,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
                 {datos.puedeEscribir ? (
                   <div className="mt-2 flex flex-wrap items-start gap-2">
                     {!r.anulacion && anulando !== r.id ? <Button variant="fantasma" onClick={() => { setAnulando(r.id); setMotivo(""); setError(null); }}>Anular receta</Button> : null}
-                    <BotonNota onGuardar={async (texto) => { const x = await agregarNota(patientId, { tabla: "prescriptions", id: r.id }, texto); if (!x.ok) return x.error; onDatos(x.datos); return null; }} />
+                    <BotonNota onGuardar={async (texto) => { const x = await conRespuesta(agregarNota(patientId, { tabla: "prescriptions", id: r.id }, texto)); if (!x.ok) return x.error; onDatos(x.datos); return null; }} />
                   </div>
                 ) : null}
                 {anulando === r.id ? (

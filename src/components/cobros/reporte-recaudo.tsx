@@ -1,13 +1,13 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cargarReporteAccion } from "@/app/(app)/caja/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 import { descargarArchivo } from "@/lib/descargar";
 import { nombreMedio } from "@/lib/cobros/recibo";
@@ -16,14 +16,16 @@ import type { FilaRecaudo, MedioPago } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
+import type { Periodo } from "@/lib/reportes/periodo";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 function Totales({ titulo, filas, vacio }: { titulo: string; filas: TotalRecaudo[]; vacio: string }) {
   return (
-    <section className="rounded-lg border border-linea bg-superficie p-4">
+    <section className="min-w-0 rounded-lg border border-linea bg-superficie p-3 sm:p-4">
       <h3 className="text-lg font-bold text-marino-900">{titulo}</h3>
       {filas.length === 0 ? <p className="mt-2 text-base text-tinta-suave">{vacio}</p> : (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-80 border-collapse text-base">
+          <table className="w-full border-collapse text-sm sm:text-base">
             <thead><tr className="border-b border-linea-fuerte text-left text-sm text-tinta-suave"><th scope="col" className="py-1.5 pr-2 font-semibold">{titulo.replace("Por ", "")}</th><th scope="col" className="px-2 text-right font-semibold">Entró</th><th scope="col" className="px-2 text-right font-semibold">Salió</th><th scope="col" className="pl-2 text-right font-semibold">Neto</th></tr></thead>
             <tbody>{filas.map((f) => <tr key={f.clave} className="border-b border-linea"><th scope="row" className="py-1.5 pr-2 text-left font-semibold">{f.etiqueta.match(/^\d{4}-\d{2}-\d{2}$/) ? fechaLargaIso(f.etiqueta) : f.etiqueta}</th><td className="datos px-2 text-right">{formatoCop(f.ingresos)}</td><td className="datos px-2 text-right">{f.egresos ? `− ${formatoCop(f.egresos)}` : "—"}</td><td className="datos pl-2 text-right font-bold text-marino-900">{formatoCop(f.neto)}</td></tr>)}</tbody>
           </table>
@@ -33,45 +35,46 @@ function Totales({ titulo, filas, vacio }: { titulo: string; filas: TotalRecaudo
   );
 }
 
-/** Reporte de recaudo: por fechas, medio y usuario, con totales y exportación a CSV (Excel). */
-export function ReporteRecaudo({ medios, usuarios, desdeInicial, hastaInicial }: { medios: MedioPago[]; usuarios: Array<{ id: string; nombre: string }>; desdeInicial: string; hastaInicial: string }) {
-  const [desde, setDesde] = useState(desdeInicial);
-  const [hasta, setHasta] = useState(hastaInicial);
+/** Reporte de recaudo: por medio y usuario para el período elegido, con totales y exportación a CSV (Excel). */
+export function ReporteRecaudo({ medios, usuarios, periodo }: { medios: MedioPago[]; usuarios: Array<{ id: string; nombre: string }>; periodo: Periodo }) {
+  const { desde, hasta } = periodo;
   const [medio, setMedio] = useState("");
   const [usuario, setUsuario] = useState("");
-  const [filas, setFilas] = useState<FilaRecaudo[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  // La clave dice a qué filtros pertenece lo cargado: si cambian, se muestra «cargando» y no cifras de otras fechas.
+  const clave = [desde, hasta, medio, usuario].join("|");
+  const [cargado, setCargado] = useState<{ clave: string; filas: FilaRecaudo[] | null; error: string | null } | null>(null);
+  const [intento, setIntento] = useState(0);
 
-  async function consultar(e?: React.FormEvent) {
-    e?.preventDefault();
-    setOcupado(true); setError(null);
-    const r = await cargarReporteAccion({ desde, hasta, medio: medio || null, usuario: usuario || null });
-    setOcupado(false);
-    if (!r.ok) { setFilas(null); return setError(r.error); }
-    setFilas(r.filas);
-  }
+  useEffect(() => {
+    let vivo = true;
+    void conRespuesta(cargarReporteAccion({ desde, hasta, medio: medio || null, usuario: usuario || null }), 25_000, SIN_CARGA).then((r) => {
+      if (vivo) setCargado({ clave, filas: r.ok ? r.filas : null, error: r.ok ? null : r.error });
+    });
+    return () => { vivo = false; };
+  }, [clave, desde, hasta, medio, usuario, intento]);
+
+  const vigente = cargado?.clave === clave ? cargado : null;
+  const filas = vigente?.filas ?? null;
+  const error = vigente?.error ?? null;
   const g = filas ? totalGeneral(filas) : null;
 
   return (
     <div className="grid gap-5">
-      <form onSubmit={(e) => void consultar(e)} className="grid gap-3 rounded-lg border border-linea bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end" aria-label="Filtros del reporte">
-        <div><Label htmlFor="rp-d">Desde</Label><Input id="rp-d" type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} required /></div>
-        <div><Label htmlFor="rp-h">Hasta</Label><Input id="rp-h" type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} required /></div>
+      <div className="grid gap-3 sm:grid-cols-2 sm:max-w-xl">
         <div><Label htmlFor="rp-m">Medio de pago</Label><Select id="rp-m" value={medio} onChange={(e) => setMedio(e.target.value)}><option value="">Todos</option>{medios.map((m) => <option key={m.code} value={m.code}>{m.nombre}</option>)}</Select></div>
         <div><Label htmlFor="rp-u">Usuario</Label><Select id="rp-u" value={usuario} onChange={(e) => setUsuario(e.target.value)}><option value="">Todos</option>{usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</Select></div>
-        <Button type="submit" loading={ocupado} loadingText="Consultando…">Ver recaudo</Button>
-      </form>
+      </div>
 
-      {error ? <Alert tone="peligro">{error}</Alert> : null}
-      {!filas && !error ? <p className="rounded-lg border border-dashed border-linea-fuerte bg-superficie p-5 text-base text-tinta-suave">Elige las fechas y toca «Ver recaudo». El reporte muestra lo que entró y salió de las cajas (abonos, anulaciones, devoluciones y movimientos manuales).</p> : null}
+      {error ? <div className="grid justify-items-start gap-3"><Alert tone="peligro">{error}</Alert><Button variant="secundario" onClick={() => { setCargado(null); setIntento(intento + 1); }}>Intentar de nuevo</Button></div> : null}
+      {!vigente ? <p role="status" className="flex items-center gap-2 text-base text-tinta-suave"><Spinner label="Cargando" />Cargando el recaudo…</p> : null}
+      <p className="text-base text-tinta-suave">Lo que entró y salió de las cajas: abonos, anulaciones, devoluciones y movimientos anotados a mano.</p>
 
       {filas && g ? (
         <>
           <dl className="grid grid-cols-2 divide-x divide-y divide-linea overflow-hidden rounded-lg border border-linea-fuerte bg-superficie lg:grid-cols-3 lg:divide-y-0">
             <div className="px-4 py-3"><dt className="text-base font-semibold text-tinta-suave">Entró</dt><dd className="datos text-2xl font-bold text-exito sm:text-3xl">{formatoCop(g.ingresos)}</dd></div>
             <div className="px-4 py-3"><dt className="text-base font-semibold text-tinta-suave">Salió (anulaciones, devoluciones, retiros)</dt><dd className="datos text-2xl font-bold text-peligro sm:text-3xl">{g.egresos ? `− ${formatoCop(g.egresos)}` : formatoCop(0)}</dd></div>
-            <div className="col-span-2 bg-amarillo-50 px-4 py-3 lg:col-span-1"><dt className="text-base font-semibold text-tinta-suave">Recaudo neto</dt><dd className="datos text-2xl font-bold text-marino-900 sm:text-3xl">{formatoCop(g.neto)}</dd></div>
+            <div className="col-span-2 bg-amarillo-50 px-4 py-3 lg:col-span-1"><dt className="text-base font-semibold text-tinta-suave">Recaudo neto</dt><dd className="datos text-2xl font-bold text-marino-900 sm:text-3xl">{formatoCop(g.neto)}</dd>{filas.some((f) => f.origen === "manual") ? <dd className="datos text-sm text-tinta-suave">Solo de pacientes (sin lo anotado a mano): {formatoCop(totalGeneral(filas.filter((f) => f.origen !== "manual")).neto)}</dd> : null}</div>
           </dl>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="secundario" disabled={filas.length === 0} onClick={() => descargarArchivo(filasACsv(filas, medios), `recaudo-${desde}-a-${hasta}.csv`, "text/csv;charset=utf-8")}><Download aria-hidden="true" className="size-5" />Descargar para Excel (CSV)</Button>

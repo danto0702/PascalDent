@@ -22,4 +22,8 @@ describe("conRespuesta", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await r).toEqual({ ok: false, error: SIN_RESPUESTA });
   });
+  it("deja pasar las redirecciones de Next", async () => {
+    const redireccion = Object.assign(new Error("redirect"), { digest: "NEXT_REDIRECT;replace;/admin;307;" });
+    await expect(conRespuesta(Promise.reject(redireccion))).rejects.toBe(redireccion);
+  });
 });

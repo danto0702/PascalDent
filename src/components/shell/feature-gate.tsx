@@ -10,7 +10,7 @@ export async function FeatureGate({ code, children }: { code: FeatureCode; child
   const state = await getSessionState();
   const admin = homePathFor(state?.profile ?? null) === "/admin";
   return (
-    <EstadoMarca compacto titulo={admin ? "Este módulo es de las clínicas" : "Este módulo no está disponible"} href={admin ? "/admin" : "/configuracion"} accion={admin ? "Ir a la consola" : "Volver al inicio"}>
+    <EstadoMarca compacto titulo={admin ? "Este módulo es de las clínicas" : "Este módulo no está disponible"} href={admin ? "/admin" : "/inicio"} accion={admin ? "Ir a la consola" : "Volver al inicio"}>
       {admin ? "Tu cuenta es de la plataforma y no pertenece a una clínica. Administra clínicas, usuarios y planes desde la consola." : "Tu clínica no tiene activa esta función o tu cuenta no tiene acceso. Pídele a tu administrador que la active."}
     </EstadoMarca>
   );

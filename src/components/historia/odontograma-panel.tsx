@@ -20,6 +20,7 @@ import { BotonNota, NotasDe } from "./nota-aclaratoria";
 import { BuscarCups } from "./buscar-cups";
 import { OdontogramaSvg, type SeleccionDiente } from "./odontograma-svg";
 import { Patrones, rellenoSuperficie, simboloDiente } from "./simbolos";
+import { conRespuesta } from "@/lib/respuesta";
 
 // «Tratamiento realizado» va primero y con el nombre completo: es lo que se registra al atender y lleva código CUPS.
 const TIPOS: Array<{ id: TipoEntrada; etiqueta: string }> = [
@@ -99,7 +100,7 @@ export function OdontogramaPanel({ patientId, datos, onDatos }: { patientId: str
     if (!sel || !condicion || !tipo) return setError("Elige la condición y el tipo de registro.");
     setGuardando(true);
     setError(null);
-    const r = await registrarEntradaOdonto(patientId, { diente: sel.diente, superficie: sel.superficie, condition_code: condicion, tipo, cups_codigo: lleva ? (cups?.codigo ?? null) : null, observacion: observacion || null });
+    const r = await conRespuesta(registrarEntradaOdonto(patientId, { diente: sel.diente, superficie: sel.superficie, condition_code: condicion, tipo, cups_codigo: lleva ? (cups?.codigo ?? null) : null, observacion: observacion || null }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -110,7 +111,7 @@ export function OdontogramaPanel({ patientId, datos, onDatos }: { patientId: str
     const falla = validarMotivo(motivo);
     if (falla) return setError(falla);
     setGuardando(true);
-    const r = await anularEntradaOdonto(patientId, id, motivo);
+    const r = await conRespuesta(anularEntradaOdonto(patientId, id, motivo));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -231,7 +232,7 @@ export function OdontogramaPanel({ patientId, datos, onDatos }: { patientId: str
                       {datos.puedeEscribir ? (
                         <div className="mt-1 flex flex-wrap items-start gap-2">
                           {e.estado === "activo" && !e.anulada && anulando !== e.id ? <Button variant="fantasma" onClick={() => { setAnulando(e.id); setMotivo(""); setError(null); }}>Anular</Button> : null}
-                          <BotonNota onGuardar={async (texto) => { const r = await agregarNota(patientId, { tabla: "odontogram_entries", id: e.id }, texto); if (!r.ok) return r.error; onDatos(r.datos); return null; }} />
+                          <BotonNota onGuardar={async (texto) => { const r = await conRespuesta(agregarNota(patientId, { tabla: "odontogram_entries", id: e.id }, texto)); if (!r.ok) return r.error; onDatos(r.datos); return null; }} />
                         </div>
                       ) : null}
                       {anulando === e.id ? (

@@ -12,6 +12,7 @@ import type { DatosHistoria } from "@/lib/historia/tipos";
 import { AnamnesisForm } from "./anamnesis-form";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
 import { ResumenAnamnesis } from "./resumen-anamnesis";
+import { conRespuesta } from "@/lib/respuesta";
 
 export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: string; datos: DatosHistoria; onDatos: (d: DatosHistoria) => void }) {
   const vigente = datos.versiones[0] ?? null;
@@ -23,7 +24,7 @@ export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: strin
   async function guardar(e: EntradaAnamnesis) {
     setGuardando(true);
     setError(null);
-    const r = await guardarAnamnesis(patientId, e);
+    const r = await conRespuesta(guardarAnamnesis(patientId, e));
     setGuardando(false);
     if (!r.ok) {
       setErrores(r.errores);
@@ -35,7 +36,7 @@ export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: strin
 
   const notasDe = (id: string) => datos.notas.filter((n) => n.target_table === "anamnesis_versions" && n.target_id === id);
   const nota = (id: string) => async (texto: string) => {
-    const r = await agregarNota(patientId, { tabla: "anamnesis_versions", id }, texto);
+    const r = await conRespuesta(agregarNota(patientId, { tabla: "anamnesis_versions", id }, texto));
     if (!r.ok) return r.error;
     onDatos(r.datos);
     return null;

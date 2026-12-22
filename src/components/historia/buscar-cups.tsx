@@ -6,6 +6,7 @@ import { buscarCups } from "@/app/(app)/pacientes/historia-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { OpcionCups, ResultadoHistoria } from "@/lib/historia/tipos";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 type Buscar = (q: string, soloOdonto: boolean) => Promise<ResultadoHistoria<{ items: OpcionCups[] }>>;
 
@@ -23,7 +24,7 @@ export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, eti
     let vigente = true;
     const t = setTimeout(async () => {
       setCargando(true);
-      const r = await buscar(q, soloOdonto);
+      const r = await conRespuesta(buscar(q, soloOdonto), 25_000, SIN_CARGA);
       if (!vigente) return;
       setCargando(false);
       if (r.ok) {

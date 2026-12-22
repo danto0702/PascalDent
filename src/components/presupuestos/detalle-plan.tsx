@@ -21,6 +21,7 @@ import { fechaLargaIso, mensajeWhatsappPlan, tituloPlan, ubicacionItem } from "@
 import type { ItemPlan, PlanCompleto } from "@/lib/presupuestos/tipos";
 import { DIENTES } from "@/components/presupuestos/selector-lineas";
 import { LETRAS_SUPERFICIE } from "@/lib/presupuestos/resumen";
+import { conRespuesta } from "@/lib/respuesta";
 
 type Salida = { ok: true; datos: DatosPresupuestos } | { ok: false; error: string };
 
@@ -99,7 +100,7 @@ export function DetallePlan({ patientId, plan, datos, onDatos, onVolver, onSelec
     if (!r.ok) return setError(r.error);
     onDatos(r.datos); setPidiendo(null); setEditando(null); despues?.();
   }
-  const estado = (e: "presentado" | "borrador" | "rechazado", motivo?: string) => ejecutar(() => cambiarEstadoPresupuesto(patientId, plan.id, e, motivo));
+  const estado = (e: "presentado" | "borrador" | "rechazado", motivo?: string) => ejecutar(() => conRespuesta(cambiarEstadoPresupuesto(patientId, plan.id, e, motivo)));
 
   const puede = (a: Parameters<typeof transicionPosible>[1]) => transicionPosible(plan.estado, a);
   const totalesNuevas = totalesDeLineas(nuevas, convenio, datos.preciosConvenio);
@@ -138,7 +139,7 @@ export function DetallePlan({ patientId, plan, datos, onDatos, onVolver, onSelec
               <div><Label htmlFor="dp-vig">Vigente hasta</Label><Input id="dp-vig" type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} /></div>
               <div><Label htmlFor="dp-prof">Profesional</Label><Select id="dp-prof" value={profesional} onChange={(e) => setProfesional(e.target.value)}><option value="">Sin profesional</option>{datos.profesionales.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</Select></div>
               <div className="md:col-span-2"><Label htmlFor="dp-notas">Notas para el paciente</Label><textarea id="dp-notas" rows={3} maxLength={2000} value={notas} onChange={(e) => setNotas(e.target.value)} className="min-h-24 w-full rounded-lg border border-linea-fuerte bg-superficie px-3.5 py-2 text-base" /></div>
-              <div className="flex gap-2 md:col-span-2"><Button onClick={() => void ejecutar(() => actualizarPresupuesto(patientId, plan.id, { notas, vigencia_hasta: vigencia, professional_id: profesional || null }), () => setEditaPlan(false))} loading={ocupado}>Guardar</Button><Button variant="fantasma" onClick={() => setEditaPlan(false)}>Cancelar</Button></div>
+              <div className="flex gap-2 md:col-span-2"><Button onClick={() => void ejecutar(() => conRespuesta(actualizarPresupuesto(patientId, plan.id, { notas, vigencia_hasta: vigencia, professional_id: profesional || null })), () => setEditaPlan(false))} loading={ocupado}>Guardar</Button><Button variant="fantasma" onClick={() => setEditaPlan(false)}>Cancelar</Button></div>
             </div>
           ) : <Button variant="secundario" onClick={() => setEditaPlan(true)}>Cambiar vigencia, profesional o notas</Button>}
         </div>
@@ -163,13 +164,13 @@ export function DetallePlan({ patientId, plan, datos, onDatos, onVolver, onSelec
               </div>
               {i.estado === "pendiente" ? (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {borrador && acceso.puedeCrear ? <><Button variant="secundario" onClick={() => setEditando(editando === i.id ? null : i.id)}>Editar</Button><Button variant="fantasma" onClick={() => void ejecutar(() => anularItem(patientId, i.id, ""))} disabled={ocupado}>Quitar</Button></> : null}
-                  {conAdicionales && acceso.puedeEjecutar ? <Button variant="secundario" onClick={() => void ejecutar(() => marcarRealizado(patientId, i.id))} loading={ocupado}><Check aria-hidden="true" className="size-5" />Marcar realizado</Button> : null}
+                  {borrador && acceso.puedeCrear ? <><Button variant="secundario" onClick={() => setEditando(editando === i.id ? null : i.id)}>Editar</Button><Button variant="fantasma" onClick={() => void ejecutar(() => conRespuesta(anularItem(patientId, i.id, "")))} disabled={ocupado}>Quitar</Button></> : null}
+                  {conAdicionales && acceso.puedeEjecutar ? <Button variant="secundario" onClick={() => void ejecutar(() => conRespuesta(marcarRealizado(patientId, i.id)))} loading={ocupado}><Check aria-hidden="true" className="size-5" />Marcar realizado</Button> : null}
                   {conAdicionales && acceso.puedeCrear ? <Button variant="fantasma" onClick={() => setPidiendo({ item: i.id })}>Anular ítem</Button> : null}
                 </div>
               ) : null}
-              {editando === i.id ? <EditarItem item={i} ocupado={ocupado} onCancelar={() => setEditando(null)} onGuardar={(c) => void ejecutar(() => actualizarItem(patientId, i.id, c))} /> : null}
-              {pidiendo && typeof pidiendo === "object" && pidiendo.item === i.id ? <div className="mt-2"><PedirMotivo titulo="¿Por qué se anula este ítem?" boton="Anular ítem" ocupado={ocupado} onCancelar={() => setPidiendo(null)} onConfirmar={(m) => void ejecutar(() => anularItem(patientId, i.id, m))} /></div> : null}
+              {editando === i.id ? <EditarItem item={i} ocupado={ocupado} onCancelar={() => setEditando(null)} onGuardar={(c) => void ejecutar(() => conRespuesta(actualizarItem(patientId, i.id, c)))} /> : null}
+              {pidiendo && typeof pidiendo === "object" && pidiendo.item === i.id ? <div className="mt-2"><PedirMotivo titulo="¿Por qué se anula este ítem?" boton="Anular ítem" ocupado={ocupado} onCancelar={() => setPidiendo(null)} onConfirmar={(m) => void ejecutar(() => conRespuesta(anularItem(patientId, i.id, m)))} /></div> : null}
             </li>
           ))}
         </ul>
@@ -191,7 +192,7 @@ export function DetallePlan({ patientId, plan, datos, onDatos, onVolver, onSelec
               {conAdicionales ? <Alert tone="info">El presupuesto ya está aceptado: lo aceptado no cambia. Estos servicios se suman como adicionales.</Alert> : null}
               <SelectorLineas servicios={datos.servicios} convenio={convenio} precios={datos.preciosConvenio} lineas={nuevas} onChange={setNuevas} tratamientos={datos.tratamientosOdonto} puedeTraerOdonto={datos.puedeTraerOdonto} usadosOdonto={usadosOdonto} />
               <div className="flex flex-wrap items-center gap-3">
-                <Button disabled={!nuevas.length || totalesNuevas.error} loading={ocupado} loadingText="Guardando…" onClick={() => void ejecutar(() => agregarItems(patientId, plan.id, nuevas.map(lineaAEntrada)), () => { setNuevas([]); setAgregando(false); })}>Agregar {nuevas.length ? `(${formatoCop(totalesNuevas.total)})` : ""}</Button>
+                <Button disabled={!nuevas.length || totalesNuevas.error} loading={ocupado} loadingText="Guardando…" onClick={() => void ejecutar(() => conRespuesta(agregarItems(patientId, plan.id, nuevas.map(lineaAEntrada))), () => { setNuevas([]); setAgregando(false); })}>Agregar {nuevas.length ? `(${formatoCop(totalesNuevas.total)})` : ""}</Button>
                 <Button variant="fantasma" onClick={() => { setAgregando(false); setNuevas([]); }}>Cancelar</Button>
               </div>
             </div>
@@ -207,11 +208,11 @@ export function DetallePlan({ patientId, plan, datos, onDatos, onVolver, onSelec
           {acceso.puedeCrear && activos.length && puede("presentado") ? <Button variant="secundario" onClick={() => void estado("presentado")} loading={ocupado}>{plan.estado === "rechazado" ? "Presentar de nuevo" : "Marcar como presentado"}</Button> : null}
           {acceso.puedeCrear && plan.estado === "presentado" ? <Button variant="secundario" onClick={() => setPidiendo("rechazar")}>El paciente lo rechazó</Button> : null}
           {acceso.puedeCrear && puede("borrador") ? <Button variant="secundario" onClick={() => void estado("borrador")} loading={ocupado}>Volver a borrador para editar</Button> : null}
-          {acceso.puedeCrear && ["presentado", "rechazado", "vencido", "aceptado"].includes(plan.estado) && !hayRealizados && plan.estado !== "vencido" ? <Button variant="secundario" onClick={() => void ejecutar(async () => { const r = await crearVersion(patientId, plan.id); if (r.ok && r.planId) onSeleccionar(r.planId); return r; })} loading={ocupado}>Crear una versión nueva</Button> : null}
-          {acceso.puedeCrear && plan.estado === "vencido" ? <Button variant="secundario" onClick={() => void ejecutar(async () => { const r = await crearVersion(patientId, plan.id); if (r.ok && r.planId) onSeleccionar(r.planId); return r; })} loading={ocupado}>Crear una versión nueva</Button> : null}
+          {acceso.puedeCrear && ["presentado", "rechazado", "vencido", "aceptado"].includes(plan.estado) && !hayRealizados && plan.estado !== "vencido" ? <Button variant="secundario" onClick={() => void ejecutar(async () => { const r = await conRespuesta(crearVersion(patientId, plan.id)); if (r.ok && r.planId) onSeleccionar(r.planId); return r; })} loading={ocupado}>Crear una versión nueva</Button> : null}
+          {acceso.puedeCrear && plan.estado === "vencido" ? <Button variant="secundario" onClick={() => void ejecutar(async () => { const r = await conRespuesta(crearVersion(patientId, plan.id)); if (r.ok && r.planId) onSeleccionar(r.planId); return r; })} loading={ocupado}>Crear una versión nueva</Button> : null}
           {acceso.puedeCrear && puede("anulado") ? <Button variant="peligro" onClick={() => setPidiendo("anular")}>Anular presupuesto</Button> : null}
         </div>
-        {pidiendo === "anular" ? <PedirMotivo titulo="¿Por qué se anula el presupuesto? (queda registrado)" boton="Anular presupuesto" ocupado={ocupado} onCancelar={() => setPidiendo(null)} onConfirmar={(m) => void ejecutar(() => cambiarEstadoPresupuesto(patientId, plan.id, "anulado", m))} /> : null}
+        {pidiendo === "anular" ? <PedirMotivo titulo="¿Por qué se anula el presupuesto? (queda registrado)" boton="Anular presupuesto" ocupado={ocupado} onCancelar={() => setPidiendo(null)} onConfirmar={(m) => void ejecutar(() => conRespuesta(cambiarEstadoPresupuesto(patientId, plan.id, "anulado", m)))} /> : null}
         {pidiendo === "rechazar" ? <PedirMotivo titulo="¿Por qué lo rechazó? (opcional)" boton="Marcar como rechazado" obligatorio={false} ocupado={ocupado} onCancelar={() => setPidiendo(null)} onConfirmar={(m) => void estado("rechazado", m)} /> : null}
       </section>
 

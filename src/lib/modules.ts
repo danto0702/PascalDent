@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
+export type ModuleIcon = "inicio" | "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
 
 export interface AppModule {
   href: string;
@@ -11,10 +11,11 @@ export interface AppModule {
 }
 
 export const APP_MODULES: readonly AppModule[] = [
+  { href: "/inicio", label: "Inicio", icon: "inicio" },
   { href: "/agenda", label: "Agenda", icon: "agenda", feature: "agenda" },
   { href: "/pacientes", label: "Pacientes", icon: "pacientes", feature: "pacientes" },
-  { href: "/presupuestos", label: "Presupuestos", icon: "presupuestos", feature: "presupuestos" },
   { href: "/caja", label: "Caja", icon: "caja", feature: "caja" },
+  { href: "/presupuestos", label: "Presupuestos", icon: "presupuestos", feature: "presupuestos" },
   { href: "/reportes", label: "Reportes", icon: "reportes", feature: "reportes" },
   { href: "/configuracion", label: "Configuración", icon: "configuracion" },
 ];
@@ -27,9 +28,9 @@ export const ADMIN_MODULES: readonly AppModule[] = [
   { href: "/admin/cups", label: "Catálogo CUPS", icon: "cups" },
 ];
 
-/** Dónde empieza cada persona: el super administrador sin clínica en la consola, el resto en su agenda. */
+/** Dónde empieza cada persona: el super administrador sin clínica en la consola, el resto en su inicio. */
 export function homePathFor(profile: { clinic_id: string | null; is_platform_admin: boolean } | null): string {
-  return profile?.is_platform_admin && !profile.clinic_id ? "/admin" : "/agenda";
+  return profile?.is_platform_admin && !profile.clinic_id ? "/admin" : "/inicio";
 }
 
 /** Deja solo los módulos cuya feature está habilitada para el usuario (la UI nunca es la única barrera). */

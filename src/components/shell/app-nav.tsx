@@ -1,6 +1,6 @@
 "use client";
 
-import { BookText, Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, type LucideIcon } from "lucide-react";
+import { BookText, Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, House, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import type { AppModule, ModuleIcon } from "@/lib/modules";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 export const ICONS: Record<ModuleIcon, LucideIcon> = {
+  inicio: House,
   agenda: CalendarDays,
   pacientes: Users,
   caja: Wallet,
@@ -30,7 +31,7 @@ export function TopNav({ modules }: { modules: AppModule[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Módulos" className="hidden md:block">
-      <ul className="flex items-stretch gap-1">
+      <ul className="flex items-stretch gap-0.5 xl:gap-1">
         {modules.map((m) => {
           const Icon = ICONS[m.icon];
           const active = isActive(pathname, m.href);
@@ -40,11 +41,11 @@ export function TopNav({ modules }: { modules: AppModule[] }) {
                 href={m.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10",
+                  "relative flex min-h-11 items-center gap-2 rounded-lg px-2 xl:px-3.5 text-base font-semibold text-white hover:bg-white/10",
                   active && "bg-white/10",
                 )}
               >
-                <Icon aria-hidden="true" className="size-5" />
+                <Icon aria-hidden="true" className="hidden size-5 xl:block" />
                 {m.label}
                 {active ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
               </Link>

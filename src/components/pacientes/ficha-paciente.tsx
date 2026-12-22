@@ -21,6 +21,7 @@ import { CuentaPacienteView } from "@/components/cobros/cuenta-paciente";
 import { PresupuestosPaciente } from "@/components/presupuestos/presupuestos-paciente";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { FormularioPaciente } from "./formulario-paciente";
+import { conRespuesta } from "@/lib/respuesta";
 
 const PESTANAS_BASE = [
   { id: "datos", etiqueta: "Datos" },
@@ -55,7 +56,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
   function alternarEstado() {
     setError(null);
     empezar(async () => {
-      const r = await cambiarEstadoPaciente(paciente.id, activo ? "inactivo" : "activo");
+      const r = await conRespuesta(cambiarEstadoPaciente(paciente.id, activo ? "inactivo" : "activo"));
       if (!r.ok) return setError(r.error);
       setConfirmar(false);
       router.refresh();

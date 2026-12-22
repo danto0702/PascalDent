@@ -15,6 +15,7 @@ import { crearCsv, crearXlsx, leerArchivo } from "@/lib/pacientes/importar/archi
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { CATEGORIAS_SUGERIDAS, ENCABEZADOS_SERVICIOS, filtrarServicios, INSTRUCCIONES_SERVICIOS, leerServiciosDeFilas, plantillaServicios, serviciosAFilas, type ResultadoImportacion } from "@/lib/presupuestos/servicios";
 import type { Servicio } from "@/lib/presupuestos/tipos";
+import { conRespuesta, MS_LOTE } from "@/lib/respuesta";
 
 interface Formulario { id: string | null; nombre: string; cups: OpcionCups | null; categoria: string; precio: string; duracion: string; activo: boolean }
 const VACIO: Formulario = { id: null, nombre: "", cups: null, categoria: "", precio: "", duracion: "", activo: true };
@@ -65,7 +66,7 @@ export function ServiciosView({ inicial, cupsConDatos }: { inicial: Servicio[]; 
   async function guardar() {
     if (!form) return;
     setOcupado(true); setError(null);
-    const r = await guardarServicio(form.id, { nombre: form.nombre, cups_codigo: form.cups?.codigo ?? null, categoria: form.categoria, precio: form.precio, duracion_min: form.duracion || null, activo: form.activo });
+    const r = await conRespuesta(guardarServicio(form.id, { nombre: form.nombre, cups_codigo: form.cups?.codigo ?? null, categoria: form.categoria, precio: form.precio, duracion_min: form.duracion || null, activo: form.activo }));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setServicios(r.servicios); setForm(null); setAviso(form.id ? "Servicio guardado." : "Servicio creado.");
@@ -73,7 +74,7 @@ export function ServiciosView({ inicial, cupsConDatos }: { inicial: Servicio[]; 
 
   async function alternar(s: Servicio) {
     setOcupado(true); setError(null);
-    const r = await cambiarActivoServicio(s.id, !s.activo);
+    const r = await conRespuesta(cambiarActivoServicio(s.id, !s.activo));
     setOcupado(false); setConfirmando(null);
     if (!r.ok) return setError(r.error);
     setServicios(r.servicios); setAviso(s.activo ? `«${s.nombre}» quedó inactivo. Los presupuestos que ya lo tienen no cambian.` : `«${s.nombre}» volvió a estar activo.`);
@@ -105,7 +106,7 @@ export function ServiciosView({ inicial, cupsConDatos }: { inicial: Servicio[]; 
   async function confirmarImportacion() {
     if (!importacion) return;
     setOcupado(true); setError(null);
-    const r = await importarServicios(importacion.validas.map(({ fila: _f, ...x }) => { void _f; return x; }));
+    const r = await conRespuesta(importarServicios(importacion.validas.map(({ fila: _f, ...x }) => { void _f; return x; })), MS_LOTE);
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setServicios(r.servicios); setInforme(r.informe ?? null); setImportacion(null);

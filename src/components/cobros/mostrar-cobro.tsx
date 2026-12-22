@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { datoParaCopiar, etiquetaDato, mensajeWhatsappPago, numeroLegible, textoReferenciaRepetida, type CuentaCobro } from "@/lib/cobros/cuentas";
 import { reducirFoto } from "@/lib/cobros/imagen-cliente";
-import { conRespuesta } from "@/lib/respuesta";
+import { conRespuesta, MS_LOTE, SIN_CARGA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 
 export interface ConfirmacionCobro { cuentaId: string; referencia: string; comprobantePath: string | null; verificado: boolean }
@@ -81,7 +81,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
   useEffect(() => {
     if (!idQr) return;
     let vivo = true;
-    void obtenerQrCuenta(idQr).then((r) => { if (vivo) setQr({ id: idQr, url: r.ok ? r.url : null, error: r.ok ? null : r.error }); });
+    void conRespuesta(obtenerQrCuenta(idQr), 25_000, SIN_CARGA).then((r) => { if (vivo) setQr({ id: idQr, url: r.ok ? r.url : null, error: r.ok ? null : r.error }); });
     return () => { vivo = false; };
   }, [idQr]);
   // La vista previa de la foto se crea al elegirla (no en un efecto) y se libera al cambiarla, quitarla o cerrar.
@@ -96,7 +96,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
 
   const verReferencia = useCallback(async () => {
     setAviso(null);
-    const r = await consultarReferencia(medio, referencia);
+    const r = await conRespuesta(consultarReferencia(medio, referencia), 25_000, SIN_CARGA);
     if (r.ok && r.aviso.repetida) setAviso(r.aviso);
   }, [medio, referencia]);
 
@@ -119,7 +119,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
     if (foto) {
       const fd = new FormData();
       fd.set("archivo", await reducirFoto(foto));
-      const r = await conRespuesta(subirComprobante(fd));
+      const r = await conRespuesta(subirComprobante(fd), MS_LOTE);
       if (!r.ok) { setOcupado(false); return setError(r.error); }
       ruta = r.ruta;
     }

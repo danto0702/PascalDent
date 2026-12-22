@@ -13,6 +13,7 @@ import { ConsentimientosPanel } from "./consentimientos-panel";
 import { EvolucionesPanel } from "./evoluciones-panel";
 import { OdontogramaPanel } from "./odontograma-panel";
 import { RecetasPanel } from "./recetas-panel";
+import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 type Sub = "anamnesis" | "odontograma" | "evoluciones" | "recetas" | "consentimientos";
 
@@ -25,7 +26,7 @@ export function HistoriaView({ patientId, datosIniciales, subpestanaInicial = "a
   useEffect(() => {
     if (datosIniciales) return;
     let vivo = true;
-    abrirHistoria(patientId).then((r) => {
+    conRespuesta(abrirHistoria(patientId), 25_000, SIN_CARGA).then((r) => {
       if (!vivo) return;
       if (r.ok) setDatos(r.datos);
       else setError(r.error);

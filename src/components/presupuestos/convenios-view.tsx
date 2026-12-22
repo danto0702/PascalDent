@@ -13,6 +13,7 @@ import { formatoCop } from "@/lib/presupuestos/dinero";
 import { filtrarServicios } from "@/lib/presupuestos/servicios";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import type { Convenio, PrecioConvenio, Servicio } from "@/lib/presupuestos/tipos";
+import { conRespuesta } from "@/lib/respuesta";
 
 interface Formulario { id: string | null; nombre: string; entidad: string; nit: string; descuento: string; desde: string; hasta: string; activo: boolean }
 const VACIO: Formulario = { id: null, nombre: "", entidad: "", nit: "", descuento: "", desde: "", hasta: "", activo: true };
@@ -33,14 +34,14 @@ function PreciosDelConvenio({ convenio, servicios, precios, onCambio, onError }:
 
   async function guardar(s: Servicio) {
     setOcupado(s.id); onError(null);
-    const r = await guardarPrecioConvenio(convenio.id, s.id, valores[s.id] ?? "");
+    const r = await conRespuesta(guardarPrecioConvenio(convenio.id, s.id, valores[s.id] ?? ""));
     setOcupado(null);
     if (!r.ok) return onError(r.error);
     onCambio(r.convenios, r.precios); setValores((v) => ({ ...v, [s.id]: "" })); setQ("");
   }
   async function quitar(s: Servicio) {
     setOcupado(s.id); onError(null);
-    const r = await quitarPrecioConvenio(convenio.id, s.id);
+    const r = await conRespuesta(quitarPrecioConvenio(convenio.id, s.id));
     setOcupado(null);
     if (!r.ok) return onError(r.error);
     onCambio(r.convenios, r.precios);
@@ -100,7 +101,7 @@ export function ConveniosView({ inicial, preciosIniciales, servicios }: { inicia
   async function guardar() {
     if (!form) return;
     setOcupado(true); setError(null);
-    const r = await guardarConvenio(form.id, { nombre: form.nombre, entidad: form.entidad, nit: form.nit, descuento: form.descuento, vigencia_desde: form.desde, vigencia_hasta: form.hasta, activo: form.activo });
+    const r = await conRespuesta(guardarConvenio(form.id, { nombre: form.nombre, entidad: form.entidad, nit: form.nit, descuento: form.descuento, vigencia_desde: form.desde, vigencia_hasta: form.hasta, activo: form.activo }));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setConvenios(r.convenios); setPrecios(r.precios); setForm(null); setAviso(form.id ? "Convenio guardado." : "Convenio creado.");

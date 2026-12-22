@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import type { ResultadoAgenda } from "@/lib/agenda/tipos";
+import { conRespuesta } from "@/lib/respuesta";
 
 /** Ejecuta una acción del servidor, muestra el resultado junto al botón y refresca los datos. */
 export function useGuardar() {
@@ -14,7 +15,7 @@ export function useGuardar() {
   function ejecutar(accion: () => Promise<ResultadoAgenda>, textoOk = "Cambios guardados.", alExito?: () => void) {
     setMensaje(null);
     empezar(async () => {
-      const r = await accion();
+      const r = await conRespuesta(accion());
       if (r.ok) {
         setErrores({});
         setMensaje({ tono: "exito", texto: textoOk });

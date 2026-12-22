@@ -14,7 +14,7 @@ import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { cuentasDelMedio, mediosVisibles, mensajeWhatsappPago, textoReferenciaRepetida } from "@/lib/cobros/cuentas";
 import { repartoAutomatico, sumar, validarRepartoManual, type ItemPendiente } from "@/lib/cobros/reparto";
 import type { AvisosAbono, DatosCuenta, Recibo } from "@/lib/cobros/tipos";
-import { conRespuesta, SIN_RESPUESTA } from "@/lib/respuesta";
+import { conRespuesta, SIN_RESPUESTA, SIN_CARGA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { nuevaLlave } from "@/lib/cobros/llave";
 import { InputPesos } from "./input-pesos";
@@ -94,7 +94,7 @@ export function AbonoForm({ patientId, datos, onGuardado, onCancelar }: { patien
   async function revisarReferencia() {
     setAvisoRef(null);
     if (!medioInfo?.requiere_verificacion) return;
-    const r = await consultarReferencia(medio, referencia);
+    const r = await conRespuesta(consultarReferencia(medio, referencia), 25_000, SIN_CARGA);
     if (r.ok && r.aviso.repetida) setAvisoRef(r.aviso);
   }
   const mensajePago = cuentaSel ? mensajeWhatsappPago({ clinica: datos.clinica, paciente: datos.paciente.nombre, valor: total, cuenta: cuentaSel }) : null;

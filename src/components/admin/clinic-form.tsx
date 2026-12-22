@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import { createClinic, updateClinic } from "@/app/admin/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { CLINIC_STATUSES, MODE_LABEL, STATUS_LABEL, slugify, UI_MODES, type ActionResult } from "@/lib/admin-schemas";
+import { conRespuesta } from "@/lib/respuesta";
 
 interface Props {
   variant: "crear" | "editar";
@@ -18,15 +19,16 @@ interface Props {
 
 export function ClinicForm({ variant, plans, initial }: Props) {
   const ids = { name: useId(), slug: useId(), plan: useId(), mode: useId(), status: useId() };
-  const [state, action, pending] = useActionState<ActionResult | null, FormData>(variant === "crear" ? createClinic : updateClinic, null);
+  const [state, action, pending] = useActionState<ActionResult | null, FormData>((prev, form) => conRespuesta((variant === "crear" ? createClinic : updateClinic)(prev, form)), null);
   const [name, setName] = useState(initial?.name ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(false);
   const fe = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   const err = (k: string) => (fe as Record<string, string>)[k];
 
+  // Con onSubmit (y no action=) React no vacía el formulario: si falla, lo escrito se conserva.
   return (
-    <form action={action} noValidate className="grid gap-5">
+    <form onSubmit={(e) => { e.preventDefault(); const datos = new FormData(e.currentTarget); startTransition(() => action(datos)); }} noValidate className="grid gap-5">
       {initial ? <input type="hidden" name="id" value={initial.id} /> : null}
       {variant === "crear" ? (
         <>

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { COLUMNAS_CUPS, camposCupsFaltantes, enLotes, mapearEncabezadosCups, metadatosDelArchivo, parsearFilasCups, TAMANO_LOTE_CUPS, type CampoCups, type FilaCups, type MapeoCups } from "@/lib/cups/importar";
 import { leerArchivo } from "@/lib/pacientes/importar/archivo";
+import { conRespuesta, MS_LOTE, SIN_CARGA } from "@/lib/respuesta";
 
 type Paso = "datos" | "mapear" | "cargando" | "vista" | "publicado";
 
@@ -59,7 +60,9 @@ export function ImportarCups({ hayVigente }: { hayVigente: boolean }) {
       if (archivo.name.toLowerCase().endsWith(".pdf")) {
         const fd = new FormData();
         fd.set("archivo", archivo);
-        const res = await fetch("/admin/cups/pdf", { method: "POST", body: fd });
+        const res = await fetch("/admin/cups/pdf", { method: "POST", body: fd, signal: AbortSignal.timeout(MS_LOTE) }).catch(() => {
+          throw new Error(SIN_CARGA);
+        });
         const j = (await res.json().catch(() => null)) as { ok: boolean; error?: string; filas?: FilaCups[] } | null;
         if (!res.ok || !j?.ok || !j.filas) throw new Error(j?.error ?? "No pudimos leer el PDF. Sube el archivo CSV con las columnas codigo y descripcion.");
         const aguja = textoOdonto.trim();
@@ -93,7 +96,7 @@ export function ImportarCups({ hayVigente }: { hayVigente: boolean }) {
     setPaso("cargando");
     let id = versionId;
     if (!id) {
-      const c = await crearBorradorCups({ resolucion, vigencia_desde: vigencia, archivo: nombre });
+      const c = await conRespuesta(crearBorradorCups({ resolucion, vigencia_desde: vigencia, archivo: nombre }), MS_LOTE);
       if (!c.ok) {
         setError(c.error);
         return setPaso("mapear");
@@ -105,17 +108,12 @@ export function ImportarCups({ hayVigente }: { hayVigente: boolean }) {
     const lotes = enLotes(validas, TAMANO_LOTE_CUPS);
     setProgreso({ hecho: siguiente.current, total: lotes.length });
     for (let i = siguiente.current; i < lotes.length; i++) {
-      let r;
-      try {
-        r = await cargarLoteBorradorCups(id, lotes[i]);
-      } catch {
-        r = { ok: false as const, error: "Se perdió la conexión. Puedes reintentar: lo ya cargado no se repite." };
-      }
+      const r = await conRespuesta(cargarLoteBorradorCups(id, lotes[i]), MS_LOTE, "Se perdió la conexión o el servidor no respondió. Puedes reintentar: lo ya cargado no se repite.");
       if (!r.ok) return setError(r.error);
       siguiente.current = i + 1;
       setProgreso({ hecho: i + 1, total: lotes.length });
     }
-    const d = await diffBorradorCups(id);
+    const d = await conRespuesta(diffBorradorCups(id), MS_LOTE, SIN_CARGA);
     if (!d.ok) return setError(d.error);
     setDiff({ diff: d.diff, total: d.total });
     setPaso("vista");
@@ -125,7 +123,7 @@ export function ImportarCups({ hayVigente }: { hayVigente: boolean }) {
     if (!versionId) return;
     setPublicando(true);
     setError(null);
-    const r = await publicarVersionCups(versionId);
+    const r = await conRespuesta(publicarVersionCups(versionId), MS_LOTE);
     setPublicando(false);
     if (!r.ok) return setError(r.error);
     setResumen(r.resumen);
@@ -133,7 +131,7 @@ export function ImportarCups({ hayVigente }: { hayVigente: boolean }) {
   }
 
   async function descartar() {
-    if (versionId) await descartarBorradorCups(versionId);
+    if (versionId) await conRespuesta(descartarBorradorCups(versionId));
     reiniciar();
   }
 

@@ -8,6 +8,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { dependentsTurnedOff, featureStatuses, groupByModule, missingDependencies, moduleLabel, ORIGIN_LABEL, type CatalogFeature, type ClinicFeatureInput, type FeatureOrigin } from "@/lib/feature-origin";
+import { conRespuesta } from "@/lib/respuesta";
 
 const ORIGIN_TONE: Record<FeatureOrigin, BadgeTone> = { plan: "aviso", modo: "info", clinica: "marino" };
 
@@ -31,7 +32,7 @@ export function FeatureMatrix({ clinicId, input: initial }: Props) {
     setPendingOff(null);
     setBusyCode(code);
     startTransition(async () => {
-      const res = await setClinicFeature({ clinicId, code, enabled });
+      const res = await conRespuesta(setClinicFeature({ clinicId, code, enabled }));
       setBusyCode(null);
       if (!res.ok) return setMessage({ tone: "peligro", text: res.error });
       const next = { ...overrides, [code]: enabled };
@@ -59,7 +60,7 @@ export function FeatureMatrix({ clinicId, input: initial }: Props) {
     setPendingOff(null);
     setBusyCode(code);
     startTransition(async () => {
-      const res = await resetClinicFeature({ clinicId, code });
+      const res = await conRespuesta(resetClinicFeature({ clinicId, code }));
       setBusyCode(null);
       if (!res.ok) return setMessage({ tone: "peligro", text: res.error });
       const { [code]: _removed, ...rest } = overrides;

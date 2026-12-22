@@ -17,6 +17,7 @@ import {
 } from "@/lib/pacientes/constantes";
 import { validarPaciente } from "@/lib/pacientes/esquema";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
+import { conRespuesta } from "@/lib/respuesta";
 
 type Valores = Partial<Record<Exclude<CampoPaciente, "consentimiento_datos">, string>>;
 type Errores = Partial<Record<string, string>>;
@@ -131,7 +132,7 @@ export function FormularioPaciente({ config, modo, paciente }: Props) {
     }
     setErrores({});
     empezar(async () => {
-      const res = paciente ? await actualizarPaciente(paciente.id, entrada) : await crearPaciente(entrada);
+      const res = paciente ? await conRespuesta(actualizarPaciente(paciente.id, entrada)) : await conRespuesta(crearPaciente(entrada));
       if (!res.ok) {
         setErrores(res.errores ?? {});
         setAviso({ tono: "peligro", texto: res.error });

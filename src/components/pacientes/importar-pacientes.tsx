@@ -13,6 +13,7 @@ import { crearXlsx, leerArchivo } from "@/lib/pacientes/importar/archivo";
 import { COLUMNAS_IMPORTACION, mapearEncabezados, type Mapeo } from "@/lib/pacientes/importar/encabezados";
 import { camposObligatoriosSinColumna, enLotes, parsearFilas, TAMANO_LOTE, type ResultadoParseo } from "@/lib/pacientes/importar/filas";
 import { crearPlantilla } from "@/lib/pacientes/importar/plantilla";
+import { conRespuesta, MS_LOTE } from "@/lib/respuesta";
 
 type Paso = "subir" | "mapear" | "revisar" | "importando" | "listo";
 
@@ -99,12 +100,7 @@ export function ImportarPacientes({ config }: { config: ConfigCampos }) {
     setProgreso({ hecho: siguienteLote.current, total: lotes.length });
     for (let i = siguienteLote.current; i < lotes.length; i++) {
       const lote = lotes[i];
-      let r;
-      try {
-        r = await importarLote(lote.map((f) => f.datos));
-      } catch {
-        r = { ok: false as const, error: "Se perdió la conexión. Puedes reintentar: lo ya importado no se repite." };
-      }
+      const r = await conRespuesta(importarLote(lote.map((f) => f.datos)), MS_LOTE, "Se perdió la conexión o el servidor no respondió. Puedes reintentar: lo ya importado no se repite.");
       if (!r.ok) {
         setErrorLote(r.error);
         return;

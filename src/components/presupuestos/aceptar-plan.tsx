@@ -11,6 +11,7 @@ import type { DatosPresupuestos } from "@/lib/presupuestos/datos";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { tituloPlan } from "@/lib/presupuestos/resumen";
 import type { PlanCompleto } from "@/lib/presupuestos/tipos";
+import { conRespuesta, MS_FIRMA } from "@/lib/respuesta";
 
 /**
  * Aceptación en la pantalla de la clínica. Firmar es simple y opcional: el paciente solo pone su firma en el recuadro
@@ -28,10 +29,10 @@ export function AceptarPlan({ patientId, plan, paciente, onDatos, onCerrar }: { 
   async function aceptar(conFirma: boolean) {
     if (conFirma && !firma) return setError("Falta la firma. Puedes firmar en el recuadro o aceptar sin firma.");
     setGuardando(true); setError(null);
-    const r = await aceptarPresupuesto(patientId, plan.id, {
+    const r = await conRespuesta(aceptarPresupuesto(patientId, plan.id, {
       firma: conFirma ? firma?.png : null, metodo: firma?.metodo,
       firmante: conFirma || otro ? { tipo: otro ? "representante" : "paciente", nombre, documento, parentesco } : null,
-    });
+    }), MS_FIRMA);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);

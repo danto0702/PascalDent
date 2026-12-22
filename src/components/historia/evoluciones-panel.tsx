@@ -16,6 +16,7 @@ import { AreaTexto, SelectDiente } from "./campos";
 import { BuscarCie10 } from "./buscar-cie10";
 import { BuscarCups } from "./buscar-cups";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
+import { conRespuesta } from "@/lib/respuesta";
 
 interface DxFila { tipo: "principal" | "relacionado"; opcion: OpcionCie10 | null; texto: string }
 interface ProcFila { cups: OpcionCups | null; descripcion: string; diente: number | null; cantidad: number; observacion: string }
@@ -71,7 +72,7 @@ export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucio
       <NotasDe notas={notas} />
       {datos.puedeEscribir && onDatos && patientId ? (
         <div className="mt-2">
-          <BotonNota onGuardar={async (texto) => { const r = await agregarNota(patientId, { tabla: "clinical_evolutions", id: e.id }, texto); if (!r.ok) return r.error; onDatos(r.datos); return null; }} />
+          <BotonNota onGuardar={async (texto) => { const r = await conRespuesta(agregarNota(patientId, { tabla: "clinical_evolutions", id: e.id }, texto)); if (!r.ok) return r.error; onDatos(r.datos); return null; }} />
         </div>
       ) : null}
     </article>
@@ -105,7 +106,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
     setError(null);
     const diagnosticos: DiagnosticoEntrada[] = dx.map((d) => ({ tipo: d.tipo, cie10_codigo: d.opcion?.codigo ?? null, descripcion: d.opcion ? null : d.texto }));
     const procedimientos: ProcedimientoEntrada[] = procs.map((p) => ({ cups_codigo: p.cups?.codigo ?? null, descripcion: p.cups ? null : p.descripcion, diente: p.diente, cantidad: p.cantidad, observacion: p.observacion }));
-    const r = await guardarEvolucion(patientId, { formato, ...soap, nota_libre: libre, diagnosticos, procedimientos });
+    const r = await conRespuesta(guardarEvolucion(patientId, { formato, ...soap, nota_libre: libre, diagnosticos, procedimientos }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
