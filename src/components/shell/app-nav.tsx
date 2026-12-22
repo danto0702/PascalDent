@@ -1,6 +1,6 @@
 "use client";
 
-import { BookText, Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, House, type LucideIcon } from "lucide-react";
+import { BookText, Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, House, FileCheck2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +20,7 @@ export const ICONS: Record<ModuleIcon, LucideIcon> = {
   usuarios: UserCog,
   planes: Tags,
   cups: BookText,
+  rips: FileCheck2,
 };
 
 function isActive(pathname: string, href: string) {

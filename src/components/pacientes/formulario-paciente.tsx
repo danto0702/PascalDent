@@ -19,6 +19,7 @@ import { validarPaciente } from "@/lib/pacientes/esquema";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { conRespuesta } from "@/lib/respuesta";
 import { CampoRef } from "@/components/rips/campo-ref";
+import { CampoMunicipio, type BuscadorMunicipio } from "./campo-municipio";
 import type { DatosRipsPaciente, ListaRef } from "@/lib/rips/datos";
 
 type Valores = Partial<Record<Exclude<CampoPaciente, "consentimiento_datos">, string>>;
@@ -79,6 +80,8 @@ interface Props {
   paciente?: PacienteFila;
   /** Listas para «Datos para RIPS». Sin ellas (feature apagada) la sección no existe. */
   rips?: Record<string, ListaRef> | null;
+  /** Si la tabla de municipios está cargada, se busca por nombre; si no, se escribe el código como siempre. */
+  municipios?: BuscadorMunicipio | null;
 }
 
 const CAMPOS_RIPS = [
@@ -87,7 +90,7 @@ const CAMPOS_RIPS = [
   { campo: "pais_origen", tabla: "Pais", etiqueta: "País de origen (nacimiento)" },
 ] as const;
 
-export function FormularioPaciente({ config, modo, paciente, rips }: Props) {
+export function FormularioPaciente({ config, modo, paciente, rips, municipios }: Props) {
   const router = useRouter();
   const base = useId();
   const [v, setV] = useState<Valores>(() => valoresIniciales(paciente));
@@ -219,9 +222,15 @@ export function FormularioPaciente({ config, modo, paciente, rips }: Props) {
                 </Campo>
               ) : null}
               {mostrar("municipio_codigo") ? (
-                <Campo id={id("municipio_codigo")} etiqueta="Municipio (código DIVIPOLA)" requerido={pide("municipio_codigo")} error={errores.municipio_codigo} ayuda="5 dígitos, por ejemplo 11001 para Bogotá.">
-                  <Input {...props("municipio_codigo", "municipio_codigo")} inputMode="numeric" maxLength={5} autoComplete="off" />
-                </Campo>
+                municipios ? (
+                  <Campo id={id("municipio_codigo")} etiqueta="Municipio" requerido={pide("municipio_codigo")} error={errores.municipio_codigo}>
+                    <CampoMunicipio id={id("municipio_codigo")} valor={v.municipio_codigo ?? ""} actual={municipios.actual} invalido={Boolean(errores.municipio_codigo)} onCambio={(x) => poner("municipio_codigo", x)} />
+                  </Campo>
+                ) : (
+                  <Campo id={id("municipio_codigo")} etiqueta="Municipio (código DIVIPOLA)" requerido={pide("municipio_codigo")} error={errores.municipio_codigo} ayuda="5 dígitos, por ejemplo 11001 para Bogotá.">
+                    <Input {...props("municipio_codigo", "municipio_codigo")} inputMode="numeric" maxLength={5} autoComplete="off" />
+                  </Campo>
+                )
               ) : null}
               {mostrar("zona") ? (
                 <Campo id={id("zona")} etiqueta="Zona" requerido={pide("zona")} error={errores.zona}>

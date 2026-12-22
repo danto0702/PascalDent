@@ -35,6 +35,8 @@ async function loadShell() {
         enabled[code] = ok === true;
       }),
     );
+    // RIPS es solo para el dueño o un administrador.
+    if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
   }
   return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled };
 }

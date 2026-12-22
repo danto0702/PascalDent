@@ -56,7 +56,7 @@ export function FacturadorForm({ inicial, listas }: { inicial: DatosFacturador |
         <p className="text-base text-tinta-suave">Estos valores se usan en los RIPS cuando no se indique otra cosa.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {CAMPOS_POR_DEFECTO.map((c) => (
-            <CampoRef key={c.campo} id={`rips-${c.campo}`} etiqueta={c.etiqueta} lista={listas[c.tabla]} valor={codigos[c.campo]} onCambio={(v) => setCodigos((x) => ({ ...x, [c.campo]: v }))} />
+            <CampoRef key={c.campo} id={`rips-${c.campo}`} etiqueta={c.etiqueta} lista={"uso" in c ? { ...listas[c.tabla], opciones: listas[c.tabla].opciones.filter((o) => !o.usos || o.usos.includes(c.uso)) } : listas[c.tabla]} valor={codigos[c.campo]} onCambio={(v) => setCodigos((x) => ({ ...x, [c.campo]: v }))} />
           ))}
         </div>
         {aviso ? <Alert tone={aviso.tono}>{aviso.texto}</Alert> : null}
