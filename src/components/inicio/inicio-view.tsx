@@ -143,7 +143,7 @@ function Cifras({ r }: { r: Resumen }) {
             nota={caja.caja_abierta ? "Tu caja está abierta." : "Tu caja está cerrada."} href="/caja" enlace={caja.caja_abierta ? "Ver la caja" : "Abrir mi caja"} />
         ) : null}
         {mes?.recaudo !== undefined ? (
-          <Fila etiqueta="Recaudado este mes" valor={formatoCop(mes.recaudo)}>
+          <Fila etiqueta="Este mes" valor={formatoCop(mes.recaudo)}>
             <Barra etiqueta={`Del 1 al ${fechaLargaIso(mes.hasta).replace(/ de \d{4}$/, "")}`} valor={mes.recaudo} tope={Math.max(mes.recaudo, mes.recaudo_anterior ?? 0)} fuerte />
             <Barra etiqueta={`Del 1 al ${fechaLargaIso(mes.anterior_hasta).replace(/ de \d{4}$/, "")}`} valor={mes.recaudo_anterior ?? 0} tope={Math.max(mes.recaudo, mes.recaudo_anterior ?? 0)} />
           </Fila>

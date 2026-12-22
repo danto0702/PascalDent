@@ -110,7 +110,7 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
       ref={contenedor}
       role="region"
       aria-label={etiqueta}
-      className="relative max-h-[calc(100dvh-17rem)] min-h-[28rem] overflow-auto rounded-lg border border-linea-fuerte bg-superficie shadow-sm md:max-h-[calc(100dvh-14rem)]"
+      className="relative max-h-[calc(100dvh-17rem)] min-h-[28rem] overflow-auto rounded-lg border border-linea-fuerte bg-superficie shadow-sm lg:max-h-[calc(100dvh-14rem)]"
     >
       <div className="flex min-w-full md:min-w-(--ancho)" style={{ "--ancho": `calc(4.25rem + ${columnas.length} * 11rem)` } as React.CSSProperties}>
         {/* Eje de horas */}

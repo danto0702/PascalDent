@@ -51,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md print:hidden">
         <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-4 px-4 lg:px-6">
           <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
-          <span className="hidden text-lg font-bold sm:inline">PascalDent</span>
+          <span className="hidden text-lg font-bold sm:inline lg:hidden xl:inline">PascalDent</span>
           <div className="ml-2 flex-1">
             <TopNav modules={modules} />
           </div>
@@ -62,13 +62,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {shell.clinicName ?? (shell.isPlatformAdmin ? "Plataforma" : "Sin clínica")}
             </span>
           </div>
-          <SignOutButton className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold text-white hover:bg-white/10 md:flex">
+          <SignOutButton className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold text-white hover:bg-white/10 lg:flex">
             <LogOut aria-hidden="true" className="size-5" />
             Salir
           </SignOutButton>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 md:pb-0 print:max-w-none print:pb-0">{children}</div>
+      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 lg:pb-0 print:max-w-none print:pb-0">{children}</div>
       <div className="print:hidden"><BottomNav modules={modules} /></div>
     </div>
   );

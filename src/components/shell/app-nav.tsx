@@ -30,7 +30,7 @@ function isActive(pathname: string, href: string) {
 export function TopNav({ modules }: { modules: AppModule[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Módulos" className="hidden md:block">
+    <nav aria-label="Módulos" className="hidden lg:block">
       <ul className="flex items-stretch gap-0.5 xl:gap-1">
         {modules.map((m) => {
           const Icon = ICONS[m.icon];
@@ -41,11 +41,11 @@ export function TopNav({ modules }: { modules: AppModule[] }) {
                 href={m.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-2 rounded-lg px-2 xl:px-3.5 text-base font-semibold text-white hover:bg-white/10",
+                  "relative flex min-h-11 items-center gap-2 rounded-lg px-2 xl:px-3 text-base font-semibold text-white hover:bg-white/10",
                   active && "bg-white/10",
                 )}
               >
-                <Icon aria-hidden="true" className="hidden size-5 xl:block" />
+                <Icon aria-hidden="true" className="hidden size-5 2xl:block" />
                 {m.label}
                 {active ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
               </Link>
@@ -77,7 +77,7 @@ export function SignOutButton({ className, children }: { className?: string; chi
   );
 }
 
-/** Menú inferior (móvil): hasta 4 accesos y «Más» con el resto y cerrar sesión. */
+/** Menú inferior (celular y tableta): hasta 4 accesos y «Más» con el resto y cerrar sesión. */
 export function BottomNav({ modules }: { modules: AppModule[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -89,7 +89,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
   return (
     <>
       {open ? (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Más opciones">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Más opciones">
           <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-marino-950/50" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 rounded-t-lg border-t border-linea bg-superficie p-4 pb-24 shadow-lg">
             <div className="mb-2 flex items-center justify-between">
@@ -120,7 +120,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
           </div>
         </div>
       ) : null}
-      <nav aria-label="Módulos" className="superficie-marino fixed inset-x-0 bottom-0 z-50 border-t border-marino-700 bg-marino-900 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Módulos" className="superficie-marino fixed inset-x-0 bottom-0 z-50 border-t border-marino-700 bg-marino-900 pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="flex items-stretch px-1">
           {main.map((m) => {
             const Icon = ICONS[m.icon];

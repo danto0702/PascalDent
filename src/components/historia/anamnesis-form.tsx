@@ -176,7 +176,7 @@ export function AnamnesisForm({ inicial, onGuardar, onCancelar, guardando, error
 
       {errorGeneral ? <Alert tone="peligro">{errorGeneral}</Alert> : null}
       {Object.keys(todos).length ? <Alert tone="aviso">Faltan datos por completar. Revisa los campos marcados en rojo.</Alert> : null}
-      <div className="sticky bottom-16 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-linea bg-superficie/95 p-3 shadow-md backdrop-blur md:bottom-0">
+      <div className="sticky bottom-16 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-linea bg-superficie/95 p-3 shadow-md backdrop-blur lg:bottom-0">
         <Button type="submit" loading={guardando} loadingText="Guardando…">Guardar anamnesis</Button>
         {onCancelar ? <Button variant="fantasma" onClick={onCancelar} disabled={guardando}>Cancelar</Button> : null}
         <p className="text-sm text-tinta-suave">Se guarda como una versión nueva con tu nombre y la fecha. Las anteriores no se modifican.</p>
