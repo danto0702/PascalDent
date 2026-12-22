@@ -202,7 +202,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
             <p className="text-center text-lg text-tinta">Pago de <strong>{formatoCop(valor)}</strong> a <strong>{cuenta.nombre}</strong>.</p>
             <div>
               <Label htmlFor="mc-ref" className="text-lg">Referencia o número de aprobación (opcional)</Label>
-              <Input id="mc-ref" value={referencia} maxLength={60} onChange={(e) => { setReferencia(e.target.value); setAviso(null); }} onBlur={() => void verReferencia()} placeholder="La que aparece en el comprobante del paciente" className="min-h-14 text-xl" />
+              <Input id="mc-ref" value={referencia} maxLength={60} onChange={(e) => { setReferencia(e.target.value); setAviso(null); }} onBlur={() => void verReferencia()} placeholder="Número del comprobante" className="min-h-14 text-xl" />
             </div>
             {aviso ? <Alert tone="aviso" title="Referencia repetida">{textoReferenciaRepetida(aviso)}</Alert> : null}
 
