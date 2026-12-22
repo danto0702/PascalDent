@@ -67,7 +67,7 @@ insert into pascaldent.agreements (id, clinic_id, nombre) values (:'AG', :'G', '
 
 select pg_temp.check('se siembran 19 nombres de tablas y ningún código',
   (select count(*) from pascaldent.rips_ref_tables) = 19 and (select count(*) from pascaldent.rips_ref_values) = 0
-  and (select count(*) from pascaldent.rips_ref_tables where not obligatoria) = 1);
+  and (select count(*) from pascaldent.rips_ref_tables where not obligatoria) = 0);
 select pg_temp.check('todas las tablas nuevas tienen RLS forzada',
   (select bool_and(relrowsecurity and relforcerowsecurity) from pg_class where oid in ('pascaldent.rips_ref_tables'::regclass,
    'pascaldent.rips_ref_values'::regclass, 'pascaldent.rips_ref_staging'::regclass, 'pascaldent.clinic_rips_settings'::regclass)));
@@ -179,8 +179,8 @@ select pg_temp.check('convenio: pagador de la lista y códigos activos',
 
 -- ───────── Lo que falta ─────────
 select pascaldent.rips_readiness() as r \gset
-select pg_temp.check('faltan las tablas obligatorias sin cargar (18 menos las 6 cargadas)',
-  jsonb_array_length(:'r'::jsonb -> 'tablas_faltantes') = 12 and not (:'r'::jsonb -> 'tablas_faltantes') @> '[{"code": "CUPSRips"}]');
+select pg_temp.check('faltan las tablas obligatorias sin cargar (19 menos las 6 cargadas; CUPSRips ya es obligatoria)',
+  jsonb_array_length(:'r'::jsonb -> 'tablas_faltantes') = 13 and (:'r'::jsonb -> 'tablas_faltantes') @> '[{"code": "CUPSRips"}]');
 select pg_temp.check('faltan datos de la clínica, sin los ya puestos',
   (:'r'::jsonb -> 'clinica_faltantes') ? 'cod_servicio' and not (:'r'::jsonb -> 'clinica_faltantes') ?| array['nit', 'razon_social', 'modalidad_atencion', 'grupo_servicios', 'zona_urbana']);
 select pg_temp.check('solo lo de la clínica propia: sedes, profesionales y convenios',
