@@ -17,13 +17,14 @@ import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
 import { HistoriaView } from "@/components/historia/historia-view";
+import { PresupuestosPaciente } from "@/components/presupuestos/presupuestos-paciente";
 import { FormularioPaciente } from "./formulario-paciente";
 
 const PESTANAS_BASE = [
   { id: "datos", etiqueta: "Datos" },
   { id: "resumen", etiqueta: "Resumen" },
 ] as const;
-type PestanaId = "datos" | "resumen" | "historia";
+type PestanaId = "datos" | "resumen" | "historia" | "presupuestos";
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -34,14 +35,16 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo, proximas, historia = false }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean }) {
-  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = historia ? [...PESTANAS_BASE, { id: "historia", etiqueta: "Historia" }] : PESTANAS_BASE;
+export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, pestanaInicial, planInicial }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; pestanaInicial?: string; planInicial?: string }) {
+  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : [])];
   const router = useRouter();
-  const [pestana, setPestana] = useState<PestanaId>("datos");
+  const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : "datos";
+  const [pestana, setPestana] = useState<PestanaId>(inicial);
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cambiando, empezar] = useTransition();
   const [historiaAbierta, setHistoriaAbierta] = useState(false);
+  const [presupuestosAbierta, setPresupuestosAbierta] = useState(inicial === "presupuestos");
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const edad = calcularEdad(paciente.fecha_nacimiento);
   const activo = paciente.estado === "activo";
@@ -61,6 +64,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
     const j = (i + (e.key === "ArrowRight" ? 1 : PESTANAS.length - 1)) % PESTANAS.length;
     setPestana(PESTANAS[j].id);
     if (PESTANAS[j].id === "historia") setHistoriaAbierta(true);
+    if (PESTANAS[j].id === "presupuestos") setPresupuestosAbierta(true);
     refs.current[PESTANAS[j].id]?.focus();
   }
 
@@ -107,7 +111,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             aria-selected={pestana === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={pestana === t.id ? 0 : -1}
-            onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); }}
+            onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); if (t.id === "presupuestos") setPresupuestosAbierta(true); }}
             onKeyDown={(e) => teclas(e, i)}
             className={cn(
               "-mb-px min-h-12 rounded-t-lg border-b-4 px-6 text-base font-semibold",
@@ -126,6 +130,12 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
       {historia ? (
         <div role="tabpanel" id="panel-historia" aria-labelledby="tab-historia" hidden={pestana !== "historia"}>
           {historiaAbierta ? <HistoriaView patientId={paciente.id} /> : null}
+        </div>
+      ) : null}
+
+      {presupuestos ? (
+        <div role="tabpanel" id="panel-presupuestos" aria-labelledby="tab-presupuestos" hidden={pestana !== "presupuestos"}>
+          {presupuestosAbierta ? <PresupuestosPaciente patientId={paciente.id} planInicial={planInicial} /> : null}
         </div>
       ) : null}
 

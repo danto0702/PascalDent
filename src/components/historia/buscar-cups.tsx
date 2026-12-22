@@ -5,10 +5,12 @@ import { useEffect, useId, useState } from "react";
 import { buscarCups } from "@/app/(app)/pacientes/historia-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { OpcionCups } from "@/lib/historia/tipos";
+import type { OpcionCups, ResultadoHistoria } from "@/lib/historia/tipos";
+
+type Buscar = (q: string, soloOdonto: boolean) => Promise<ResultadoHistoria<{ items: OpcionCups[] }>>;
 
 /** Buscador de CUPS por código o texto: solo odontológicos por defecto y los más usados por la clínica primero. */
-export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, etiqueta = "Código CUPS", ayuda }: { valor: OpcionCups | null; onChange: (o: OpcionCups | null) => void; obligatorio: boolean; catalogoConDatos: boolean; etiqueta?: string; ayuda?: string }) {
+export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, etiqueta = "Código CUPS", ayuda, buscar = buscarCups }: { valor: OpcionCups | null; onChange: (o: OpcionCups | null) => void; obligatorio: boolean; catalogoConDatos: boolean; etiqueta?: string; ayuda?: string; /** Quién busca; por defecto la búsqueda de la historia clínica. */ buscar?: Buscar }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [soloOdonto, setSoloOdonto] = useState(true);
@@ -21,7 +23,7 @@ export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, eti
     let vigente = true;
     const t = setTimeout(async () => {
       setCargando(true);
-      const r = await buscarCups(q, soloOdonto);
+      const r = await buscar(q, soloOdonto);
       if (!vigente) return;
       setCargando(false);
       if (r.ok) {
@@ -33,7 +35,7 @@ export function BuscarCups({ valor, onChange, obligatorio, catalogoConDatos, eti
       vigente = false;
       clearTimeout(t);
     };
-  }, [q, soloOdonto, valor, catalogoConDatos]);
+  }, [q, soloOdonto, valor, catalogoConDatos, buscar]);
 
   if (!catalogoConDatos) {
     return <p className="rounded-lg border border-linea bg-superficie-2 p-3 text-base text-tinta-suave">El catálogo CUPS aún no está cargado: puedes guardar sin código. Cuando el administrador lo cargue, el código será obligatorio en los tratamientos realizados.</p>;

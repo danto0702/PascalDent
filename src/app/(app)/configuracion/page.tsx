@@ -1,15 +1,32 @@
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight, Handshake, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
+import { contextoPresupuestos } from "@/lib/presupuestos/data.server";
 
 export const metadata = { title: "Configuración" };
 
+function Tarjeta({ href, icono: Icono, titulo, children }: { href: string; icono: typeof CalendarDays; titulo: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="flex min-h-20 items-center gap-4 rounded-lg border border-linea-fuerte bg-superficie p-4 no-underline shadow-sm hover:border-marino-400 hover:bg-marino-50">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-marino-900 text-amarillo-400"><Icono aria-hidden="true" className="size-6" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold text-marino-900">{titulo}</span>
+        <span className="block text-base text-tinta-suave">{children}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-marino-700" />
+    </Link>
+  );
+}
+
 export default async function ConfiguracionPage() {
   const ctx = await contextoAgenda();
-  const esAdmin = ctx ? await esAdminDeClinica(ctx.supabase) : false;
+  const [esAdmin, pre] = await Promise.all([ctx ? esAdminDeClinica(ctx.supabase) : false, contextoPresupuestos()]);
   const agenda = ctx
     ? ((await ctx.supabase.rpc("feature_enabled", { clinic: ctx.clinicId, user: ctx.userId, code: "agenda" })).data === true)
     : false;
+  const servicios = !!pre?.acceso.puedeCatalogo;
+  const convenios = servicios && !!pre?.acceso.convenios;
+  const hayOpciones = (agenda && esAdmin) || servicios || convenios;
   return (
     <main className="mx-auto grid max-w-3xl gap-5 p-4 lg:p-8">
       <header>
@@ -17,19 +34,15 @@ export default async function ConfiguracionPage() {
         <p className="mt-1 text-base text-tinta-suave">Ajusta cómo trabaja tu clínica. Cada módulo se configura por separado.</p>
       </header>
       {agenda && esAdmin ? (
-        <Link href="/configuracion/agenda" className="flex min-h-20 items-center gap-4 rounded-lg border border-linea-fuerte bg-superficie p-4 no-underline shadow-sm hover:border-marino-400 hover:bg-marino-50">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-marino-900 text-amarillo-400"><CalendarDays aria-hidden="true" className="size-6" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold text-marino-900">Agenda</span>
-            <span className="block text-base text-tinta-suave">Duración de las citas, horarios, motivos, profesionales, sobrecupo y mensaje de WhatsApp.</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-marino-700" />
-        </Link>
-      ) : (
+        <Tarjeta href="/configuracion/agenda" icono={CalendarDays} titulo="Agenda">Duración de las citas, horarios, motivos, profesionales, sobrecupo y mensaje de WhatsApp.</Tarjeta>
+      ) : null}
+      {servicios ? <Tarjeta href="/configuracion/servicios" icono={ReceiptText} titulo="Servicios y precios">Lista de servicios con su precio y código CUPS. Importa o exporta en Excel o CSV.</Tarjeta> : null}
+      {convenios ? <Tarjeta href="/configuracion/convenios" icono={Handshake} titulo="Convenios">Acuerdos con empresas y entidades: descuento general y precios específicos.</Tarjeta> : null}
+      {!hayOpciones ? (
         <p className="rounded-lg border border-linea bg-superficie p-5 text-base text-tinta-suave">
           {ctx ? "Por ahora no hay opciones de configuración disponibles para tu usuario. Si necesitas cambiar algo, pídeselo al dueño o a un administrador de la clínica." : "Entra con tu usuario para ver la configuración de tu clínica."}
         </p>
-      )}
+      ) : null}
     </main>
   );
 }

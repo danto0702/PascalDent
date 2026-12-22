@@ -35,6 +35,10 @@ export interface DatosConsentimientoPdf {
   texto: string;
   /** Nombre del archivo que aparece en la hoja de evidencia. */
   nombreArchivo: string;
+  /** Qué documento es (pie de página). Por defecto «Consentimiento informado»; los presupuestos usan «Aceptación de presupuesto». */
+  tipoDocumento?: string;
+  /** Rótulo bajo la casilla del profesional. Por defecto «Profesional que atendió». */
+  rotuloProfesional?: string;
 }
 
 export interface FirmaParaPdf {
@@ -144,11 +148,11 @@ export async function construirPdfBase(d: DatosConsentimientoPdf, instante: Date
     for (const [i, t] of envolver(t2, helv, 9, CASILLA_W).entries()) page.drawText(t, { x: x0, y: py(base + n1 * 12 + 9 + i * 11), size: 9, font: helv, color: SUAVE });
   };
   rotulo(xPac, d.firmante.nombre, `${d.firmante.tipo === "representante" ? `Representante del paciente (${d.firmante.parentesco ?? ""})` : "Paciente"} - Documento ${d.firmante.documento}`);
-  rotulo(xProf, d.profesionalNombre ?? "Profesional", `Profesional que atendió${d.profesionalRegistro ? ` - Registro ${d.profesionalRegistro}` : ""}`);
+  rotulo(xProf, d.profesionalNombre ?? "Profesional", `${d.rotuloProfesional ?? "Profesional que atendió"}${d.profesionalRegistro ? ` - Registro ${d.profesionalRegistro}` : ""}`);
 
   // Pie en cada página
   const total = pdf.getPageCount();
-  pdf.getPages().forEach((p, i) => p.drawText(aWinAnsi(`${d.clinica} - Consentimiento informado - Página ${i + 1} de ${total}`), { x: MARGEN, y: 28, size: 8, font: helv, color: SUAVE }));
+  pdf.getPages().forEach((p, i) => p.drawText(aWinAnsi(`${d.clinica} - ${d.tipoDocumento ?? "Consentimiento informado"} - Página ${i + 1} de ${total}`), { x: MARGEN, y: 28, size: 8, font: helv, color: SUAVE }));
 
   pdf.setTitle(aWinAnsi(d.titulo));
   pdf.setCreator("PascalDent");

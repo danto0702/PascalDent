@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "agenda" | "pacientes" | "caja" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
+export type ModuleIcon = "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
 
 export interface AppModule {
   href: string;
@@ -13,6 +13,7 @@ export interface AppModule {
 export const APP_MODULES: readonly AppModule[] = [
   { href: "/agenda", label: "Agenda", icon: "agenda", feature: "agenda" },
   { href: "/pacientes", label: "Pacientes", icon: "pacientes", feature: "pacientes" },
+  { href: "/presupuestos", label: "Presupuestos", icon: "presupuestos", feature: "presupuestos" },
   { href: "/caja", label: "Caja", icon: "caja", feature: "caja" },
   { href: "/reportes", label: "Reportes", icon: "reportes", feature: "reportes" },
   { href: "/configuracion", label: "Configuración", icon: "configuracion" },

@@ -14,5 +14,5 @@ for f in migrations/*.sql; do echo "== migración $f"; $P -f "$f"; done
 $P -At -f tests/snapshot_objetos.sql > "$DESPUES"
 if ! diff -u "$ANTES" "$DESPUES"; then echo "FALLO: las migraciones modificaron objetos fuera de pascaldent"; exit 1; fi
 echo "OK: sin objetos nuevos ni cambios fuera de pascaldent ($(wc -l < "$ANTES") objetos vigilados)"
-for f in tests/0[1-9]_*.sql; do echo "== prueba $f"; $P -f "$f"; done
+for f in tests/0[1-9]_*.sql tests/[1-9][0-9]_*.sql; do echo "== prueba $f"; $P -f "$f"; done
 echo "TODAS LAS PRUEBAS SQL PASARON"
