@@ -44,7 +44,7 @@ export async function cargarServicios(ctx: ContextoPresupuestos, soloActivos = f
 export async function cargarConvenios(ctx: ContextoPresupuestos): Promise<{ convenios: Convenio[]; precios: PrecioConvenio[] }> {
   if (!ctx.acceso.convenios) return { convenios: [], precios: [] };
   const [c, p] = await Promise.all([
-    ctx.supabase.from("agreements").select("id, nombre, entidad, nit, descuento_pct, vigencia_desde, vigencia_hasta, activo").order("nombre").limit(1000),
+    ctx.supabase.from("agreements").select("id, nombre, entidad, nit, descuento_pct, vigencia_desde, vigencia_hasta, activo, tipo_pagador, cobertura_plan, modalidad_pago").order("nombre").limit(1000),
     ctx.supabase.from("agreement_prices").select("agreement_id, service_id, precio").limit(20000),
   ]);
   return {

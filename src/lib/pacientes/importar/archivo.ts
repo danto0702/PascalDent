@@ -114,8 +114,17 @@ function numeroPlano(v: string): string {
   return v;
 }
 
-/** Primera hoja de un .xlsx como matriz de texto (las celdas vacías son ""). */
-export function leerXlsx(bytes: Uint8Array): string[][] {
+/** Algunos generadores (entre ellos el del SISPRO) escriben las etiquetas con prefijo (<x:row>): se quita el del espacio de nombres principal. */
+function sinPrefijoXml(xml: string): string {
+  const prefijo = /xmlns:([A-Za-z_][\w.-]*)="http:\/\/schemas\.openxmlformats\.org\/spreadsheetml\/2006\/main"/.exec(xml.slice(0, 2000))?.[1];
+  return prefijo ? xml.replace(new RegExp(`<(/?)${prefijo}:`, "g"), "<$1") : xml;
+}
+
+/**
+ * Primera hoja de un .xlsx como matriz de texto (las celdas vacías son "").
+ * Si se pasa `numericas`, se llenan las posiciones «fila:columna» (desde 0) de las celdas que el archivo guarda como número.
+ */
+export function leerXlsx(bytes: Uint8Array, numericas?: Set<string>): string[][] {
   let archivos: Record<string, Uint8Array>;
   try {
     archivos = unzipSync(bytes, {
@@ -124,7 +133,7 @@ export function leerXlsx(bytes: Uint8Array): string[][] {
   } catch {
     throw new Error("No se pudo abrir el archivo. Verifica que sea un .xlsx válido.");
   }
-  const leer = (n: string) => (archivos[n] ? strFromU8(archivos[n]) : null);
+  const leer = (n: string) => (archivos[n] ? sinPrefijoXml(strFromU8(archivos[n])) : null);
 
   const compartidas: string[] = [];
   const sst = leer("xl/sharedStrings.xml");
@@ -173,6 +182,7 @@ export function leerXlsx(bytes: Uint8Array): string[][] {
         if (v !== undefined) {
           const t = decodificarXml(v);
           valor = tipo === "s" ? (compartidas[Number(t)] ?? "") : tipo === "n" ? numeroPlano(t) : t;
+          if (tipo === "n") numericas?.add(`${idxFila}:${col}`);
         }
       }
       while (fila.length < col) fila.push("");

@@ -22,6 +22,10 @@ export interface Convenio {
   vigencia_desde: string | null;
   vigencia_hasta: string | null;
   activo: boolean;
+  /** Datos para RIPS (se editan solo con la feature «rips»). */
+  tipo_pagador?: string | null;
+  cobertura_plan?: string | null;
+  modalidad_pago?: string | null;
 }
 
 export interface PrecioConvenio { agreement_id: string; service_id: string; precio: number }

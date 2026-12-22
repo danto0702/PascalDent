@@ -1,8 +1,9 @@
-import { CalendarDays, ChevronRight, Handshake, QrCode, ReceiptText } from "lucide-react";
+import { CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
 import { contextoCobros } from "@/lib/cobros/data.server";
 import { contextoPresupuestos } from "@/lib/presupuestos/data.server";
+import { contextoRips } from "@/lib/rips/data.server";
 
 export const metadata = { title: "Configuración" };
 
@@ -21,14 +22,15 @@ function Tarjeta({ href, icono: Icono, titulo, children }: { href: string; icono
 
 export default async function ConfiguracionPage() {
   const ctx = await contextoAgenda();
-  const [esAdmin, pre, cobros] = await Promise.all([ctx ? esAdminDeClinica(ctx.supabase) : false, contextoPresupuestos(), contextoCobros()]);
+  const [esAdmin, pre, cobros, ctxRips] = await Promise.all([ctx ? esAdminDeClinica(ctx.supabase) : false, contextoPresupuestos(), contextoCobros(), contextoRips()]);
   const agenda = ctx
     ? ((await ctx.supabase.rpc("feature_enabled", { clinic: ctx.clinicId, user: ctx.userId, code: "agenda" })).data === true)
     : false;
   const servicios = !!pre?.acceso.puedeCatalogo;
   const convenios = servicios && !!pre?.acceso.convenios;
   const cuentas = !!cobros?.acceso.puedeConfigurarCuentas;
-  const hayOpciones = (agenda && esAdmin) || servicios || convenios || cuentas;
+  const rips = !!ctxRips?.admin;
+  const hayOpciones = (agenda && esAdmin) || servicios || convenios || cuentas || rips;
   return (
     <main className="mx-auto grid max-w-3xl gap-5 p-4 lg:p-8">
       <header>
@@ -41,6 +43,7 @@ export default async function ConfiguracionPage() {
       {servicios ? <Tarjeta href="/configuracion/servicios" icono={ReceiptText} titulo="Servicios y precios">Lista de servicios con su precio y código CUPS. Importa o exporta en Excel o CSV.</Tarjeta> : null}
       {convenios ? <Tarjeta href="/configuracion/convenios" icono={Handshake} titulo="Convenios">Acuerdos con empresas y entidades: descuento general y precios específicos.</Tarjeta> : null}
       {cuentas ? <Tarjeta href="/configuracion/cuentas" icono={QrCode} titulo="Cuentas y QR">Dónde recibe el dinero tu clínica: QR, cuenta bancaria, llave Bre-B, Nequi o Daviplata.</Tarjeta> : null}
+      {rips ? <Tarjeta href="/configuracion/rips" icono={FileCheck2} titulo="RIPS">Datos que pide el Ministerio de Salud y lo que falta por completar.</Tarjeta> : null}
       {!hayOpciones ? (
         <p className="rounded-lg border border-linea bg-superficie p-5 text-base text-tinta-suave">
           {ctx ? "Por ahora no hay opciones de configuración disponibles para tu usuario. Si necesitas cambiar algo, pídeselo al dueño o a un administrador de la clínica." : "Entra con tu usuario para ver la configuración de tu clínica."}

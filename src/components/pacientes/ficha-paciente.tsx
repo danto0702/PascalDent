@@ -21,6 +21,7 @@ import { CuentaPacienteView } from "@/components/cobros/cuenta-paciente";
 import { PresupuestosPaciente } from "@/components/presupuestos/presupuestos-paciente";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { FormularioPaciente } from "./formulario-paciente";
+import type { ListaRef } from "@/lib/rips/datos";
 import { conRespuesta } from "@/lib/respuesta";
 
 const PESTANAS_BASE = [
@@ -38,7 +39,7 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string }) {
+export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial, rips = null }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string; /** Listas para «Datos para RIPS»; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null }) {
   const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
   const router = useRouter();
   const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : pestanaInicial === "cuenta" && cuenta ? "cuenta" : "datos";
@@ -129,7 +130,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
       </div>
 
       <div role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden={pestana !== "datos"}>
-        <FormularioPaciente config={config} modo={modo} paciente={paciente} />
+        <FormularioPaciente config={config} modo={modo} paciente={paciente} rips={rips} />
       </div>
 
       {historia ? (

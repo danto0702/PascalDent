@@ -18,6 +18,8 @@ import {
 import { validarPaciente } from "@/lib/pacientes/esquema";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { conRespuesta } from "@/lib/respuesta";
+import { CampoRef } from "@/components/rips/campo-ref";
+import type { DatosRipsPaciente, ListaRef } from "@/lib/rips/datos";
 
 type Valores = Partial<Record<Exclude<CampoPaciente, "consentimiento_datos">, string>>;
 type Errores = Partial<Record<string, string>>;
@@ -75,14 +77,23 @@ interface Props {
   modo: string;
   /** Si viene, el formulario edita a ese paciente; si no, crea uno nuevo. */
   paciente?: PacienteFila;
+  /** Listas para «Datos para RIPS». Sin ellas (feature apagada) la sección no existe. */
+  rips?: Record<string, ListaRef> | null;
 }
 
-export function FormularioPaciente({ config, modo, paciente }: Props) {
+const CAMPOS_RIPS = [
+  { campo: "tipo_usuario_rips", tabla: "RIPSTipoUsuarioVersion2", etiqueta: "Tipo de usuario" },
+  { campo: "pais_residencia", tabla: "Pais", etiqueta: "País de residencia" },
+  { campo: "pais_origen", tabla: "Pais", etiqueta: "País de origen (nacimiento)" },
+] as const;
+
+export function FormularioPaciente({ config, modo, paciente, rips }: Props) {
   const router = useRouter();
   const base = useId();
   const [v, setV] = useState<Valores>(() => valoresIniciales(paciente));
   const [consentimiento, setConsentimiento] = useState(paciente?.consentimiento_datos ?? false);
   const [errores, setErrores] = useState<Errores>({});
+  const [datosRips, setDatosRips] = useState(() => Object.fromEntries(CAMPOS_RIPS.map((c) => [c.campo, paciente?.[c.campo] ?? ""])) as Record<(typeof CAMPOS_RIPS)[number]["campo"], string>);
   const [aviso, setAviso] = useState<{ tono: "exito" | "peligro"; texto: string } | null>(null);
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const [guardando, empezar] = useTransition();
@@ -131,8 +142,11 @@ export function FormularioPaciente({ config, modo, paciente }: Props) {
       return;
     }
     setErrores({});
+    // Solo viaja lo que se pudo elegir: con la tabla sin cargar, el valor guardado no se toca.
+    const elegibles = CAMPOS_RIPS.filter((c) => rips?.[c.tabla]?.cargada);
+    const extra: DatosRipsPaciente | undefined = elegibles.length ? Object.fromEntries(elegibles.map((c) => [c.campo, datosRips[c.campo]])) : undefined;
     empezar(async () => {
-      const res = paciente ? await conRespuesta(actualizarPaciente(paciente.id, entrada)) : await conRespuesta(crearPaciente(entrada));
+      const res = paciente ? await conRespuesta(actualizarPaciente(paciente.id, entrada, extra)) : await conRespuesta(crearPaciente(entrada, extra));
       if (!res.ok) {
         setErrores(res.errores ?? {});
         setAviso({ tono: "peligro", texto: res.error });
@@ -275,6 +289,16 @@ export function FormularioPaciente({ config, modo, paciente }: Props) {
           ) : null}
         </Seccion>
       ))}
+
+      {rips ? (
+        <fieldset className="grid gap-4 rounded-lg border border-linea bg-superficie p-4 sm:grid-cols-2">
+          <legend className="px-1 text-lg font-bold text-marino-900">Datos para RIPS</legend>
+          <p className="text-base text-tinta-suave sm:col-span-2">Los pide el Ministerio de Salud. No son obligatorios para guardar la ficha.</p>
+          {CAMPOS_RIPS.map((c) => (
+            <CampoRef key={c.campo} id={id(c.campo)} etiqueta={c.etiqueta} lista={rips[c.tabla]} valor={datosRips[c.campo]} onCambio={(x) => setDatosRips((d) => ({ ...d, [c.campo]: x }))} />
+          ))}
+        </fieldset>
+      ) : null}
 
       <div className="rounded-lg border border-linea bg-superficie p-4">
         <label htmlFor={id("consentimiento")} className="flex min-h-11 cursor-pointer items-start gap-3">

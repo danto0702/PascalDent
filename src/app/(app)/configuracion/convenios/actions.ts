@@ -4,6 +4,8 @@ import { validarConvenio, validarPrecioConvenio } from "@/lib/presupuestos/conve
 import { cargarConvenios, cargarServicios, contextoPresupuestos, type ContextoPresupuestos } from "@/lib/presupuestos/data.server";
 import type { Convenio, PrecioConvenio, Resultado, Servicio } from "@/lib/presupuestos/tipos";
 import { mensajeDeBasePresupuesto } from "@/lib/presupuestos/errores";
+import { contextoRips } from "@/lib/rips/data.server";
+import { mensajeRips, RIPS_APAGADO, validarRipsConvenio, type DatosRipsConvenio } from "@/lib/rips/datos";
 
 const SIN_SESION = "Tu sesión terminó o tu cuenta no pertenece a una clínica. Vuelve a entrar.";
 const SOLO_ADMIN = "Solo el dueño o un administrador de la clínica cambia los convenios.";
@@ -20,7 +22,7 @@ async function contextoAdmin(): Promise<{ ctx: ContextoPresupuestos } | { error:
 
 function mensaje(error: { code?: string; hint?: string }): string {
   if (error.code === "23505") return "Ya existe un convenio con ese nombre.";
-  return mensajeDeBasePresupuesto(error);
+  return mensajeRips(error) ?? mensajeDeBasePresupuesto(error);
 }
 
 export async function cargarCatalogoConvenios(): Promise<Resultado<{ convenios: Convenio[]; precios: PrecioConvenio[]; servicios: Servicio[] }>> {
@@ -30,15 +32,22 @@ export async function cargarCatalogoConvenios(): Promise<Resultado<{ convenios: 
   return { ok: true, ...conv, servicios };
 }
 
-export async function guardarConvenio(id: string | null, entrada: { nombre: string; entidad: string; nit: string; descuento: string; vigencia_desde: string; vigencia_hasta: string; activo: boolean }): Promise<Salida> {
+export async function guardarConvenio(id: string | null, entrada: { nombre: string; entidad: string; nit: string; descuento: string; vigencia_desde: string; vigencia_hasta: string; activo: boolean }, rips?: DatosRipsConvenio): Promise<Salida> {
   const c = await contextoAdmin();
   if ("error" in c) return { ok: false, error: c.error };
   const v = validarConvenio({ ...entrada });
   if (!v.ok) return { ok: false, error: v.error };
   if (id !== null && !UUID.test(id)) return { ok: false, error: "Convenio no válido." };
+  let extra: DatosRipsConvenio = {};
+  if (rips !== undefined) {
+    if (!(await contextoRips())) return { ok: false, error: RIPS_APAGADO };
+    const r = validarRipsConvenio(rips);
+    if (!r.ok) return { ok: false, error: r.error };
+    extra = r.datos;
+  }
   const { error } = id === null
-    ? await c.ctx.supabase.from("agreements").insert({ ...v.datos, clinic_id: c.ctx.clinicId })
-    : await c.ctx.supabase.from("agreements").update(v.datos).eq("id", id);
+    ? await c.ctx.supabase.from("agreements").insert({ ...v.datos, ...extra, clinic_id: c.ctx.clinicId })
+    : await c.ctx.supabase.from("agreements").update({ ...v.datos, ...extra }).eq("id", id);
   if (error) return { ok: false, error: mensaje(error as { code?: string; hint?: string }) };
   return { ok: true, ...(await cargarConvenios(c.ctx)) };
 }

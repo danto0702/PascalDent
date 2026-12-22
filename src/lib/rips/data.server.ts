@@ -1,0 +1,39 @@
+import "server-only";
+import { getSessionState } from "@/lib/auth.server";
+import type { Supabase } from "@/lib/pacientes/data.server";
+import type { ListaRef, Opcion } from "./datos";
+
+export interface ContextoRips {
+  supabase: Supabase;
+  userId: string;
+  clinicId: string;
+  /** Dueño o administrador de la clínica. */
+  admin: boolean;
+}
+
+/** Sesión + clínica + feature «rips» del usuario. null si no la tiene: así cada acción la comprueba en el servidor. */
+export async function contextoRips(): Promise<ContextoRips | null> {
+  const s = await getSessionState();
+  const clinicId = s?.profile?.clinic_id;
+  if (!s || !clinicId) return null;
+  const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code: "rips" });
+  if (data !== true) return null;
+  return { supabase: s.supabase, userId: s.user.id, clinicId, admin: s.profile?.roleCode === "owner" || s.profile?.roleCode === "admin" };
+}
+
+/** Códigos activos de varias tablas de referencia. Una tabla sin cargar vuelve con cargada = false y sin opciones. */
+export async function cargarListas(supabase: Supabase, tablas: readonly string[]): Promise<Record<string, ListaRef>> {
+  const unicas = [...new Set(tablas)];
+  const { data } = await supabase.from("rips_ref_tables").select("code, nombre, cargada_en").in("code", unicas);
+  const listas = await Promise.all(unicas.map(async (tabla): Promise<ListaRef> => {
+    const t = (data ?? []).find((x) => x.code === tabla);
+    const cargada = !!t?.cargada_en;
+    let opciones: Opcion[] = [];
+    if (cargada) {
+      const r = await supabase.from("rips_ref_values").select("codigo, nombre").eq("table_code", tabla).eq("activo", true).order("codigo").limit(1000);
+      opciones = (r.data ?? []) as Opcion[];
+    }
+    return { tabla, titulo: (t?.nombre as string | undefined) ?? tabla, cargada, opciones };
+  }));
+  return Object.fromEntries(listas.map((l) => [l.tabla, l]));
+}

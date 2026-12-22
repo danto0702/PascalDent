@@ -10,6 +10,10 @@ export interface PacienteFila extends PacienteDatos {
   updated_at: string;
   /** Texto normalizado para ordenar (columna generada). */
   orden: string;
+  /** Datos para RIPS (opcionales; se editan solo con la feature «rips»). */
+  tipo_usuario_rips?: string | null;
+  pais_residencia?: string | null;
+  pais_origen?: string | null;
 }
 
 /** Último elemento de la página anterior (paginación por cursor). */

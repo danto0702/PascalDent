@@ -14,9 +14,12 @@ import { filtrarServicios } from "@/lib/presupuestos/servicios";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import type { Convenio, PrecioConvenio, Servicio } from "@/lib/presupuestos/tipos";
 import { conRespuesta } from "@/lib/respuesta";
+import { CampoRef } from "@/components/rips/campo-ref";
+import { Select } from "@/components/ui/select";
+import { TIPOS_PAGADOR, type DatosRipsConvenio, type ListaRef } from "@/lib/rips/datos";
 
-interface Formulario { id: string | null; nombre: string; entidad: string; nit: string; descuento: string; desde: string; hasta: string; activo: boolean }
-const VACIO: Formulario = { id: null, nombre: "", entidad: "", nit: "", descuento: "", desde: "", hasta: "", activo: true };
+interface Formulario { id: string | null; nombre: string; entidad: string; nit: string; descuento: string; desde: string; hasta: string; activo: boolean; pagador: string; cobertura: string; modalidad: string }
+const VACIO: Formulario = { id: null, nombre: "", entidad: "", nit: "", descuento: "", desde: "", hasta: "", activo: true, pagador: "", cobertura: "", modalidad: "" };
 
 const ETIQUETA = { vigente: ["exito", "Vigente"], inactivo: ["neutro", "Inactivo"], por_empezar: ["info", "Aún no empieza"], vencido: ["aviso", "Vencido"] } as const;
 
@@ -84,7 +87,7 @@ function PreciosDelConvenio({ convenio, servicios, precios, onCambio, onError }:
   );
 }
 
-export function ConveniosView({ inicial, preciosIniciales, servicios }: { inicial: Convenio[]; preciosIniciales: PrecioConvenio[]; servicios: Servicio[] }) {
+export function ConveniosView({ inicial, preciosIniciales, servicios, rips = null }: { inicial: Convenio[]; preciosIniciales: PrecioConvenio[]; servicios: Servicio[]; /** Listas para los datos de RIPS; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null }) {
   const [convenios, setConvenios] = useState(inicial);
   const [precios, setPrecios] = useState(preciosIniciales);
   const [form, setForm] = useState<Formulario | null>(null);
@@ -95,13 +98,19 @@ export function ConveniosView({ inicial, preciosIniciales, servicios }: { inicia
   const hoy = hoyIso();
 
   function editar(c: Convenio) {
-    setForm({ id: c.id, nombre: c.nombre, entidad: c.entidad ?? "", nit: c.nit ?? "", descuento: c.descuento_pct ? String(c.descuento_pct).replace(".", ",") : "", desde: c.vigencia_desde ?? "", hasta: c.vigencia_hasta ?? "", activo: c.activo });
+    setForm({ id: c.id, nombre: c.nombre, entidad: c.entidad ?? "", nit: c.nit ?? "", descuento: c.descuento_pct ? String(c.descuento_pct).replace(".", ",") : "", desde: c.vigencia_desde ?? "", hasta: c.vigencia_hasta ?? "", activo: c.activo, pagador: c.tipo_pagador ?? "", cobertura: c.cobertura_plan ?? "", modalidad: c.modalidad_pago ?? "" });
     setError(null); setAviso(null);
   }
   async function guardar() {
     if (!form) return;
     setOcupado(true); setError(null);
-    const r = await conRespuesta(guardarConvenio(form.id, { nombre: form.nombre, entidad: form.entidad, nit: form.nit, descuento: form.descuento, vigencia_desde: form.desde, vigencia_hasta: form.hasta, activo: form.activo }));
+    // Las listas sin cargar no viajan: así no se toca lo guardado.
+    const extra: DatosRipsConvenio | undefined = rips ? {
+      tipo_pagador: form.pagador,
+      ...(rips.coberturaPlan?.cargada ? { cobertura_plan: form.cobertura } : {}),
+      ...(rips.modalidadPago?.cargada ? { modalidad_pago: form.modalidad } : {}),
+    } : undefined;
+    const r = await conRespuesta(guardarConvenio(form.id, { nombre: form.nombre, entidad: form.entidad, nit: form.nit, descuento: form.descuento, vigencia_desde: form.desde, vigencia_hasta: form.hasta, activo: form.activo }, extra));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setConvenios(r.convenios); setPrecios(r.precios); setForm(null); setAviso(form.id ? "Convenio guardado." : "Convenio creado.");
@@ -129,6 +138,20 @@ export function ConveniosView({ inicial, preciosIniciales, servicios }: { inicia
             <div><Label htmlFor="cv-hasta">Vigente hasta (opcional)</Label><Input id="cv-hasta" type="date" value={form.hasta} onChange={(e) => setForm({ ...form, hasta: e.target.value })} /></div>
             <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />Convenio activo</label>
           </div>
+          {rips ? (
+            <fieldset className="grid gap-4 md:grid-cols-2">
+              <legend className="mb-2 text-lg font-bold text-marino-900">Datos para RIPS (opcionales)</legend>
+              <div>
+                <Label htmlFor="cv-pagador">Tipo de pagador</Label>
+                <Select id="cv-pagador" value={form.pagador} onChange={(e) => setForm({ ...form, pagador: e.target.value })}>
+                  <option value="">Sin indicar</option>
+                  {TIPOS_PAGADOR.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                </Select>
+              </div>
+              <CampoRef id="cv-cobertura" etiqueta="Cobertura o plan de beneficios" lista={rips.coberturaPlan} valor={form.cobertura} onCambio={(v) => setForm({ ...form, cobertura: v })} />
+              <CampoRef id="cv-modalidad" etiqueta="Modalidad de pago" lista={rips.modalidadPago} valor={form.modalidad} onCambio={(v) => setForm({ ...form, modalidad: v })} />
+            </fieldset>
+          ) : null}
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void guardar()} loading={ocupado} loadingText="Guardando…">Guardar convenio</Button>
             <Button variant="fantasma" onClick={() => setForm(null)}>Cancelar</Button>
