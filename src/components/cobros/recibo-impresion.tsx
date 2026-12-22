@@ -67,7 +67,11 @@ export function ReciboImpresion({ recibo, formato = "media" }: { recibo: Recibo;
         <ul>
           {d.medios.map((m, i) => (
             <li key={i} className="flex justify-between gap-3 py-0.5">
-              <span>{m.nombre}{m.referencia ? <span className="datos text-sm text-tinta-suave"> · ref. {m.referencia}</span> : null}</span>
+              <span>
+                {m.nombre}{m.referencia ? <span className="datos text-sm text-tinta-suave"> · ref. {m.referencia}</span> : null}
+                {/* Solo el NOMBRE de la cuenta que se usó; el número no va en el recibo. */}
+                {m.cuenta ? <span className="block text-sm text-tinta-suave">Cuenta: {m.cuenta}</span> : null}
+              </span>
               <span className="datos font-semibold">{formatoCop(m.monto)}</span>
             </li>
           ))}

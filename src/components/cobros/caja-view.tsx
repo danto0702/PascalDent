@@ -16,12 +16,13 @@ import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { etiquetaOrigen } from "@/lib/cobros/reporte";
 import { diferenciaCierre } from "@/lib/cobros/reparto";
 import { mensajeWhatsappRecordatorio, nombreMedio } from "@/lib/cobros/recibo";
-import type { CuentaPorCobrar, MedioPago, MovimientoCaja, Recibo, ResumenCaja, SesionCaja } from "@/lib/cobros/tipos";
+import type { CuentaPorCobrar, MedioPago, MovimientoCaja, PagoPorVerificar, Recibo, ResumenCaja, SesionCaja } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import { nuevaLlave } from "@/lib/cobros/llave";
 import { InputPesos } from "./input-pesos";
+import { PorVerificar } from "./por-verificar";
 
 export interface DatosCaja {
   caja: SesionCaja | null;
@@ -35,10 +36,13 @@ export interface DatosCaja {
   clinica: string;
   veTodas: boolean;
   puedeAnular: boolean;
+  /** Pagos por verificar (vacío si esta persona no confirma pagos). */
+  pendientes: PagoPorVerificar[];
+  puedeVerificar: boolean;
 }
 
-type TabId = "hoy" | "cuentas" | "recibos" | "historial";
-const TABS: ReadonlyArray<{ id: TabId; etiqueta: string }> = [{ id: "hoy", etiqueta: "Hoy" }, { id: "cuentas", etiqueta: "Por cobrar" }, { id: "recibos", etiqueta: "Recibos" }, { id: "historial", etiqueta: "Cajas cerradas" }];
+type TabId = "hoy" | "verificar" | "cuentas" | "recibos" | "historial";
+const TABS: ReadonlyArray<{ id: TabId; etiqueta: string }> = [{ id: "hoy", etiqueta: "Hoy" }, { id: "verificar", etiqueta: "Por verificar" }, { id: "cuentas", etiqueta: "Por cobrar" }, { id: "recibos", etiqueta: "Recibos" }, { id: "historial", etiqueta: "Cajas cerradas" }];
 
 function hora(iso: string): string {
   return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
@@ -302,26 +306,38 @@ function VistaHistorial({ d }: { d: DatosCaja }) {
 export function CajaView({ datos }: { datos: DatosCaja }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("hoy");
+  const [pendientes, setPendientes] = useState(datos.pendientes);
+  const tabs = TABS.filter((t) => t.id !== "verificar" || datos.puedeVerificar);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const refrescar = useMemo(() => () => router.refresh(), [router]);
   function teclas(e: React.KeyboardEvent, i: number) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const j = (i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
-    setTab(TABS[j].id);
-    refs.current[TABS[j].id]?.focus();
+    const j = (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    setTab(tabs[j].id);
+    refs.current[tabs[j].id]?.focus();
   }
   return (
     <div className="grid gap-5">
       <div role="tablist" aria-label="Secciones de caja" className="flex gap-1 overflow-x-auto border-b border-linea-fuerte">
-        {TABS.map((t, i) => (
+        {tabs.map((t, i) => (
           <button key={t.id} ref={(el) => void (refs.current[t.id] = el)} role="tab" type="button" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={(e) => teclas(e, i)}
             className={cn("-mb-px min-h-12 shrink-0 rounded-t-lg border-b-4 px-5 text-base font-semibold", tab === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900")}>
             {t.etiqueta}
+            {t.id === "verificar" ? <span className={cn("datos ml-2 inline-flex min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold", pendientes.length ? "bg-amarillo-400 text-marino-900" : "bg-superficie-2 text-tinta-suave")} aria-label={`${pendientes.length} por verificar`}>{pendientes.length}</span> : null}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="panel-hoy" aria-labelledby="tab-hoy" hidden={tab !== "hoy"}><VistaHoy d={datos} onRefrescar={refrescar} /></div>
+      <div role="tabpanel" id="panel-hoy" aria-labelledby="tab-hoy" hidden={tab !== "hoy"}>
+        {datos.puedeVerificar && pendientes.length > 0 ? (
+          <button type="button" onClick={() => setTab("verificar")} className="mb-4 flex min-h-12 w-full items-center gap-3 rounded-lg border-2 border-amarillo-500 bg-amarillo-50 px-4 text-left text-base font-semibold text-marino-900 hover:bg-amarillo-100">
+            <span className="datos inline-flex size-8 items-center justify-center rounded-full bg-amarillo-400 text-lg font-bold">{pendientes.length}</span>
+            {pendientes.length === 1 ? "Hay 1 pago por verificar: confirma que el dinero llegó a la cuenta." : `Hay ${pendientes.length} pagos por verificar: confirma que el dinero llegó a la cuenta.`}
+          </button>
+        ) : null}
+        <VistaHoy d={datos} onRefrescar={refrescar} />
+      </div>
+      {datos.puedeVerificar ? <div role="tabpanel" id="panel-verificar" aria-labelledby="tab-verificar" hidden={tab !== "verificar"}><PorVerificar pagos={pendientes} onCambio={setPendientes} /></div> : null}
       <div role="tabpanel" id="panel-cuentas" aria-labelledby="tab-cuentas" hidden={tab !== "cuentas"}><VistaCuentas d={datos} /></div>
       <div role="tabpanel" id="panel-recibos" aria-labelledby="tab-recibos" hidden={tab !== "recibos"}><VistaRecibos d={datos} /></div>
       <div role="tabpanel" id="panel-historial" aria-labelledby="tab-historial" hidden={tab !== "historial"}><VistaHistorial d={datos} /></div>

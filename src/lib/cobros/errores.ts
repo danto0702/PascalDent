@@ -35,6 +35,14 @@ export function mensajeDeBaseCobros(error: { code?: string; message?: string; hi
     case "plan_no_aceptado": return "Las cuotas se arman sobre un presupuesto aceptado o en curso.";
     case "fechas_invalidas": return "Revisa las fechas del reporte.";
     case "rango_largo": return "El reporte admite hasta un año por vez.";
+    case "cuenta_invalida": return "Esa cuenta de cobro ya no existe. Vuelve a elegirla.";
+    case "cuenta_inactiva": return "Esa cuenta de cobro está inactiva. Elige otra.";
+    case "cuenta_medio": return "Esa cuenta no corresponde al medio de pago elegido.";
+    case "sin_qr": return "Cobrar con QR o con la cuenta de la clínica no está incluido en tu plan o tu usuario.";
+    case "comprobante_invalido": return "El comprobante no es válido para este medio de pago. Súbelo de nuevo.";
+    case "comprobante_repetido": return "Ese comprobante ya respalda otro pago. Toma o elige otra foto.";
+    case "no_verificable": return "Ese pago no necesita verificación o ya no se puede verificar.";
+    case "qr_invalido": return "La imagen del QR no es válida. Súbela de nuevo.";
     case "sin_permiso": return SIN_PERMISO;
     default: break;
   }

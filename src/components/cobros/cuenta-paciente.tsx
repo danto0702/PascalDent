@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 import { estadoCronograma, generarCuotas, type Periodicidad } from "@/lib/cobros/cuotas";
 import { nombreMedio } from "@/lib/cobros/recibo";
-import type { CuentaPaciente, CuotaCuenta, DatosCuenta, PagoCuenta, PlanCuenta, Recibo, Resultado } from "@/lib/cobros/tipos";
+import type { AvisosAbono, CuentaPaciente, CuotaCuenta, DatosCuenta, PagoCuenta, PlanCuenta, Recibo, Resultado } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
@@ -243,7 +243,7 @@ export function CuentaPacienteView({ patientId, inicial = null }: { patientId: s
   const [datos, setDatos] = useState<DatosCuenta | null>(inicial);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<"ninguno" | "abono" | "aplicar" | "devolver">("ninguno");
-  const [recibo, setRecibo] = useState<{ r: Recibo; repetido: boolean } | null>(null);
+  const [recibo, setRecibo] = useState<{ r: Recibo; repetido: boolean; avisos: AvisosAbono } | null>(null);
 
   useEffect(() => {
     if (inicial) return;
@@ -271,10 +271,10 @@ export function CuentaPacienteView({ patientId, inicial = null }: { patientId: s
         </div>
       ) : null}
 
-      {panel === "abono" ? <AbonoForm patientId={patientId} datos={datos} onCancelar={() => setPanel("ninguno")} onGuardado={(d, r, rep) => { setDatos(d); setRecibo({ r, repetido: rep }); setPanel("ninguno"); }} /> : null}
+      {panel === "abono" ? <AbonoForm patientId={patientId} datos={datos} onCancelar={() => setPanel("ninguno")} onGuardado={(d, r, rep, avisos) => { setDatos(d); setRecibo({ r, repetido: rep, avisos }); setPanel("ninguno"); }} /> : null}
       {panel === "aplicar" ? <AplicarSaldo patientId={patientId} c={c} onDatos={setDatos} onCerrar={() => setPanel("ninguno")} /> : null}
       {panel === "devolver" ? <DevolverSaldo patientId={patientId} datos={datos} onDatos={setDatos} onCerrar={() => setPanel("ninguno")} /> : null}
-      {recibo ? <ReciboConfirmado recibo={recibo.r} repetido={recibo.repetido} telefono={datos.paciente.telefono} onCerrar={() => setRecibo(null)} /> : null}
+      {recibo ? <ReciboConfirmado recibo={recibo.r} repetido={recibo.repetido} avisos={recibo.avisos} telefono={datos.paciente.telefono} onCerrar={() => setRecibo(null)} /> : null}
 
       <section aria-labelledby="cu-planes" className="grid gap-3">
         <h3 id="cu-planes" className="text-xl font-bold text-marino-900">Qué se debe</h3>

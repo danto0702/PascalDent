@@ -37,3 +37,25 @@ describe("acceso a cobros", () => {
     expect(calcularAccesoCobros("admin", { ...TODO, reportes: false }).puedeReporte).toBe(false);
   });
 });
+
+describe("acceso a cuentas, QR y verificación (F3-3a)", () => {
+  const f = { caja: true, presupuestos: true, cobros_flexibles: false, reportes: false, pago_qr: true };
+  it("cobran con cuentas quienes cobran y tienen pago_qr; sin la función no", () => {
+    expect(calcularAccesoCobros("recepcion", f).puedeUsarCuentas).toBe(true);
+    expect(calcularAccesoCobros("recepcion", { ...f, pago_qr: false }).puedeUsarCuentas).toBe(false);
+    expect(calcularAccesoCobros("recepcion", { caja: true, presupuestos: true, cobros_flexibles: false, reportes: false }).puedeUsarCuentas).toBe(false);
+    expect(calcularAccesoCobros("profesional", f).puedeUsarCuentas).toBe(false);
+  });
+  it("solo owner, admin y caja confirman que el dinero llegó; la recepción no", () => {
+    for (const rol of ["owner", "admin", "caja"]) expect(calcularAccesoCobros(rol, f).puedeVerificar).toBe(true);
+    for (const rol of ["recepcion", "profesional", "asistente"]) expect(calcularAccesoCobros(rol, f).puedeVerificar).toBe(false);
+    expect(calcularAccesoCobros("caja", { ...f, caja: false }).puedeVerificar).toBe(false);
+  });
+  it("solo owner y admin configuran cuentas, y con pago_qr", () => {
+    expect(calcularAccesoCobros("owner", f).puedeConfigurarCuentas).toBe(true);
+    expect(calcularAccesoCobros("admin", f).puedeConfigurarCuentas).toBe(true);
+    expect(calcularAccesoCobros("caja", f).puedeConfigurarCuentas).toBe(false);
+    expect(calcularAccesoCobros("recepcion", f).puedeConfigurarCuentas).toBe(false);
+    expect(calcularAccesoCobros("owner", { ...f, pago_qr: false }).puedeConfigurarCuentas).toBe(false);
+  });
+});

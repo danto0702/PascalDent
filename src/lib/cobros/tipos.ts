@@ -1,8 +1,12 @@
+import type { CuentaCobro } from "./cuentas";
+
 export interface MedioPago {
   code: string;
   nombre: string;
   es_efectivo: boolean;
   requiere_referencia: boolean;
+  /** Transferencia, QR, Bre-B, Nequi y Daviplata: quedan «por verificar» hasta confirmar que el dinero llegó. */
+  requiere_verificacion?: boolean;
   orden: number;
 }
 
@@ -59,7 +63,8 @@ export interface DatosRecibo {
   documento: string;
   cajero: string | null;
   fecha: string;
-  medios: Array<{ medio: string; nombre: string; monto: number; referencia: string | null }>;
+  /** `cuenta` = nombre de la cuenta de cobro usada (nunca su número). Ausente en recibos anteriores a F3-3a. */
+  medios: Array<{ medio: string; nombre: string; monto: number; referencia: string | null; cuenta?: string | null }>;
   conceptos: Array<{ descripcion: string; plan_numero: number; plan_version: number; monto: number; saldo_despues: number }>;
   total: number;
   asignado: number;
@@ -156,6 +161,36 @@ export interface DatosCuenta {
   puedeCobrar: boolean;
   puedeAnular: boolean;
   flexibles: boolean;
+  /** Cuentas y QR activos que esta persona puede usar al cobrar (vacío si no hay o no tiene la función). */
+  cuentas: CuentaCobro[];
+  puedeVerificar: boolean;
+  puedeConfigurarCuentas: boolean;
+}
+
+/** Pago por verificar: un medio que exige confirmar que el dinero llegó a la cuenta de la clínica. */
+export interface PagoPorVerificar {
+  line_id: string;
+  payment_id: string;
+  receipt_id: string;
+  recibo: number;
+  fecha: string;
+  patient_id: string;
+  paciente: string;
+  medio: string;
+  medio_nombre: string;
+  monto: number;
+  referencia: string | null;
+  cuenta: string | null;
+  /** Enlace temporal (firmado) al comprobante, si hay. */
+  comprobante_url: string | null;
+  referencia_repetida: boolean;
+  cobrado_por: string | null;
+}
+
+/** Avisos al registrar un abono: no bloquean nada. */
+export interface AvisosAbono {
+  porVerificar: number;
+  referenciasRepetidas: Array<{ medio: string; referencia: string; recibo: number }>;
 }
 
 export type Resultado<T> = ({ ok: true } & T) | { ok: false; error: string };

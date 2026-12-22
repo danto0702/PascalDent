@@ -2,7 +2,8 @@ import "server-only";
 import { getSessionState } from "@/lib/auth.server";
 import type { Supabase } from "@/lib/pacientes/data.server";
 import { calcularAccesoCobros, type AccesoCobros } from "./acceso";
-import type { CuentaPaciente, CuentaPorCobrar, FilaRecaudo, MedioPago, MovimientoCaja, Recibo, ResumenCaja, SesionCaja } from "./tipos";
+import { COLUMNAS_CUENTA, type CuentaCobro } from "./cuentas";
+import type { CuentaPaciente, CuentaPorCobrar, FilaRecaudo, MedioPago, MovimientoCaja, PagoPorVerificar, Recibo, ResumenCaja, SesionCaja } from "./tipos";
 
 export interface ContextoCobros {
   supabase: Supabase;
@@ -18,20 +19,20 @@ export async function contextoCobros(): Promise<ContextoCobros | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const [caja, presupuestos, flex, reportes] = await Promise.all(
-    ["caja", "presupuestos", "cobros_flexibles", "reportes"].map(async (code) => {
+  const [caja, presupuestos, flex, reportes, pagoQr] = await Promise.all(
+    ["caja", "presupuestos", "cobros_flexibles", "reportes", "pago_qr"].map(async (code) => {
       const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code });
       return data === true;
     }),
   );
   const rol = s.profile?.roleCode ?? null;
-  return { supabase: s.supabase, userId: s.user.id, clinicId, rol, nombre: s.profile?.full_name ?? null, acceso: calcularAccesoCobros(rol, { caja, presupuestos, cobros_flexibles: flex, reportes }) };
+  return { supabase: s.supabase, userId: s.user.id, clinicId, rol, nombre: s.profile?.full_name ?? null, acceso: calcularAccesoCobros(rol, { caja, presupuestos, cobros_flexibles: flex, reportes, pago_qr: pagoQr }) };
 }
 
 const n = (v: unknown): number => Number(v ?? 0);
 
 export async function cargarMedios(ctx: ContextoCobros): Promise<MedioPago[]> {
-  const { data } = await ctx.supabase.from("payment_methods").select("code, nombre, es_efectivo, requiere_referencia, orden").eq("activo", true).order("orden");
+  const { data } = await ctx.supabase.from("payment_methods").select("code, nombre, es_efectivo, requiere_referencia, requiere_verificacion, orden").eq("activo", true).order("orden");
   return ((data ?? []) as MedioPago[]).map((m) => ({ ...m, orden: n(m.orden) }));
 }
 
@@ -118,4 +119,46 @@ export async function cargarUsuariosClinica(ctx: ContextoCobros): Promise<Array<
 export async function cargarEncabezado(ctx: ContextoCobros): Promise<{ clinica: string; telefono: string | null }> {
   const { data } = await ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle();
   return { clinica: (data?.name as string | undefined) ?? "Clínica", telefono: null };
+}
+
+const nCuenta = (c: CuentaCobro): CuentaCobro => ({ ...c, orden: n(c.orden) });
+
+/**
+ * Cuentas y QR de la clínica. `soloActivas` = lo que ve quien cobra (la base ya filtra por rol: quien cobra solo recibe las activas);
+ * el dueño y el administrador, para configurar, reciben también las inactivas. La imagen del QR no viaja aquí: se pide firmada al abrirla.
+ */
+export async function cargarCuentasCobro(ctx: ContextoCobros, opciones: { soloActivas: boolean }): Promise<CuentaCobro[]> {
+  if (opciones.soloActivas ? !ctx.acceso.puedeUsarCuentas : !ctx.acceso.puedeConfigurarCuentas) return [];
+  let q = ctx.supabase.from("payment_accounts").select(COLUMNAS_CUENTA).order("orden").order("nombre");
+  if (opciones.soloActivas) q = q.eq("activa", true);
+  const { data } = await q;
+  return ((data ?? []) as unknown as CuentaCobro[]).map(nCuenta);
+}
+
+/** Enlaces temporales (firmados, 10 minutos) a archivos del bucket privado de cobros. Quien llama ya validó el rol; el bucket vuelve a exigirlo. */
+export async function firmarArchivosCobro(ctx: ContextoCobros, rutas: string[], segundos = 600): Promise<Map<string, string>> {
+  const salida = new Map<string, string>();
+  const propias = [...new Set(rutas.filter((r) => r.startsWith(`${ctx.clinicId}/`)))];
+  if (!propias.length) return salida;
+  const { data } = await ctx.supabase.storage.from(BUCKET_COBROS).createSignedUrls(propias, segundos);
+  for (const x of data ?? []) if (x.path && x.signedUrl) salida.set(x.path, x.signedUrl);
+  return salida;
+}
+export const BUCKET_COBROS = "pascaldent-cobros";
+
+/** Pagos por verificar (los anulados no aparecen: lo decide la base). Solo owner, admin y caja. */
+export async function cargarPorVerificar(ctx: ContextoCobros): Promise<PagoPorVerificar[]> {
+  if (!ctx.acceso.puedeVerificar) return [];
+  const { data, error } = await ctx.supabase.rpc("pending_verifications");
+  if (error || !data) return [];
+  const filas = data as Array<Omit<PagoPorVerificar, "comprobante_url"> & { comprobante_path: string | null }>;
+  const urls = await firmarArchivosCobro(ctx, filas.flatMap((f) => (f.comprobante_path ? [f.comprobante_path] : [])));
+  return filas.map(({ comprobante_path, ...f }) => ({ ...f, recibo: n(f.recibo), monto: n(f.monto), comprobante_url: comprobante_path ? urls.get(comprobante_path) ?? null : null }));
+}
+
+/** Lista para configurar (activas e inactivas) con un enlace temporal a cada QR para verlo. */
+export async function cargarCuentasConQr(ctx: ContextoCobros): Promise<CuentaCobro[]> {
+  const cuentas = await cargarCuentasCobro(ctx, { soloActivas: false });
+  const urls = await firmarArchivosCobro(ctx, cuentas.flatMap((c) => (c.qr_path ? [c.qr_path] : [])), 3600);
+  return cuentas.map((c) => ({ ...c, qr_url: c.qr_path ? urls.get(c.qr_path) ?? null : null }));
 }

@@ -472,7 +472,7 @@ select pg_temp.como(:'RECEP');
 select pg_temp.check('un medio nuevo en el catálogo se puede usar (y si exige referencia, se pide)',
   pg_temp.err(format($q$select pascaldent.register_payment(%L, '[{"medio":"wompi","monto":500}]', '[]', 'key-wompi-001')$q$, :'P2')) = '23514:referencia_requerida'
   and pg_temp.err(format($q$select pascaldent.register_payment(%L, '[{"medio":"wompi","monto":500,"referencia":"WP-1"}]', '[]', 'key-wompi-002')$q$, :'P2')) = 'ok'
-  and (select count(*) from pascaldent.payment_methods) = 8
+  and (select count(*) from pascaldent.payment_methods) = 10 -- 7 originales + qr y breb (F3-3a) + wompi de esta prueba
   and pg_temp.err($q$insert into pascaldent.payment_methods (code, nombre) values ('mio', 'Mío')$q$) = '42501');
 
 -- ───────── Reportes de recaudo ─────────
