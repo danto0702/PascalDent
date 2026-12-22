@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { datoParaCopiar, etiquetaDato, mensajeWhatsappPago, numeroLegible, textoReferenciaRepetida, type CuentaCobro } from "@/lib/cobros/cuentas";
 import { reducirFoto } from "@/lib/cobros/imagen-cliente";
+import { conRespuesta } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 
 export interface ConfirmacionCobro { cuentaId: string; referencia: string; comprobantePath: string | null; verificado: boolean }
@@ -118,7 +119,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
     if (foto) {
       const fd = new FormData();
       fd.set("archivo", await reducirFoto(foto));
-      const r = await subirComprobante(fd);
+      const r = await conRespuesta(subirComprobante(fd));
       if (!r.ok) { setOcupado(false); return setError(r.error); }
       ruta = r.ruta;
     }

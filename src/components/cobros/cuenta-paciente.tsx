@@ -16,6 +16,7 @@ import { estadoCronograma, generarCuotas, type Periodicidad } from "@/lib/cobros
 import { nombreMedio } from "@/lib/cobros/recibo";
 import type { AvisosAbono, CuentaPaciente, CuotaCuenta, DatosCuenta, PagoCuenta, PlanCuenta, Recibo, Resultado } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
+import { conRespuesta } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import { AbonoForm } from "./abono-form";
@@ -65,7 +66,7 @@ function CuotasDelPlan({ patientId, plan, cuotas, datos, onDatos }: { patientId:
 
   async function ejecutar(fn: () => Promise<Salida>, despues: () => void) {
     setOcupado(true); setError(null);
-    const r = await fn();
+    const r = await conRespuesta(fn());
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos); despues();
@@ -136,7 +137,7 @@ function FilaPago({ pago, datos, patientId, onDatos }: { pago: PagoCuenta; datos
   const anulado = pago.estado === "anulado";
   async function anular() {
     setOcupado(true); setError(null);
-    const r = await anularPago(patientId, pago.payment_id, motivo);
+    const r = await conRespuesta(anularPago(patientId, pago.payment_id, motivo));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos); setAnulando(false);
@@ -174,7 +175,7 @@ function AplicarSaldo({ patientId, c, onDatos, onCerrar }: { patientId: string; 
   const [ocupado, setOcupado] = useState(false);
   async function aplicar() {
     setOcupado(true); setError(null);
-    const r = await aplicarSaldoFavor(patientId, null, monto);
+    const r = await conRespuesta(aplicarSaldoFavor(patientId, null, monto));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos); onCerrar();
@@ -199,7 +200,7 @@ function DevolverSaldo({ patientId, datos, onDatos, onCerrar }: { patientId: str
   const llave = useRef(nuevaLlave());
   async function devolver() {
     setOcupado(true); setError(null);
-    const r = await devolverSaldoFavor(patientId, { llave: llave.current, monto: monto ?? 0, medio, motivo });
+    const r = await conRespuesta(devolverSaldoFavor(patientId, { llave: llave.current, monto: monto ?? 0, medio, motivo }));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos); onCerrar();
@@ -223,7 +224,7 @@ function AbrirCajaAviso({ patientId, onDatos }: { patientId: string; onDatos: (d
   const [ocupado, setOcupado] = useState(false);
   async function abrir() {
     setOcupado(true); setError(null);
-    const r = await abrirCajaDesdeCuenta(patientId, base ?? 0);
+    const r = await conRespuesta(abrirCajaDesdeCuenta(patientId, base ?? 0));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
@@ -248,7 +249,7 @@ export function CuentaPacienteView({ patientId, inicial = null }: { patientId: s
   useEffect(() => {
     if (inicial) return;
     let vivo = true;
-    abrirCuenta(patientId).then((r) => { if (!vivo) return; if (r.ok) setDatos(r.datos); else setError(r.error); });
+    conRespuesta(abrirCuenta(patientId), 25_000, "El servidor está demorado y no pudimos abrir la cuenta. Actualiza la página.").then((r) => { if (!vivo) return; if (r.ok) setDatos(r.datos); else setError(r.error); });
     return () => { vivo = false; };
   }, [patientId, inicial]);
 

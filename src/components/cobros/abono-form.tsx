@@ -14,6 +14,7 @@ import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { cuentasDelMedio, mediosVisibles, mensajeWhatsappPago, textoReferenciaRepetida } from "@/lib/cobros/cuentas";
 import { repartoAutomatico, sumar, validarRepartoManual, type ItemPendiente } from "@/lib/cobros/reparto";
 import type { AvisosAbono, DatosCuenta, Recibo } from "@/lib/cobros/tipos";
+import { conRespuesta, SIN_RESPUESTA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { nuevaLlave } from "@/lib/cobros/llave";
 import { InputPesos } from "./input-pesos";
@@ -83,7 +84,7 @@ export function AbonoForm({ patientId, datos, onGuardado, onCancelar }: { patien
       nota,
     };
     setGuardando(true);
-    const r = await registrarAbono(patientId, entrada);
+    const r = await conRespuesta(registrarAbono(patientId, entrada));
     setGuardando(false);
     if (!r.ok) return falla(r.error);
     llave.current = nuevaLlave();
@@ -216,7 +217,12 @@ export function AbonoForm({ patientId, datos, onGuardado, onCancelar }: { patien
         </div>
       ) : null}
 
-      {error ? <Alert tone="peligro">{error}</Alert> : null}
+      {error === SIN_RESPUESTA ? (
+        <Alert tone="aviso" title="No sabemos si el abono quedó guardado">
+          <p>El servidor no respondió. Antes de cobrar otra vez, actualiza la página, abre la pestaña Cuenta y mira si el recibo aparece en «Abonos y recibos».</p>
+          <Button variant="secundario" className="mt-3" onClick={() => window.location.reload()}>Actualizar y revisar</Button>
+        </Alert>
+      ) : error ? <Alert tone="peligro">{error}</Alert> : null}
       <div className="flex flex-wrap gap-3">
         <Button className="min-h-14 px-8 text-lg" onClick={() => void guardar()} loading={guardando} loadingText="Guardando…" disabled={total <= 0}>Guardar abono y generar recibo</Button>
         <Button variant="fantasma" onClick={onCancelar} disabled={guardando}>Cancelar</Button>

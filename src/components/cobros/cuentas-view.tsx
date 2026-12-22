@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { conRespuesta } from "@/lib/respuesta";
 import { AYUDA_TIPO, datoParaCopiar, ETIQUETA_TIPO, etiquetaDato, numeroLegible, TIPOS_CUENTA, type CuentaCobro, type TipoCuenta } from "@/lib/cobros/cuentas";
 
 const ICONO: Record<TipoCuenta, typeof QrCode> = { qr: QrCode, cuenta_bancaria: Landmark, llave_breb: Wallet, nequi: Smartphone, daviplata: Smartphone };
@@ -55,7 +56,7 @@ function Formulario({ edicion, onCancelar, onGuardado }: { edicion: Edicion; onC
     if (c) fd.set("id", c.id);
     if (archivo) fd.set("qr", archivo); else fd.delete("qr");
     setOcupado(true);
-    const r = await guardarCuenta(fd);
+    const r = await conRespuesta(guardarCuenta(fd), 40_000);
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onGuardado(r.cuentas);
@@ -175,7 +176,7 @@ export function CuentasView({ inicial }: { inicial: CuentaCobro[] }) {
 
   async function activar(c: CuentaCobro, activa: boolean) {
     setOcupado(true); setError(null); setAviso(null);
-    const r = await cambiarActivaCuenta(c.id, activa);
+    const r = await conRespuesta(cambiarActivaCuenta(c.id, activa));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     setCuentas(r.cuentas);

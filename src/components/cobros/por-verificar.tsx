@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { PagoPorVerificar } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
+import { conRespuesta } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 
 /**
@@ -22,7 +23,7 @@ export function PorVerificar({ pagos, onCambio }: { pagos: PagoPorVerificar[]; o
 
   async function sillego(p: PagoPorVerificar) {
     setOcupado(p.line_id); setError(null); setAviso(null);
-    const r = await verificarPago(p.line_id);
+    const r = await conRespuesta(verificarPago(p.line_id));
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     onCambio(r.pagos);
