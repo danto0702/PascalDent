@@ -17,14 +17,16 @@ import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
 import { HistoriaView } from "@/components/historia/historia-view";
+import { CuentaPacienteView } from "@/components/cobros/cuenta-paciente";
 import { PresupuestosPaciente } from "@/components/presupuestos/presupuestos-paciente";
+import { formatoCop } from "@/lib/presupuestos/dinero";
 import { FormularioPaciente } from "./formulario-paciente";
 
 const PESTANAS_BASE = [
   { id: "datos", etiqueta: "Datos" },
   { id: "resumen", etiqueta: "Resumen" },
 ] as const;
-type PestanaId = "datos" | "resumen" | "historia" | "presupuestos";
+type PestanaId = "datos" | "resumen" | "historia" | "presupuestos" | "cuenta";
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -35,16 +37,17 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, pestanaInicial, planInicial }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; pestanaInicial?: string; planInicial?: string }) {
-  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : [])];
+export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string }) {
+  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
   const router = useRouter();
-  const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : "datos";
+  const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : pestanaInicial === "cuenta" && cuenta ? "cuenta" : "datos";
   const [pestana, setPestana] = useState<PestanaId>(inicial);
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cambiando, empezar] = useTransition();
   const [historiaAbierta, setHistoriaAbierta] = useState(false);
   const [presupuestosAbierta, setPresupuestosAbierta] = useState(inicial === "presupuestos");
+  const [cuentaAbierta, setCuentaAbierta] = useState(inicial === "cuenta");
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const edad = calcularEdad(paciente.fecha_nacimiento);
   const activo = paciente.estado === "activo";
@@ -65,6 +68,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
     setPestana(PESTANAS[j].id);
     if (PESTANAS[j].id === "historia") setHistoriaAbierta(true);
     if (PESTANAS[j].id === "presupuestos") setPresupuestosAbierta(true);
+    if (PESTANAS[j].id === "cuenta") setCuentaAbierta(true);
     refs.current[PESTANAS[j].id]?.focus();
   }
 
@@ -111,7 +115,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             aria-selected={pestana === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={pestana === t.id ? 0 : -1}
-            onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); if (t.id === "presupuestos") setPresupuestosAbierta(true); }}
+            onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); if (t.id === "presupuestos") setPresupuestosAbierta(true); if (t.id === "cuenta") setCuentaAbierta(true); }}
             onKeyDown={(e) => teclas(e, i)}
             className={cn(
               "-mb-px min-h-12 rounded-t-lg border-b-4 px-6 text-base font-semibold",
@@ -136,6 +140,12 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
       {presupuestos ? (
         <div role="tabpanel" id="panel-presupuestos" aria-labelledby="tab-presupuestos" hidden={pestana !== "presupuestos"}>
           {presupuestosAbierta ? <PresupuestosPaciente patientId={paciente.id} planInicial={planInicial} /> : null}
+        </div>
+      ) : null}
+
+      {cuenta ? (
+        <div role="tabpanel" id="panel-cuenta" aria-labelledby="tab-cuenta" hidden={pestana !== "cuenta"}>
+          {cuentaAbierta ? <CuentaPacienteView patientId={paciente.id} /> : null}
         </div>
       ) : null}
 
@@ -175,8 +185,18 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
         </section>
         <section className="rounded-lg border border-linea bg-superficie p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><Wallet aria-hidden="true" className="size-5" />Saldo</h2>
-          <p className="datos mt-3 text-3xl font-bold text-tinta-suave" aria-label="Sin saldo disponible">—</p>
-          <p className="mt-1 text-base text-tinta-suave">El saldo del paciente se mostrará aquí cuando Caja esté lista.</p>
+          {saldo ? (
+            <>
+              <p className="datos mt-3 text-3xl font-bold text-marino-900">{saldo.debe > 0 ? `Debe ${formatoCop(saldo.debe)}` : "Está al día"}</p>
+              {saldo.favor > 0 ? <p className="datos mt-1 text-base font-semibold text-info">Saldo a favor: {formatoCop(saldo.favor)}</p> : null}
+              <button type="button" onClick={() => { setPestana("cuenta"); setCuentaAbierta(true); }} className="mt-2 inline-flex min-h-11 items-center font-semibold text-marino-800 underline underline-offset-4">Ver la cuenta completa</button>
+            </>
+          ) : (
+            <>
+              <p className="datos mt-3 text-3xl font-bold text-tinta-suave" aria-label="Sin saldo disponible">—</p>
+              <p className="mt-1 text-base text-tinta-suave">El saldo del paciente no está disponible para tu usuario.</p>
+            </>
+          )}
         </section>
       </div>
     </div>

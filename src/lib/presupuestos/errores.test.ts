@@ -13,3 +13,9 @@ describe("mensajeDeBasePresupuesto", () => {
     expect(mensajeDeBasePresupuesto({ code: "XX000" })).toBe("No pudimos guardar. Intenta de nuevo.");
   });
 });
+
+describe("borde de F3-2: versión nueva con la anterior en curso", () => {
+  it("explica por qué no se acepta la versión nueva", () => {
+    expect(mensajeDeBasePresupuesto({ code: "23514", hint: "version_anterior_en_curso" })).toMatch(/versión anterior ya está en curso/);
+  });
+});

@@ -18,6 +18,7 @@ export function mensajeDeBasePresupuesto(error: { code?: string; message?: strin
     case "sin_historia": return "Solo quien puede leer la historia clínica trae tratamientos del odontograma.";
     case "origen_no_existe": return "Ese tratamiento del odontograma ya no está en plan.";
     case "solo_admin": return "Solo el dueño o el administrador anula un presupuesto con tratamientos ya realizados.";
+    case "version_anterior_en_curso": return "La versión anterior ya está en curso y tiene trabajo o pagos asociados: no se puede reemplazar sin duplicar la deuda. Anula esta versión nueva y agrega ítems adicionales al presupuesto en curso.";
     case "hay_realizados": return "Ya hay tratamientos realizados: agrega ítems adicionales en lugar de una versión nueva.";
     case "no_aceptado": return "Solo se marca como realizado un ítem de un presupuesto aceptado.";
     case "sin_aceptacion": case "aun_vigente": return "No se pudo cambiar el estado.";

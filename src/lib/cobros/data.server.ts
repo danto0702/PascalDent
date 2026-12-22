@@ -1,0 +1,121 @@
+import "server-only";
+import { getSessionState } from "@/lib/auth.server";
+import type { Supabase } from "@/lib/pacientes/data.server";
+import { calcularAccesoCobros, type AccesoCobros } from "./acceso";
+import type { CuentaPaciente, CuentaPorCobrar, FilaRecaudo, MedioPago, MovimientoCaja, Recibo, ResumenCaja, SesionCaja } from "./tipos";
+
+export interface ContextoCobros {
+  supabase: Supabase;
+  userId: string;
+  clinicId: string;
+  rol: string | null;
+  nombre: string | null;
+  acceso: AccesoCobros;
+}
+
+/** Sesión + clínica + permisos de caja y cobros (rol y features). La base de datos vuelve a exigirlos en cada consulta. */
+export async function contextoCobros(): Promise<ContextoCobros | null> {
+  const s = await getSessionState();
+  const clinicId = s?.profile?.clinic_id;
+  if (!s || !clinicId) return null;
+  const [caja, presupuestos, flex, reportes] = await Promise.all(
+    ["caja", "presupuestos", "cobros_flexibles", "reportes"].map(async (code) => {
+      const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code });
+      return data === true;
+    }),
+  );
+  const rol = s.profile?.roleCode ?? null;
+  return { supabase: s.supabase, userId: s.user.id, clinicId, rol, nombre: s.profile?.full_name ?? null, acceso: calcularAccesoCobros(rol, { caja, presupuestos, cobros_flexibles: flex, reportes }) };
+}
+
+const n = (v: unknown): number => Number(v ?? 0);
+
+export async function cargarMedios(ctx: ContextoCobros): Promise<MedioPago[]> {
+  const { data } = await ctx.supabase.from("payment_methods").select("code, nombre, es_efectivo, requiere_referencia, orden").eq("activo", true).order("orden");
+  return ((data ?? []) as MedioPago[]).map((m) => ({ ...m, orden: n(m.orden) }));
+}
+
+export async function cargarCuenta(ctx: ContextoCobros, patientId: string): Promise<CuentaPaciente | null> {
+  const { data, error } = await ctx.supabase.rpc("patient_account", { p_patient: patientId });
+  if (error || !data) return null;
+  return data as CuentaPaciente;
+}
+
+/** La caja abierta del usuario (una por usuario). */
+export async function cargarCajaAbierta(ctx: ContextoCobros): Promise<SesionCaja | null> {
+  if (!ctx.acceso.puedeCobrar) return null;
+  const { data } = await ctx.supabase.from("cash_sessions").select(COLUMNAS_SESION).eq("user_id", ctx.userId).eq("estado", "abierta").maybeSingle();
+  return data ? numerosSesion(data as unknown as SesionCaja) : null;
+}
+
+const COLUMNAS_SESION = "id, user_id, usuario_nombre, base, estado, abierta_en, cerrada_en, conteo_efectivo, esperado_efectivo, diferencia, resumen, nota_cierre";
+function numerosSesion(s: SesionCaja): SesionCaja {
+  return { ...s, base: n(s.base), conteo_efectivo: s.conteo_efectivo === null ? null : n(s.conteo_efectivo), esperado_efectivo: s.esperado_efectivo === null ? null : n(s.esperado_efectivo), diferencia: s.diferencia === null ? null : n(s.diferencia) };
+}
+
+export async function cargarHistorialCajas(ctx: ContextoCobros): Promise<SesionCaja[]> {
+  const { data } = await ctx.supabase.from("cash_sessions").select(COLUMNAS_SESION).eq("estado", "cerrada").order("cerrada_en", { ascending: false }).limit(40);
+  return ((data ?? []) as unknown as SesionCaja[]).map(numerosSesion);
+}
+
+export async function cargarResumenCaja(ctx: ContextoCobros, sessionId: string): Promise<ResumenCaja | null> {
+  const { data, error } = await ctx.supabase.rpc("cash_session_summary", { p_session: sessionId });
+  return error || !data ? null : (data as ResumenCaja);
+}
+
+/** Inicio del día de hoy en Colombia, como instante ISO (UTC-5 todo el año). */
+export function inicioDiaCo(dia?: string): string {
+  const d = dia ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  return `${d}T00:00:00-05:00`;
+}
+
+/** Movimientos de caja del día (de la caja del usuario, o de toda la clínica para dueño, administrador y caja), con el recibo y el paciente. */
+export async function cargarMovimientosDia(ctx: ContextoCobros): Promise<MovimientoCaja[]> {
+  const { data } = await ctx.supabase.from("cash_movements")
+    .select("id, session_id, tipo, origen, medio, monto, referencia, motivo, payment_id, created_at, user_id").gte("created_at", inicioDiaCo()).order("created_at", { ascending: false }).limit(300);
+  const filas = (data ?? []) as Array<Omit<MovimientoCaja, "recibo" | "paciente">>;
+  const pagos = [...new Set(filas.flatMap((f) => (f.payment_id ? [f.payment_id] : [])))];
+  const recibos = new Map<string, { numero: number; paciente: string }>();
+  if (pagos.length) {
+    const { data: r } = await ctx.supabase.from("receipts").select("payment_id, numero, datos").in("payment_id", pagos);
+    for (const x of (r ?? []) as Array<{ payment_id: string; numero: number; datos: { paciente?: string } }>) recibos.set(x.payment_id, { numero: n(x.numero), paciente: x.datos?.paciente ?? "" });
+  }
+  return filas.map((f) => ({ ...f, monto: n(f.monto), recibo: f.payment_id ? recibos.get(f.payment_id)?.numero ?? null : null, paciente: f.payment_id ? recibos.get(f.payment_id)?.paciente ?? null : null }));
+}
+
+export async function cargarCuentasPorCobrar(ctx: ContextoCobros): Promise<CuentaPorCobrar[]> {
+  const { data } = await ctx.supabase.rpc("accounts_receivable");
+  return ((data ?? []) as CuentaPorCobrar[]).map((c) => ({ ...c, deuda: n(c.deuda), pagado: n(c.pagado), saldo_favor: n(c.saldo_favor), cuotas_vencidas: n(c.cuotas_vencidas), valor_vencido: n(c.valor_vencido) }));
+}
+
+const COLUMNAS_RECIBO = "id, numero, estado, created_at, anulado_en, anulado_motivo, payment_id, patient_id, datos";
+export async function cargarRecibo(ctx: ContextoCobros, id: string): Promise<Recibo | null> {
+  const { data } = await ctx.supabase.from("receipts").select(COLUMNAS_RECIBO).eq("id", id).maybeSingle();
+  return data ? ({ ...(data as unknown as Recibo), numero: n((data as { numero: unknown }).numero) }) : null;
+}
+
+/** Busca recibos por número o por nombre del paciente (los más recientes primero). */
+export async function buscarRecibos(ctx: ContextoCobros, texto: string): Promise<Recibo[]> {
+  const t = texto.trim();
+  let q = ctx.supabase.from("receipts").select(COLUMNAS_RECIBO).order("numero", { ascending: false }).limit(60);
+  if (/^\d{1,9}$/.test(t)) q = q.eq("numero", Number(t));
+  else if (t) q = q.ilike("datos->>paciente", `%${t.replace(/[%_\\]/g, " ")}%`);
+  const { data } = await q;
+  return ((data ?? []) as unknown as Recibo[]).map((r) => ({ ...r, numero: n(r.numero) }));
+}
+
+export async function cargarReporte(ctx: ContextoCobros, desde: string, hasta: string, medio: string | null, usuario: string | null): Promise<{ ok: true; filas: FilaRecaudo[] } | { ok: false; code?: string; hint?: string; message?: string }> {
+  const { data, error } = await ctx.supabase.rpc("collection_report", { p_desde: desde, p_hasta: hasta, p_medio: medio, p_usuario: usuario });
+  if (error) return { ok: false, code: error.code, hint: error.hint, message: error.message };
+  return { ok: true, filas: ((data ?? []) as FilaRecaudo[]).map((f) => ({ ...f, monto: n(f.monto), recibo: f.recibo === null ? null : n(f.recibo) })) };
+}
+
+export async function cargarUsuariosClinica(ctx: ContextoCobros): Promise<Array<{ id: string; nombre: string }>> {
+  const { data } = await ctx.supabase.from("profiles").select("user_id, full_name").eq("clinic_id", ctx.clinicId).order("full_name");
+  return ((data ?? []) as Array<{ user_id: string; full_name: string | null }>).map((p) => ({ id: p.user_id, nombre: p.full_name ?? "Sin nombre" }));
+}
+
+export async function cargarEncabezado(ctx: ContextoCobros): Promise<{ clinica: string; telefono: string | null }> {
+  const { data } = await ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle();
+  return { clinica: (data?.name as string | undefined) ?? "Clínica", telefono: null };
+}
