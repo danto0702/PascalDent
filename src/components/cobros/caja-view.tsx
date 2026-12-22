@@ -18,6 +18,7 @@ import { diferenciaCierre } from "@/lib/cobros/reparto";
 import { mensajeWhatsappRecordatorio, nombreMedio } from "@/lib/cobros/recibo";
 import type { CuentaPorCobrar, MedioPago, MovimientoCaja, Recibo, ResumenCaja, SesionCaja } from "@/lib/cobros/tipos";
 import { fechaHora } from "@/lib/historia/formato";
+import { conRespuesta } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import { nuevaLlave } from "@/lib/cobros/llave";
@@ -59,7 +60,7 @@ function AbrirCaja({ onListo }: { onListo: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   async function abrir() {
     setOcupado(true); setError(null);
-    const r = await abrirCaja(base ?? 0);
+    const r = await conRespuesta(abrirCaja(base ?? 0));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onListo();
@@ -85,7 +86,7 @@ function Movimiento({ medios, onListo, onCancelar }: { medios: MedioPago[]; onLi
   const llave = useRef(nuevaLlave());
   async function guardar() {
     setOcupado(true); setError(null);
-    const r = await registrarMovimiento({ llave: llave.current, tipo, monto: monto ?? 0, motivo, medio });
+    const r = await conRespuesta(registrarMovimiento({ llave: llave.current, tipo, monto: monto ?? 0, motivo, medio }));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onListo();
@@ -120,7 +121,7 @@ function Cierre({ caja, esperado, onListo, onCancelar }: { caja: SesionCaja; esp
   const dif = conteo === null ? null : diferenciaCierre(esperado, conteo);
   async function cerrar() {
     setOcupado(true); setError(null);
-    const r = await cerrarCaja(caja.id, conteo ?? 0, nota);
+    const r = await conRespuesta(cerrarCaja(caja.id, conteo ?? 0, nota));
     setOcupado(false);
     if (!r.ok) return setError(r.error);
     onListo();
