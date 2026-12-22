@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { Building2, LogOut } from "lucide-react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { Alert } from "@/components/ui/alert";
 import { BottomNav, SignOutButton, TopNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
@@ -23,9 +24,12 @@ async function loadShell() {
   const clinicId = profile?.clinic_id ?? null;
 
   let clinicName: string | null = null;
+  // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
+  let enPausa = false;
   const enabled: Record<string, boolean> = {};
   if (clinicId) {
-    const { data: clinic } = await supabase.from("clinics").select("name").eq("id", clinicId).maybeSingle();
+    const { data: clinic, error } = await supabase.from("clinics").select("name").eq("id", clinicId).maybeSingle();
+    enPausa = !clinic && !error;
     clinicName = clinic?.name ?? null;
     // feature_enabled() es la misma cascada que resolveFeature (plan, clínica, rol, usuario).
     const codes = [...new Set(APP_MODULES.flatMap((m) => (m.feature ? [m.feature] : [])))];
@@ -38,7 +42,7 @@ async function loadShell() {
     // RIPS es solo para el dueño o un administrador.
     if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
   }
-  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled };
+  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa };
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -70,7 +74,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </SignOutButton>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 lg:pb-0 print:max-w-none print:pb-0">{children}</div>
+      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 lg:pb-0 print:max-w-none print:pb-0">
+        {shell.enPausa ? (
+          <main className="mx-auto max-w-xl px-4 py-12">
+            <h1 className="mb-4 text-3xl font-bold text-marino-900">Tu acceso está en pausa</h1>
+            <Alert tone="aviso" title="Por ahora no puedes ver la información de la clínica">
+              Los datos siguen guardados. Habla con la persona que administra PascalDent en tu clínica para volver a entrar.
+            </Alert>
+          </main>
+        ) : (
+          children
+        )}
+      </div>
       <div className="print:hidden"><BottomNav modules={modules} /></div>
     </div>
   );

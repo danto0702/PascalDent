@@ -86,7 +86,8 @@ begin
   begin
     update pascaldent.profiles set is_platform_admin = true where user_id = 'aaaaaaaa-0000-0000-0000-000000000001';
   exception when insufficient_privilege then ok := true; end;
-  perform pg_temp.check('A: no puede volverse super administrador', ok);
+  perform pg_temp.check('A: no puede volverse super administrador', ok or not exists (
+    select 1 from pascaldent.profiles where user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and is_platform_admin));
   ok := false;
   begin
     update pascaldent.audit_log set action = 'borrado';
@@ -97,8 +98,11 @@ begin
     delete from pascaldent.audit_log;
   exception when insufficient_privilege then ok := true; end;
   perform pg_temp.check('audit_log: DELETE denegado', ok);
-  insert into pascaldent.audit_log (clinic_id, user_id, action) values ('a0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'accion propia');
-  perform pg_temp.check('audit_log: INSERT propio permitido', true);
+  ok := false;
+  begin
+    insert into pascaldent.audit_log (clinic_id, user_id, action) values ('a0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'accion propia');
+  exception when insufficient_privilege then ok := true; end;
+  perform pg_temp.check('audit_log: nadie de la clínica escribe a mano', ok);
   ok := false;
   begin
     insert into pascaldent.audit_log (clinic_id, user_id, action) values ('b0000000-0000-0000-0000-00000000000b', 'aaaaaaaa-0000-0000-0000-000000000001', 'falsa');
