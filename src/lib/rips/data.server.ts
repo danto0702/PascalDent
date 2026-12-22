@@ -2,6 +2,7 @@ import "server-only";
 import { getSessionState } from "@/lib/auth.server";
 import type { Supabase } from "@/lib/pacientes/data.server";
 import type { ListaRef, Opcion } from "./datos";
+import { sirvePara, type UsoLista } from "./referencias";
 
 export interface ContextoRips {
   supabase: Supabase;
@@ -35,8 +36,11 @@ export async function cargarListas(supabase: Supabase, tablas: readonly string[]
     const cargada = !!t?.cargada_en;
     let opciones: Opcion[] = [];
     if (cargada) {
-      const r = await supabase.from("rips_ref_values").select("codigo, nombre").eq("table_code", tabla).eq("activo", true).order("codigo").limit(1000);
-      opciones = (r.data ?? []) as Opcion[];
+      const r = await supabase.from("rips_ref_values").select("codigo, nombre, extra").eq("table_code", tabla).eq("activo", true).order("codigo").limit(1000);
+      // Finalidad, causa, vía y modalidad dicen para qué sirve cada código: la pantalla ofrece solo los que aplican.
+      opciones = ((r.data ?? []) as Array<{ codigo: string; nombre: string; extra: Record<string, string> | null }>).map((v) => ({
+        codigo: v.codigo, nombre: v.nombre, usos: (["consulta", "procedimiento"] as UsoLista[]).filter((u) => sirvePara(v.extra, u)),
+      }));
     }
     return { tabla, titulo: (t?.nombre as string | undefined) ?? tabla, cargada, opciones };
   }));

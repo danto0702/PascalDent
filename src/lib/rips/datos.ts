@@ -1,4 +1,5 @@
 /** Datos maestros de RIPS: validación compartida entre formularios y Server Actions. La base vuelve a exigirlo todo. */
+import type { UsoLista } from "./referencias";
 
 export const TIPOS_PAGADOR = [
   ["particular", "Particular (paga el paciente)"],
@@ -24,7 +25,7 @@ export const TIPOS_DOCUMENTO_PROFESIONAL = [
   ["PT", "Permiso por protección temporal"],
 ] as const;
 
-export interface Opcion { codigo: string; nombre: string }
+export interface Opcion { codigo: string; nombre: string; usos?: UsoLista[] }
 export interface ListaRef { tabla: string; titulo: string; cargada: boolean; opciones: Opcion[] }
 
 export const faltaTabla = (titulo: string) => `Falta cargar la tabla «${titulo}» en Administración.`;
@@ -34,10 +35,11 @@ export const CAMPOS_POR_DEFECTO = [
   { campo: "modalidad_atencion", tabla: "ModalidadAtencion", etiqueta: "Modalidad de atención" },
   { campo: "grupo_servicios", tabla: "GrupoServicios", etiqueta: "Grupo de servicios" },
   { campo: "cod_servicio", tabla: "Servicios", etiqueta: "Servicio habilitado" },
-  { campo: "finalidad_consulta", tabla: "RIPSFinalidadConsultaVersion2", etiqueta: "Finalidad de las consultas" },
-  { campo: "finalidad_procedimiento", tabla: "RIPSFinalidadConsultaVersion2", etiqueta: "Finalidad de los procedimientos" },
-  { campo: "causa_motivo", tabla: "RIPSCausaExternaVersion2", etiqueta: "Causa que motiva la atención" },
-  { campo: "via_ingreso", tabla: "ViaIngresoUsuario", etiqueta: "Vía de ingreso" },
+  { campo: "finalidad_consulta", tabla: "RIPSFinalidadConsultaVersion2", etiqueta: "Finalidad de las consultas", uso: "consulta" },
+  { campo: "finalidad_procedimiento", tabla: "RIPSFinalidadConsultaVersion2", etiqueta: "Finalidad de los procedimientos", uso: "procedimiento" },
+  { campo: "causa_motivo", tabla: "RIPSCausaExternaVersion2", etiqueta: "Causa que motiva la atención", uso: "consulta" },
+  { campo: "via_ingreso", tabla: "ViaIngresoUsuario", etiqueta: "Vía de ingreso", uso: "procedimiento" },
+  { campo: "tipo_diagnostico", tabla: "RIPSTipoDiagnosticoPrincipalVersion2", etiqueta: "Tipo de diagnóstico habitual" },
   { campo: "zona_urbana", tabla: "ZonaVersion2", etiqueta: "Código para pacientes de zona urbana" },
   { campo: "zona_rural", tabla: "ZonaVersion2", etiqueta: "Código para pacientes de zona rural" },
 ] as const;

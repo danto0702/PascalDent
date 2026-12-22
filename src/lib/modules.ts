@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "inicio" | "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups";
+export type ModuleIcon = "inicio" | "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups" | "rips";
 
 export interface AppModule {
   href: string;
@@ -17,6 +17,8 @@ export const APP_MODULES: readonly AppModule[] = [
   { href: "/caja", label: "Caja", icon: "caja", feature: "caja" },
   { href: "/presupuestos", label: "Presupuestos", icon: "presupuestos", feature: "presupuestos" },
   { href: "/reportes", label: "Reportes", icon: "reportes", feature: "reportes" },
+  // Solo dueño o administrador (el armazón lo comprueba además de la feature).
+  { href: "/rips", label: "RIPS", icon: "rips", feature: "rips" },
   { href: "/configuracion", label: "Configuración", icon: "configuracion" },
 ];
 
