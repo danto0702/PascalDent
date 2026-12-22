@@ -13,7 +13,7 @@ export default async function RipsAdminPage() {
   const faltan = tablas.filter((t) => t.obligatoria && !t.cargada_en).length;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div>
         <h1 className="text-3xl font-bold text-marino-900">Tablas de referencia de RIPS</h1>
         <p className="mt-1 max-w-3xl text-tinta-suave">
@@ -31,12 +31,12 @@ export default async function RipsAdminPage() {
         <ul className="mt-3 divide-y divide-linea">
           {tablas.map((t) => (
             <li key={t.code} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-              <div className="min-w-64 flex-1">
-                <p className="text-lg font-bold text-tinta">{t.nombre} <span className="datos text-sm font-normal text-tinta-suave">{t.code}</span></p>
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="text-lg font-bold text-tinta">{t.nombre} <span className="datos text-sm font-normal text-tinta-suave [overflow-wrap:anywhere]">{t.code}</span></p>
                 <p className="text-base text-tinta-suave">{t.para_que}{t.obligatoria ? "" : " (opcional)"}</p>
               </div>
               {t.cargada_en ? (
-                <p className="datos text-base">{t.cantidad.toLocaleString("es-CO")} códigos · {new Date(t.cargada_en).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long", year: "numeric" })}{t.archivo ? <span className="block text-sm text-tinta-suave">{t.archivo}</span> : null}</p>
+                <p className="datos min-w-0 text-base">{t.cantidad.toLocaleString("es-CO")} códigos · {new Date(t.cargada_en).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long", year: "numeric" })}{t.archivo ? <span className="block text-sm text-tinta-suave [overflow-wrap:anywhere]">{t.archivo}</span> : null}</p>
               ) : null}
               {t.cargada_en ? <Badge tone="exito">Cargada</Badge> : <Badge tone={t.obligatoria ? "aviso" : "neutro"}>Falta</Badge>}
             </li>

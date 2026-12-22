@@ -63,7 +63,7 @@ export function ImportarRips() {
   }
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="grid gap-4 rounded-lg border border-linea bg-superficie p-5">
+    <section aria-labelledby={`${id}-titulo`} className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-linea bg-superficie p-5">
       <h2 id={`${id}-titulo`} className="text-xl font-bold text-marino-900">Cargar tablas</h2>
       <p className="text-base text-tinta-suave">
         Puedes elegir o soltar varios archivos «TablaReferencia_…» (.xlsx o .csv) a la vez. Primero verás lo que trae cada uno. Al guardar, la tabla se actualiza y los códigos que ya no vengan quedan inactivos; nunca se borran.
@@ -82,9 +82,9 @@ export function ImportarRips() {
       </div>
 
       {archivos.length ? (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {archivos.map((a) => (
-            <li key={a.carga} className="grid gap-2 rounded-lg border border-linea bg-superficie-2 p-4">
+            <li key={a.carga} className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border border-linea bg-superficie-2 p-4 [overflow-wrap:anywhere]">
               <p className="text-sm text-tinta-suave">{a.archivo}</p>
               {!a.ok ? <Alert tone="peligro">{a.error}</Alert> : (
                 <>
