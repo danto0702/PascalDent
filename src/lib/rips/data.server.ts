@@ -21,6 +21,11 @@ export async function contextoRips(): Promise<ContextoRips | null> {
   return { supabase: s.supabase, userId: s.user.id, clinicId, admin: s.profile?.roleCode === "owner" || s.profile?.roleCode === "admin" };
 }
 
+/** Permiso solo para los «Datos para RIPS» de la ficha: quien tiene la feature «rips» y también recepción (sin abrirle nada más). */
+export async function puedeLlenarRipsPaciente(supabase: Supabase): Promise<boolean> {
+  return (await supabase.rpc("can_fill_patient_rips")).data === true;
+}
+
 /** Códigos activos de varias tablas de referencia. Una tabla sin cargar vuelve con cargada = false y sin opciones. */
 export async function cargarListas(supabase: Supabase, tablas: readonly string[]): Promise<Record<string, ListaRef>> {
   const unicas = [...new Set(tablas)];

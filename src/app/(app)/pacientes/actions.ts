@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cargarConfigCampos, buscarPacientes, contextoPacientes } from "@/lib/pacientes/data.server";
+import { cargarConfigCampos, buscarPacientes, contextoPacientes, type Supabase } from "@/lib/pacientes/data.server";
 import { validarPaciente, type EntradaPaciente, type PacienteGuardable } from "@/lib/pacientes/esquema";
 import { TAMANO_LOTE } from "@/lib/pacientes/importar/filas";
 import type { EstadoPaciente } from "@/lib/pacientes/constantes";
-import { contextoRips } from "@/lib/rips/data.server";
+import { puedeLlenarRipsPaciente } from "@/lib/rips/data.server";
 import { mensajeRips, RIPS_APAGADO, validarRipsPaciente, type DatosRipsPaciente } from "@/lib/rips/datos";
 import { TAMANO_PAGINA, type CursorPacientes, type FiltroEstado, type PacienteFila, type ResultadoAccion } from "@/lib/pacientes/tipos";
 
@@ -21,10 +21,10 @@ function mensajeDeBase(error: { code?: string; message?: string; hint?: string }
   return "No pudimos guardar los cambios. Intenta de nuevo.";
 }
 
-/** Datos de RIPS que envía la ficha: solo con la feature «rips», comprobada aquí y otra vez en la base. */
-async function datosRips(rips: DatosRipsPaciente | undefined): Promise<{ datos: DatosRipsPaciente } | { error: string }> {
+/** Datos de RIPS que envía la ficha: solo con permiso, comprobado aquí y otra vez en la base. */
+async function datosRips(supabase: Supabase, rips: DatosRipsPaciente | undefined): Promise<{ datos: DatosRipsPaciente } | { error: string }> {
   if (rips === undefined) return { datos: {} };
-  if (!(await contextoRips())) return { error: RIPS_APAGADO };
+  if (!(await puedeLlenarRipsPaciente(supabase))) return { error: RIPS_APAGADO };
   const v = validarRipsPaciente(rips);
   return v.ok ? { datos: v.datos } : { error: v.error };
 }
@@ -34,7 +34,7 @@ export async function crearPaciente(entrada: EntradaPaciente, rips?: DatosRipsPa
   if (!ctx) return { ok: false, error: SIN_SESION };
   const r = validarPaciente(entrada, await cargarConfigCampos(ctx.supabase));
   if (!r.ok) return { ok: false, error: "Revisa los datos marcados.", errores: r.errores as Record<string, string> };
-  const extra = await datosRips(rips);
+  const extra = await datosRips(ctx.supabase, rips);
   if ("error" in extra) return { ok: false, error: extra.error };
   const fila = { ...r.datos, ...extra.datos, clinic_id: ctx.clinicId, consentimiento_fecha: r.datos.consentimiento_datos ? new Date().toISOString() : null };
   const { data, error } = await ctx.supabase.from("patients").insert(fila).select("id").single();
@@ -52,7 +52,7 @@ export async function actualizarPaciente(id: string, entrada: EntradaPaciente, r
   if (!actual) return { ok: false, error: "No encontramos al paciente." };
   // La fecha de autorización se conserva; solo se escribe al otorgarla y se limpia al retirarla.
   const consentimiento_fecha = !r.datos.consentimiento_datos ? null : actual.consentimiento_datos ? actual.consentimiento_fecha : new Date().toISOString();
-  const extra = await datosRips(rips);
+  const extra = await datosRips(ctx.supabase, rips);
   if ("error" in extra) return { ok: false, error: extra.error };
   const { error } = await ctx.supabase.from("patients").update({ ...r.datos, ...extra.datos, consentimiento_fecha }).eq("id", id);
   if (error) return { ok: false, error: mensajeDeBase(error), errores: error.code === "23505" ? { numero_documento: "Este documento ya está registrado." } : undefined };

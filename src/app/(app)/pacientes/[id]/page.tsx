@@ -6,7 +6,7 @@ import { contextoHistoria } from "@/lib/historia/data.server";
 import { cargarCuenta, contextoCobros } from "@/lib/cobros/data.server";
 import { contextoPresupuestos } from "@/lib/presupuestos/data.server";
 import { proximasCitasDePaciente } from "@/lib/agenda/data.server";
-import { cargarListas, contextoRips } from "@/lib/rips/data.server";
+import { cargarListas, puedeLlenarRipsPaciente } from "@/lib/rips/data.server";
 import { cargarConfigCampos, contextoPacientes, obtenerPaciente } from "@/lib/pacientes/data.server";
 
 export const metadata = { title: "Ficha del paciente" };
@@ -19,8 +19,8 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
   const paciente = await obtenerPaciente(ctx.supabase, id);
   if (!paciente) notFound();
   const [config, proximas, hist] = await Promise.all([cargarConfigCampos(ctx.supabase), proximasCitasDePaciente(ctx, id), contextoHistoria()]);
-  const [pre, cob, ctxRips] = await Promise.all([contextoPresupuestos(), contextoCobros(), contextoRips()]);
-  const rips = ctxRips ? await cargarListas(ctxRips.supabase, ["RIPSTipoUsuarioVersion2", "Pais"]) : null;
+  const [pre, cob, llenaRips] = await Promise.all([contextoPresupuestos(), contextoCobros(), puedeLlenarRipsPaciente(ctx.supabase)]);
+  const rips = llenaRips ? await cargarListas(ctx.supabase, ["RIPSTipoUsuarioVersion2", "Pais"]) : null;
   const cuenta = cob?.acceso.puedeVer ? await cargarCuenta(cob, id) : null;
   return (
     <main className="mx-auto grid max-w-6xl gap-5 p-4 lg:p-8">

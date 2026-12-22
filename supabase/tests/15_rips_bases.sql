@@ -210,14 +210,30 @@ select pg_temp.check('código retirado: la ficha se sigue pudiendo editar',
 
 -- ───────── Recepción y feature apagada ─────────
 select pg_temp.como(:'RECEP');
-select pg_temp.check('recepción sin la feature: no escribe datos RIPS del paciente ni del convenio, sí el resto',
-  pg_temp.err(format($q$update pascaldent.patients set pais_origen = '001' where id = %L$q$, :'P1')) = '42501:modulo_apagado'
-  and pg_temp.err(format($q$insert into pascaldent.patients (clinic_id, tipo_documento, numero_documento, nombres, apellidos, pais_origen)
-        values (%L, 'CC', '95444444', 'A', 'B', '001')$q$, :'G')) = '42501:modulo_apagado'
-  and pg_temp.filas(format($q$update pascaldent.patients set ocupacion = 'X' where id = %L$q$, :'P1')) = 1);
+select pg_temp.check('recepción escribe los datos RIPS del paciente (al editar y al crear)',
+  pg_temp.filas(format($q$update pascaldent.patients set pais_origen = '001' where id = %L$q$, :'P1')) = 1
+  and pg_temp.filas(format($q$insert into pascaldent.patients (clinic_id, tipo_documento, numero_documento, nombres, apellidos, pais_origen)
+        values (%L, 'CC', '95555555', 'A', 'B', '001')$q$, :'G')) = 1);
+select pg_temp.check('recepción lo puede corregir', pg_temp.filas(format($q$update pascaldent.patients set pais_origen = '170' where id = %L$q$, :'P1')) = 1);
+select pg_temp.check('recepción no toca pacientes de otra clínica',
+  pg_temp.filas(format($q$update pascaldent.patients set pais_origen = '170' where id = %L$q$, :'PH')) = 0);
+select pg_temp.check('recepción no cambia convenio, sede ni profesional, y la feature sigue apagada para ella',
+  pg_temp.filas(format($q$update pascaldent.agreements set tipo_pagador = 'soat' where id = %L$q$, :'AG')) = 0
+  and pg_temp.filas(format($q$update pascaldent.branches set codigo_habilitacion = '000000000008' where id = %L$q$, :'BG')) = 0
+  and pg_temp.filas(format($q$update pascaldent.professionals set tipo_documento = 'CC', numero_documento = '888888' where id = %L$q$, :'PRG')) = 0
+  and not pascaldent.feature_enabled(:'G', :'RECEP', 'rips') and not pascaldent.feature_enabled(:'G', :'RECEP', 'historia_clinica'));
 select pg_temp.check('recepción no consulta lo que falta', pg_temp.err($q$select pascaldent.rips_readiness()$q$) = '42501:modulo_apagado');
 
+-- Se puede apagar para una persona.
 reset role;
+insert into pascaldent.user_features (user_id, clinic_id, feature_code, enabled) values (:'RECEP', :'G', 'rips', false);
+set local role authenticated;
+select pg_temp.como(:'RECEP');
+select pg_temp.check('apagado para la persona: no escribe datos RIPS, sí el resto',
+  pg_temp.err(format($q$update pascaldent.patients set pais_origen = '001' where id = %L$q$, :'P1')) = '42501:modulo_apagado'
+  and pg_temp.filas(format($q$update pascaldent.patients set ocupacion = 'X' where id = %L$q$, :'P1')) = 1);
+reset role;
+delete from pascaldent.user_features where user_id = :'RECEP' and feature_code = 'rips';
 insert into pascaldent.clinic_features (clinic_id, feature_code, enabled) values (:'G', 'rips', false)
 on conflict (clinic_id, feature_code) do update set enabled = false;
 set local role authenticated;
@@ -229,6 +245,10 @@ select pg_temp.check('clínica con RIPS apagado: ni el dueño lee, escribe ni co
   and pg_temp.err(format($q$update pascaldent.branches set codigo_habilitacion = '000000000009' where id = %L$q$, :'BG')) = '42501:modulo_apagado'
   and pg_temp.err(format($q$update pascaldent.professionals set numero_documento = '999999' where id = %L$q$, :'PRG')) = '42501:modulo_apagado'
   and pg_temp.err(format($q$update pascaldent.agreements set tipo_pagador = 'soat' where id = %L$q$, :'AG')) = '42501:modulo_apagado'
+  and pg_temp.err(format($q$update pascaldent.patients set pais_origen = '001' where id = %L$q$, :'P1')) = '42501:modulo_apagado');
+
+select pg_temp.como(:'RECEP');
+select pg_temp.check('clínica con RIPS apagado: recepción tampoco', not pascaldent.can_fill_patient_rips()
   and pg_temp.err(format($q$update pascaldent.patients set pais_origen = '001' where id = %L$q$, :'P1')) = '42501:modulo_apagado');
 
 -- ───────── anon ─────────
