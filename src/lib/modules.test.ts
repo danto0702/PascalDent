@@ -11,6 +11,6 @@ describe("homePathFor", () => {
     expect(homePathFor(null)).toBe("/inicio");
   });
   it("la consola tiene Clínicas, Usuarios y Planes", () => {
-    expect(ADMIN_MODULES.map((m) => m.label)).toEqual(["Clínicas", "Usuarios", "Planes", "Catálogo CUPS"]);
+    expect(ADMIN_MODULES.map((m) => m.label)).toEqual(["Clínicas", "Cobros", "Usuarios", "Planes", "Catálogo CUPS"]);
   });
 });

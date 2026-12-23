@@ -10,7 +10,7 @@ import { ADMIN_MODULES } from "@/lib/modules";
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Consola de la plataforma" className="hidden items-stretch gap-1 md:flex">
+    <nav aria-label="Consola de la plataforma" className="hidden flex-wrap items-stretch gap-1 md:flex">
       {ADMIN_MODULES.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
         const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -25,7 +25,7 @@ export function AdminNav() {
       {/* El catálogo CIE-10 vive junto al de CUPS; su enlace va aquí y en la página de CUPS. */}
       <Link href="/admin/cie10" aria-current={pathname.startsWith("/admin/cie10") ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", pathname.startsWith("/admin/cie10") && "bg-white/10")}>
         <Stethoscope aria-hidden="true" className="size-5" />
-        Catálogo CIE-10
+        CIE-10
         {pathname.startsWith("/admin/cie10") ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
       </Link>
       <Link href="/admin/rips" aria-current={pathname.startsWith("/admin/rips") ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", pathname.startsWith("/admin/rips") && "bg-white/10")}>

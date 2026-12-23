@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
+import { BadgeCheck, CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
 import { contextoCobros } from "@/lib/cobros/data.server";
@@ -30,7 +30,7 @@ export default async function ConfiguracionPage() {
   const convenios = servicios && !!pre?.acceso.convenios;
   const cuentas = !!cobros?.acceso.puedeConfigurarCuentas;
   const rips = !!ctxRips?.admin;
-  const hayOpciones = (agenda && esAdmin) || servicios || convenios || cuentas || rips;
+  const hayOpciones = (agenda && esAdmin) || servicios || convenios || cuentas || rips || esAdmin;
   return (
     <main className="mx-auto grid max-w-3xl gap-5 p-4 lg:p-8">
       <header>
@@ -44,6 +44,7 @@ export default async function ConfiguracionPage() {
       {convenios ? <Tarjeta href="/configuracion/convenios" icono={Handshake} titulo="Convenios">Acuerdos con empresas y entidades: descuento general y precios específicos.</Tarjeta> : null}
       {cuentas ? <Tarjeta href="/configuracion/cuentas" icono={QrCode} titulo="Cuentas y QR">Dónde recibe el dinero tu clínica: QR, cuenta bancaria, llave Bre-B, Nequi o Daviplata.</Tarjeta> : null}
       {rips ? <Tarjeta href="/configuracion/rips" icono={FileCheck2} titulo="RIPS">Datos que pide el Ministerio de Salud y lo que falta por completar.</Tarjeta> : null}
+      {esAdmin ? <Tarjeta href="/configuracion/suscripcion" icono={BadgeCheck} titulo="Mi suscripción">Tu plan, cuándo vence y los pagos registrados.</Tarjeta> : null}
       {!hayOpciones ? (
         <p className="rounded-lg border border-linea bg-superficie p-5 text-base text-tinta-suave">
           {ctx ? "Por ahora no hay opciones de configuración disponibles para tu usuario. Si necesitas cambiar algo, pídeselo al dueño o a un administrador de la clínica." : "Entra con tu usuario para ver la configuración de tu clínica."}

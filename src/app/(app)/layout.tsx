@@ -2,11 +2,13 @@ export const dynamic = "force-dynamic";
 
 import { Building2, LogOut } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { BottomNav, SignOutButton, TopNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
+import { avisoSuscripcion, type Suscripcion } from "@/lib/suscripciones";
 
 /** Carga sesión, clínica y módulos habilitados. Devuelve null si no hay sesión (o falta configuración). */
 async function loadShell() {
@@ -26,6 +28,7 @@ async function loadShell() {
   let clinicName: string | null = null;
   // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
   let enPausa = false;
+  let aviso: ReturnType<typeof avisoSuscripcion> = null;
   const enabled: Record<string, boolean> = {};
   if (clinicId) {
     const { data: clinic, error } = await supabase.from("clinics").select("name").eq("id", clinicId).maybeSingle();
@@ -33,16 +36,19 @@ async function loadShell() {
     clinicName = clinic?.name ?? null;
     // feature_enabled() es la misma cascada que resolveFeature (plan, clínica, rol, usuario).
     const codes = [...new Set(APP_MODULES.flatMap((m) => (m.feature ? [m.feature] : [])))];
-    await Promise.all(
-      codes.map(async (code) => {
+    const [suscripcion] = await Promise.all([
+      supabase.rpc("my_subscription"),
+      ...codes.map(async (code) => {
         const { data: ok } = await supabase.rpc("feature_enabled", { clinic: clinicId, user: user.id, code });
         enabled[code] = ok === true;
       }),
-    );
+    ]);
+    // La base solo responde al dueño o administrador; si falla, no se muestra aviso.
+    aviso = avisoSuscripcion(suscripcion.data as Suscripcion | null);
     // RIPS es solo para el dueño o un administrador.
     if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
   }
-  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa };
+  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso };
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -83,7 +89,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Alert>
           </main>
         ) : (
-          children
+          <>
+            {shell.aviso ? (
+              <div className="px-4 pt-4 lg:px-8 print:hidden">
+                <Alert tone={shell.aviso.tono} title={shell.aviso.titulo}><Link href="/configuracion/suscripcion" className="enlace inline-flex min-h-11 items-center">Ver mi suscripción</Link></Alert>
+              </div>
+            ) : null}
+            {children}
+          </>
         )}
       </div>
       <div className="print:hidden"><BottomNav modules={modules} /></div>

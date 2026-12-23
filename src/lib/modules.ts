@@ -1,6 +1,6 @@
 import type { FeatureCode } from "./features";
 
-export type ModuleIcon = "inicio" | "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "cups" | "rips";
+export type ModuleIcon = "inicio" | "agenda" | "pacientes" | "caja" | "presupuestos" | "reportes" | "configuracion" | "clinicas" | "usuarios" | "planes" | "suscripciones" | "cups" | "rips";
 
 export interface AppModule {
   href: string;
@@ -25,6 +25,7 @@ export const APP_MODULES: readonly AppModule[] = [
 /** Consola del super administrador (menú superior e inferior). */
 export const ADMIN_MODULES: readonly AppModule[] = [
   { href: "/admin/clinicas", label: "Clínicas", icon: "clinicas" },
+  { href: "/admin/suscripciones", label: "Cobros", icon: "suscripciones" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "usuarios" },
   { href: "/admin/planes", label: "Planes", icon: "planes" },
   { href: "/admin/cups", label: "Catálogo CUPS", icon: "cups" },
