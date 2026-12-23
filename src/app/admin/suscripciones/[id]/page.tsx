@@ -33,7 +33,7 @@ export default async function SuscripcionPage({ params }: { params: Promise<{ id
         <h1 className="mt-1 text-3xl font-bold text-marino-900">{s.clinica}</h1>
         <p className="mt-1 text-base text-tinta-suave">Clínica {STATUS_LABEL[s.estado_clinica].toLowerCase()}. <Link href={`/admin/clinicas/${id}`} className="enlace inline-flex min-h-11 items-center">Cambiar plan o suspender</Link></p>
       </header>
-      {s.estado === "vencida" && s.estado_clinica === "activa" ? <Alert tone="aviso" title="Ya pasaron los días de gracia">La clínica sigue entrando. Si decides suspenderla, hazlo en «Cambiar plan o suspender».</Alert> : null}
+      {s.estado === "vencida" && s.estado_clinica === "activa" ? <Alert tone="aviso" title="Está en solo consulta">Puede ver e imprimir todo, pero no guardar cambios. Al registrar un pago vigente vuelve a trabajar normal de inmediato.</Alert> : null}
       <ResumenSus s={s} />
       <section className={caja}><h2 className={titulo}>Registrar un pago</h2><PagoForm s={s} hoy={hoy} /></section>
       <section className={caja}>

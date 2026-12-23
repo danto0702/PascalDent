@@ -28,6 +28,8 @@ async function loadShell() {
   let clinicName: string | null = null;
   // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
   let enPausa = false;
+  // Terminada la gracia la base no deja guardar nada (lo saben todos los roles, no solo el dueño).
+  let soloConsulta = false;
   let aviso: ReturnType<typeof avisoSuscripcion> = null;
   const enabled: Record<string, boolean> = {};
   if (clinicId) {
@@ -36,19 +38,21 @@ async function loadShell() {
     clinicName = clinic?.name ?? null;
     // feature_enabled() es la misma cascada que resolveFeature (plan, clínica, rol, usuario).
     const codes = [...new Set(APP_MODULES.flatMap((m) => (m.feature ? [m.feature] : [])))];
-    const [suscripcion] = await Promise.all([
+    const [suscripcion, consulta] = await Promise.all([
       supabase.rpc("my_subscription"),
+      supabase.rpc("solo_consulta"),
       ...codes.map(async (code) => {
         const { data: ok } = await supabase.rpc("feature_enabled", { clinic: clinicId, user: user.id, code });
         enabled[code] = ok === true;
       }),
     ]);
+    soloConsulta = consulta.data === true;
     // La base solo responde al dueño o administrador; si falla, no se muestra aviso.
     aviso = avisoSuscripcion(suscripcion.data as Suscripcion | null);
     // RIPS es solo para el dueño o un administrador.
     if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
   }
-  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso };
+  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso, soloConsulta };
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -94,7 +98,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <div className="px-4 pt-4 lg:px-8 print:hidden">
                 <Alert tone={shell.aviso.tono} title={shell.aviso.titulo}><Link href="/configuracion/suscripcion" className="enlace inline-flex min-h-11 items-center">Ver mi suscripción</Link></Alert>
               </div>
+            ) : shell.soloConsulta ? (
+              <div className="px-4 pt-4 lg:px-8 print:hidden">
+                <Alert tone="aviso" title="La clínica está en solo consulta">Puedes ver e imprimir todo, pero no guardar cambios. Habla con el dueño o administrador de la clínica.</Alert>
+              </div>
             ) : null}
+            {shell.soloConsulta ? <span hidden data-solo-consulta="" /> : null}
             {children}
           </>
         )}

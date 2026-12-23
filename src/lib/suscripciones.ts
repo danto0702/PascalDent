@@ -42,7 +42,7 @@ export const ESTADO_SUSCRIPCION: Record<EstadoSuscripcion, { texto: string; tono
   al_dia: { texto: "Al día", tono: "exito" },
   por_vencer: { texto: "Por vencer", tono: "aviso" },
   en_gracia: { texto: "En días de gracia", tono: "aviso" },
-  vencida: { texto: "Vencida", tono: "peligro" },
+  vencida: { texto: "Solo consulta", tono: "peligro" },
 };
 
 export const MEDIOS_SUSCRIPCION = { transferencia: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", bre_b: "Bre-B", efectivo: "Efectivo", otro: "Otro" } as const;
@@ -70,8 +70,8 @@ const enDias = (n: number) => (n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} 
 export function avisoSuscripcion(s: Pick<Suscripcion, "estado" | "dias" | "vence" | "gracia_dias"> | null): { tono: "aviso" | "peligro"; titulo: string } | null {
   if (!s?.vence || s.dias == null) return null;
   if (s.estado === "por_vencer") return { tono: "aviso", titulo: `La suscripción de PascalDent vence ${enDias(s.dias)}.` };
-  if (s.estado === "en_gracia") return { tono: "aviso", titulo: `La suscripción venció el ${fechaLarga(s.vence)}. Tienes plazo hasta el ${fechaLarga(sumarDias(s.vence, s.gracia_dias))}.` };
-  if (s.estado === "vencida") return { tono: "peligro", titulo: `La suscripción venció el ${fechaLarga(s.vence)}. Ponte al día para evitar la suspensión.` };
+  if (s.estado === "en_gracia") return { tono: "aviso", titulo: `La suscripción venció el ${fechaLarga(s.vence)}. Tienes plazo hasta el ${fechaLarga(sumarDias(s.vence, s.gracia_dias))}; después quedará en solo consulta.` };
+  if (s.estado === "vencida") return { tono: "peligro", titulo: `La suscripción venció el ${fechaLarga(s.vence)}. Tu clínica está en solo consulta: puedes ver e imprimir todo, pero no guardar cambios. Al registrarse el pago, todo vuelve de inmediato.` };
   return null;
 }
 

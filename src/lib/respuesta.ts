@@ -5,6 +5,10 @@ export const SIN_RESPUESTA =
 /** Para lecturas y búsquedas: no se guarda nada, así que solo hay que volver a intentar. */
 export const SIN_CARGA = "No pudimos cargar, intenta de nuevo.";
 
+export const SOLO_CONSULTA = "Tu clínica está en solo consulta: puedes ver e imprimir todo, pero no guardar cambios hasta renovar la suscripción.";
+/** El marco de la app deja esta marca cuando la clínica está en solo consulta. */
+const enSoloConsulta = (): boolean => typeof document !== "undefined" && document.querySelector("[data-solo-consulta]") !== null;
+
 /** Límite de las importaciones por lotes y de la carga de PDF. */
 export const MS_LOTE = 120_000;
 /** Límite de las acciones que arman un PDF firmado o hablan con el servicio de firmas. */
@@ -29,7 +33,10 @@ export async function conRespuesta<T extends { ok: boolean }>(accion: Promise<T>
     reloj = setTimeout(() => resolver({ ok: false, error: mensaje }), ms);
   });
   try {
-    return await Promise.race([accion, limite]);
+    const r = await Promise.race([accion, limite]);
+    // La base rechazó el guardado: se explica la razón de verdad en vez de «no tienes permiso».
+    if (!r.ok && mensaje !== SIN_CARGA && enSoloConsulta()) return { ok: false, error: SOLO_CONSULTA };
+    return r;
   } catch (e) {
     if (esRedireccion(e)) throw e;
     return { ok: false, error: mensaje };

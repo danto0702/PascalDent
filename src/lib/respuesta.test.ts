@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { conRespuesta, SIN_RESPUESTA } from "./respuesta";
+import { conRespuesta, SIN_CARGA, SIN_RESPUESTA, SOLO_CONSULTA } from "./respuesta";
 
 afterEach(() => vi.useRealTimers());
 
@@ -21,6 +21,14 @@ describe("conRespuesta", () => {
     expect(listo).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(await r).toEqual({ ok: false, error: SIN_RESPUESTA });
+  });
+  it("en solo consulta explica por qué no guardó, sin tapar las lecturas", async () => {
+    vi.stubGlobal("document", { querySelector: () => ({}) });
+    const falla = { ok: false, error: "No tienes permiso" };
+    expect(await conRespuesta(Promise.resolve(falla))).toEqual({ ok: false, error: SOLO_CONSULTA });
+    expect(await conRespuesta(Promise.resolve(falla), 25_000, SIN_CARGA)).toEqual(falla);
+    expect(await conRespuesta(Promise.resolve({ ok: true }))).toEqual({ ok: true });
+    vi.unstubAllGlobals();
   });
   it("deja pasar las redirecciones de Next", async () => {
     const redireccion = Object.assign(new Error("redirect"), { digest: "NEXT_REDIRECT;replace;/admin;307;" });
