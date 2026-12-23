@@ -16,6 +16,7 @@ for f in supabase/migrations/*.sql; do sudo_pg $DB < "$f"; done
   echo "copy t from stdin with (format csv, header);"; tr -d '\r' < supabase/data/cie10_sispro.csv; echo '\.'
   echo "insert into pascaldent.cie10_catalog (codigo,nombre,descripcion,capitulo,aplica_sexo,edad_min,edad_max,es_odontologico,activo) select codigo,nombre,descripcion,capitulo,aplica_sexo,edad_min,edad_max,es_odontologico='True',habilitado='True' from t;"; } | sudo_pg $DB
 sudo_pg $DB < scripts/demo/datos.sql
+sudo_pg $DB < scripts/demo/clinica-ejemplo.sql
 sudo_pg $DB <<'S'
 do $$ begin if not exists (select 1 from pg_roles where rolname = 'demo_rest') then create role demo_rest login noinherit password 'demo-local'; end if; end $$;
 grant anon, authenticated, service_role to demo_rest;
