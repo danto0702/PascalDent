@@ -10,4 +10,4 @@ export const EMPRESA = {
 } as const;
 
 /** Mientras un abogado no los apruebe, los textos salen marcados como borrador y no se indexan. Cambiar versión y fecha al aprobarlos. */
-export const LEGAL = { borrador: true, version: "0.1", fecha: "22 de diciembre de 2026" } as const;
+export const LEGAL = { borrador: true, version: "0.2", fecha: "23 de diciembre de 2026" } as const;

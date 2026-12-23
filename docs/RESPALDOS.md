@@ -4,7 +4,14 @@
 - La base de datos vive en Supabase (plan Pro), junto con CuentaFacil. Supabase documenta un respaldo diario y conserva los últimos 7 días.
 - Se comprobó el 23 de diciembre de 2026 que la base archiva sus cambios sin fallos (4.056 archivos, 0 errores).
 - **Sin comprobar todavía:** la lista de respaldos en el panel y una restauración real. Hasta hacer la prueba, no se puede prometer un tiempo de recuperación.
-- **Los archivos no entran en ese respaldo:** firmas, PDF firmados y soportes de pago están en los buckets `pascaldent-firmas`, `pascaldent-presupuestos` y `pascaldent-cobros`. Falta una copia aparte.
+- **Los archivos no entran en ese respaldo.** Firmas, PDF firmados y comprobantes tienen su propia copia (ver «Copia de los archivos»).
+
+## Copia de los archivos
+- La función `pascaldent-copia-archivos` copia cada noche lo nuevo al almacenamiento `copias-pascaldent` de Railway (EE. UU.). La llama n8n.
+- Cada archivo va cifrado con `PD_COPIA_CLAVE`. **Sin esa clave las copias no se abren.** El dueño la guarda fuera de Supabase, en su gestor de contraseñas. No se cambia: si cambia, la copia se detiene y avisa.
+- Nunca borra copias, aunque se borre el original. Al terminar con una clínica hay que borrar también sus copias (carpeta con el id de la clínica en cada bucket).
+- Cada noche vuelve a abrir 5 copias y las compara con el original registrado. El historial está en `pascaldent.backup_runs` y `pascaldent.file_backups`.
+- **Recuperar un archivo:** buscar su `copia_key` en `file_backups` (o en Railway, por el id de la clínica y del paciente), descargarlo desde Railway y abrirlo con `scripts/recuperar-archivo.mjs`.
 
 ## Cada mes
 1. En Supabase, abrir **Database → Backups**.

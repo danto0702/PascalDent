@@ -10,7 +10,7 @@ const TERCEROS: Tabla = {
   columnas: ["Proveedor", "Para qué", "Dónde"],
   filas: [
     ["Supabase Inc.", "Base de datos, archivos e inicio de sesión", "Canadá"],
-    ["Railway Corp.", "Servidor donde funciona la aplicación; los datos pasan por él y no se guardan allí", "Estados Unidos"],
+    ["Railway Corp.", "Servidor donde funciona la aplicación y copia de seguridad cifrada de los archivos (firmas, documentos firmados y comprobantes)", "Estados Unidos"],
   ],
 };
 
@@ -72,7 +72,7 @@ export const DOCUMENTOS: readonly DocumentoLegal[] = [
       { titulo: "PascalIA se obliga a", lista: ["Tratar los datos solo según las instrucciones de la clínica y para prestar el servicio.", "Proteger la seguridad y la reserva, y exigir lo mismo a su personal, aun después de terminar.", "Mantener separados los datos de cada clínica.", "Avisar a la clínica en máximo 48 horas desde que confirme un incidente que afecte sus datos, con lo que se sepa y las medidas tomadas.", "Pasar a la clínica en máximo 2 días hábiles las solicitudes de pacientes que reciba, y ayudarla a responderlas.", "Entregar la información necesaria para demostrar que cumple este acuerdo."] },
       { titulo: "La clínica se obliga a", lista: ["Tener la autorización de cada paciente, o de su representante, y conservar la prueba.", "Tener su propia política de datos y atender las solicitudes de sus pacientes.", "Pedir solo los datos necesarios y mantenerlos al día.", "Cuidar los usuarios y equipos de su personal.", "Conservar la historia clínica durante el tiempo que ordena la ley."] },
       { titulo: "Otros encargados", parrafos: ["La clínica autoriza a PascalIA a usar estos proveedores. Cualquier cambio se avisa con al menos 15 días y la clínica puede oponerse o terminar sin costo."], tabla: TERCEROS },
-      { titulo: "Al terminar", parrafos: ["PascalIA entrega a la clínica una copia de sus datos en un formato de uso común en máximo 30 días desde que la pida. Cuando la clínica confirma que la recibió, PascalIA borra los datos en máximo 60 días, salvo lo que la ley le obligue a conservar."] },
+      { titulo: "Al terminar", parrafos: ["PascalIA entrega a la clínica una copia de sus datos en un formato de uso común en máximo 30 días desde que la pida. Cuando la clínica confirma que la recibió, PascalIA borra los datos y sus copias en máximo 60 días, salvo lo que la ley le obligue a conservar."] },
     ],
   },
   {
