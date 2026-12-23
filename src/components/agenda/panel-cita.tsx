@@ -111,7 +111,7 @@ export function PanelCita(props: Props) {
   const titulotexto = esNueva ? "Nueva cita" : edicion ? "Reprogramar cita" : "Cita";
 
   return (
-    <div className="fixed inset-0 z-50" role="presentation">
+    <div className="fixed inset-0 z-[60]" role="presentation">
       <div className="absolute inset-0 bg-marino-950/40" onClick={onCerrar} aria-hidden="true" />
       <div
         ref={caja}
@@ -124,7 +124,7 @@ export function PanelCita(props: Props) {
           <h2 id={titulo} ref={encabezado} tabIndex={-1} className="flex-1 text-xl font-bold text-marino-900 outline-none">{titulotexto}</h2>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="flex size-11 items-center justify-center rounded-lg text-marino-800 hover:bg-marino-50"><X aria-hidden="true" className="size-6" /></button>
         </div>
-        <div className="overflow-y-auto px-4 py-4">
+        <div className="overflow-y-auto px-4 pt-4 max-md:pb-0 md:pb-4">
           {mostrarForm ? (
             <FormularioCita key={cita?.id ?? "nueva"} {...props} existente={cita} onListo={onCerrar} onVolver={cita ? () => setEdicion(false) : undefined} />
           ) : cita ? (

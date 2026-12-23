@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { BottomNav, SignOutButton, TopNav } from "@/components/shell/app-nav";
+import { BottomNav, EnlaceAyuda, SignOutButton, TopNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 import { avisoSuscripcion, type Suscripcion } from "@/lib/suscripciones";
@@ -78,6 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {shell.clinicName ?? (shell.isPlatformAdmin ? "Plataforma" : "Sin clínica")}
             </span>
           </div>
+          <EnlaceAyuda />
           <SignOutButton className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold text-white hover:bg-white/10 lg:flex">
             <LogOut aria-hidden="true" className="size-5" />
             Salir

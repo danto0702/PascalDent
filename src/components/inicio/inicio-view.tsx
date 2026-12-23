@@ -59,6 +59,7 @@ function PrimerosPasos({ pasos }: { pasos: Paso[] }) {
             <span className="min-w-0 flex-1 basis-48">
               <span className="block text-lg font-bold text-marino-900">{p.titulo}{p.listo ? <span className="sr-only"> (hecho)</span> : null}</span>
               <span className="block text-base text-tinta-suave">{p.listo ? "Listo." : p.detalle}</span>
+              {!p.listo && p.guia ? <Link href={`/ayuda/${p.guia}`} className="enlace inline-flex min-h-11 items-center text-base font-semibold">Ver cómo se hace<span className="sr-only">: {p.titulo}</span></Link> : null}
             </span>
             {p.listo ? null : (
               <Link href={p.href} className={cn(enlaceBoton, "w-full sm:w-auto", p === siguiente ? "border-amarillo-500 bg-amarillo-400 hover:bg-amarillo-300" : "border-marino-900 bg-superficie hover:bg-marino-50")}>

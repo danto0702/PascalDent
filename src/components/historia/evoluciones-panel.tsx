@@ -34,7 +34,7 @@ export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucio
         <span className="text-base">{e.profesional_nombre ?? "Usuario"}{e.profesional_registro ? <span className="datos text-tinta-suave"> · Reg. {e.profesional_registro}</span> : null}</span>
         <Badge tone="neutro">{e.formato === "soap" ? "SOAP" : "Nota libre"}</Badge>
       </header>
-      <dl className="mt-3 grid gap-2 text-base">
+      <dl className="mt-3 grid grid-cols-1 gap-2 text-base">
         {partes.filter(([, v]) => v).map(([t, v]) => (
           <div key={t}><dt className="text-sm font-semibold text-tinta-suave">{t}</dt><dd className="whitespace-pre-line">{v}</dd></div>
         ))}
@@ -42,7 +42,7 @@ export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucio
       {e.diagnosticos.length ? (
         <section aria-label="Diagnósticos" className="mt-3">
           <h4 className="text-base font-bold text-marino-900">Diagnósticos</h4>
-          <ul className="mt-1 grid gap-1">
+          <ul className="mt-1 grid grid-cols-1 gap-1">
             {e.diagnosticos.map((d) => (
               <li key={d.id} className="flex flex-wrap items-baseline gap-x-2 text-base">
                 {d.cie10_codigo ? <span className="datos font-bold text-marino-900">{formatoCie10(d.cie10_codigo)}</span> : null}
@@ -56,7 +56,7 @@ export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucio
       {e.procedimientos.length ? (
         <section aria-label="Procedimientos realizados" className="mt-3">
           <h4 className="text-base font-bold text-marino-900">Procedimientos realizados</h4>
-          <ul className="mt-1 grid gap-1">
+          <ul className="mt-1 grid grid-cols-1 gap-1">
             {e.procedimientos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-baseline gap-x-2 text-base">
                 {p.cups_codigo ? <span className="datos font-bold text-marino-900">CUPS {p.cups_codigo}</span> : null}
@@ -118,7 +118,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
   const cambiaDx = (i: number, parcial: Partial<DxFila>) => setDx((l) => l.map((d, j) => (j === i ? { ...d, ...parcial } : d)));
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-bold text-marino-900">Evoluciones</h2>
         {datos.puedeEscribir && !abierto ? <Button className="ml-auto" onClick={() => setAbierto(true)}><Plus aria-hidden="true" className="size-5" />Nueva evolución</Button> : null}
@@ -126,7 +126,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
       {!datos.puedeEscribir ? <Alert tone="info">Tu rol puede consultar las evoluciones, pero no registrarlas.</Alert> : null}
 
       {abierto ? (
-        <section aria-labelledby="nueva-evo" className="grid gap-5 rounded-lg border-2 border-marino-900 bg-superficie p-4">
+        <section aria-labelledby="nueva-evo" className="grid grid-cols-1 gap-5 rounded-lg border-2 border-marino-900 bg-superficie p-4">
           <h3 id="nueva-evo" className="text-lg font-bold text-marino-900">Nueva evolución</h3>
 
           <div role="group" aria-label="Formato de la nota" className="flex w-fit rounded-lg border border-marino-900">
@@ -136,7 +136,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
           </div>
 
           {formato === "soap" ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <AreaTexto etiqueta="S · Subjetivo" ayuda="Lo que cuenta el paciente: motivo, dolor, molestias." valor={soap.subjetivo} onChange={(v) => setSoap((s) => ({ ...s, subjetivo: v }))} max={4000} />
               <AreaTexto etiqueta="O · Objetivo" ayuda="Lo que usted observa y encuentra al examinar." valor={soap.objetivo} onChange={(v) => setSoap((s) => ({ ...s, objetivo: v }))} max={4000} />
               <AreaTexto etiqueta="A · Análisis" ayuda="Su impresión diagnóstica." valor={soap.analisis} onChange={(v) => setSoap((s) => ({ ...s, analisis: v }))} max={4000} />
@@ -146,7 +146,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
             <AreaTexto etiqueta="Nota de la evolución" valor={libre} onChange={setLibre} max={8000} filas={6} />
           )}
 
-          <fieldset className="grid gap-3 rounded-lg border border-linea p-3">
+          <fieldset className="grid grid-cols-1 gap-3 rounded-lg border border-linea p-3">
             <legend className="px-1 text-base font-bold text-marino-900">Diagnósticos (CIE-10)</legend>
             <BuscarCie10 etiqueta="Diagnóstico principal *" valor={dx[0].opcion} onChange={(o) => cambiaDx(0, { opcion: o })} textoLibre={dx[0].texto} onTextoLibre={(t) => cambiaDx(0, { texto: t })} catalogoConDatos={datos.cie10ConDatos} />
             {relacionados.length ? <h4 className="text-base font-semibold">Diagnósticos relacionados</h4> : null}
@@ -159,12 +159,12 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
             <div><Button variant="secundario" onClick={() => setDx((l) => [...l, { tipo: "relacionado", opcion: null, texto: "" }])} disabled={dx.length >= 10}><Plus aria-hidden="true" className="size-5" />Agregar diagnóstico relacionado</Button></div>
           </fieldset>
 
-          <fieldset className="grid gap-3 rounded-lg border-2 border-marino-300 bg-marino-50/40 p-3">
+          <fieldset className="grid grid-cols-1 gap-3 rounded-lg border-2 border-marino-300 bg-marino-50/40 p-3">
             <legend className="px-1 text-base font-bold text-marino-900">Procedimientos realizados (CUPS)</legend>
             {procs.length ? (
-              <ol className="grid gap-2" aria-label="Procedimientos agregados">
+              <ol className="grid grid-cols-1 gap-2" aria-label="Procedimientos agregados">
                 {procs.map((p, i) => (
-                  <li key={i} className="grid gap-2 rounded-lg border border-linea bg-superficie p-3 md:grid-cols-[1fr_230px_110px_auto] md:items-end">
+                  <li key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-linea bg-superficie p-3 md:grid-cols-[1fr_230px_110px_auto] md:items-end">
                     <div>
                       <p className="text-base font-semibold">{p.cups ? <><span className="datos text-marino-900">{p.cups.codigo}</span> · {p.cups.descripcion}</> : p.descripcion}</p>
                       <div className="mt-2"><Label htmlFor={`obs-${i}`}>Observación (opcional)</Label><Input id={`obs-${i}`} value={p.observacion} maxLength={1000} onChange={(e) => setProcs((l) => l.map((x, j) => (j === i ? { ...x, observacion: e.target.value } : x)))} /></div>
@@ -199,7 +199,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
       ) : null}
 
       {datos.evoluciones.length ? (
-        <div className="grid gap-3">{datos.evoluciones.map((e) => <EvolucionTarjeta key={e.id} e={e} datos={datos} onDatos={onDatos} patientId={patientId} />)}</div>
+        <div className="grid grid-cols-1 gap-3">{datos.evoluciones.map((e) => <EvolucionTarjeta key={e.id} e={e} datos={datos} onDatos={onDatos} patientId={patientId} />)}</div>
       ) : (
         <p className="rounded-lg border border-dashed border-linea-fuerte p-4 text-base text-tinta-suave">Todavía no hay evoluciones. {datos.puedeEscribir ? "Toque «Nueva evolución» para registrar la atención de hoy." : ""}</p>
       )}

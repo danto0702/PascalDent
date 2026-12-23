@@ -129,7 +129,7 @@ export function MostrarCobro({ valor, medioNombre, cuentas, cuentaInicial, clini
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="mc-t" className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white text-tinta">
+    <div role="dialog" aria-modal="true" aria-labelledby="mc-t" className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-white text-tinta">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b-2 border-marino-900 bg-marino-900 px-4 py-2 text-white">
         <button type="button" onClick={paso === "confirmar" ? () => setPaso("mostrar") : onCerrar} disabled={ocupado} className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-lg font-semibold hover:bg-white/10 disabled:opacity-60">
           {paso === "confirmar" ? <ArrowLeft aria-hidden="true" className="size-6" /> : <X aria-hidden="true" className="size-6" />}

@@ -26,7 +26,7 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
   const municipios = await buscadorMunicipio(ctx.supabase, paciente.municipio_codigo);
   const cuenta = cob?.acceso.puedeVer ? await cargarCuenta(cob, id) : null;
   return (
-    <main className="mx-auto grid max-w-6xl gap-5 p-4 lg:p-8">
+    <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 lg:p-8">
       <Link href="/pacientes" className="inline-flex min-h-11 items-center gap-2 font-semibold text-marino-800 hover:underline"><ArrowLeft aria-hidden="true" className="size-5" />Pacientes</Link>
       <FichaPaciente rips={rips} municipios={municipios} paciente={paciente} config={config} modo={ctx.modo} proximas={proximas} historia={hist?.acceso.puedeLeer === true} firmaRecepcion={firma !== null} presupuestos={pre?.acceso.puedeLeer === true} cuenta={cob?.acceso.puedeVer === true} saldo={cuenta ? { debe: cuenta.debe, favor: cuenta.saldo_favor } : null} pestanaInicial={pestana} planInicial={plan && /^[0-9a-f-]{36}$/i.test(plan) ? plan : undefined} />
     </main>

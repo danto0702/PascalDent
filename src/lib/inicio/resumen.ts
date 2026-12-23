@@ -67,14 +67,16 @@ export interface Paso {
   titulo: string;
   detalle: string;
   href: string;
+  /** Guía de Ayuda que lo explica. */
+  guia?: string;
   listo: boolean;
 }
 
 const PASOS: ReadonlyArray<Omit<Paso, "listo">> = [
   { clave: "profesionales", titulo: "Agrega a los profesionales", detalle: "Quienes atienden. También revisa aquí el horario de la agenda.", href: "/configuracion/agenda" },
   { clave: "servicios", titulo: "Escribe los servicios y sus precios", detalle: "Con ellos se arman los presupuestos.", href: "/configuracion/servicios" },
-  { clave: "pacientes", titulo: "Registra el primer paciente", detalle: "También puedes importar tu lista desde Excel.", href: "/pacientes/nuevo" },
-  { clave: "citas", titulo: "Agenda la primera cita", detalle: "Elige profesional, hora y paciente.", href: "/agenda" },
+  { clave: "pacientes", titulo: "Registra el primer paciente", detalle: "También puedes importar tu lista desde Excel.", href: "/pacientes/nuevo", guia: "paciente" },
+  { clave: "citas", titulo: "Agenda la primera cita", detalle: "Elige profesional, hora y paciente.", href: "/agenda", guia: "agendar" },
 ];
 
 /** Primeros pasos de la clínica. Lista vacía cuando ya no falta nada. */

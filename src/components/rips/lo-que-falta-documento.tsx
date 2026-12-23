@@ -15,7 +15,7 @@ export function LoQueFaltaDocumento({ hallazgos, onLinea }: { hallazgos: Hallazg
   const avisos = hallazgos.length - rechazos;
   const irA = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   const enlace = (h: Hallazgo) => {
-    if (h.destino === "ficha" && h.pacienteId) return <a className={ENLACE} href={`/pacientes/${h.pacienteId}`}>Abrir la ficha</a>;
+    if (h.destino === "ficha" && h.pacienteId) return <a className={ENLACE} href={`/pacientes/${h.pacienteId}?pestana=datos`}>Abrir la ficha</a>;
     if (h.destino === "config") return <a className={ENLACE} href="/configuracion/rips">Ir a Configuración</a>;
     if (h.destino === "encabezado") return <button type="button" className={ENLACE} onClick={() => irA("factura")}>Ver la factura</button>;
     if (h.destino === "paciente" && h.pacienteId) return <button type="button" className={ENLACE} onClick={() => irA(`paciente-${h.pacienteId}`)}>Ver el paciente</button>;

@@ -35,7 +35,7 @@ function Cifra({ etiqueta, valor, tono, nota }: { etiqueta: string; valor: numbe
   return (
     <div className={cn("flex flex-col justify-between gap-1 px-4 py-3", tono === "debe" && "bg-amarillo-50")}>
       <dt className="text-base font-semibold text-tinta-suave">{etiqueta}</dt>
-      <dd className={cn("datos text-2xl font-bold sm:text-3xl", color)}>{formatoCop(valor)}</dd>
+      <dd className={cn("datos text-xl font-bold whitespace-nowrap sm:text-3xl", color)}>{formatoCop(valor)}</dd>
       {nota ? <p className="text-sm text-tinta-suave">{nota}</p> : null}
     </div>
   );
@@ -81,10 +81,10 @@ function CuotasDelPlan({ patientId, plan, cuotas, datos, onDatos }: { patientId:
         </div>
         <ul className="mt-2 grid gap-1">
           {cuotas.map((c) => (
-            <li key={`${c.installment_plan_id}-${c.numero}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
-              <span className="datos w-16 font-semibold">Cuota {c.numero}</span>
-              <span className="datos min-w-36 text-tinta-suave">{fechaLargaIso(c.fecha)}</span>
-              <span className="datos w-28 font-semibold">{formatoCop(c.valor)}</span>
+            <li key={`${c.installment_plan_id}-${c.numero}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border-t border-linea py-2 text-base first:border-0 sm:flex sm:border-0 sm:py-0">
+              <span className="datos font-semibold sm:w-16">Cuota {c.numero}</span>
+              <span className="datos text-tinta-suave max-sm:col-start-1 max-sm:row-start-2 sm:min-w-44">{fechaLargaIso(c.fecha)}</span>
+              <span className="datos text-right font-semibold whitespace-nowrap sm:w-28">{formatoCop(c.valor)}</span>
               <Badge tone={c.estado === "pagada" ? "exito" : c.estado === "vencida" ? "peligro" : c.estado === "parcial" ? "aviso" : "neutro"}>
                 {c.estado === "pagada" ? "Pagada" : c.estado === "vencida" ? "Vencida" : c.estado === "parcial" ? `Parcial: ${formatoCop(c.pagado)}` : "Pendiente"}
               </Badge>

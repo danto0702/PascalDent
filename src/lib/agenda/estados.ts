@@ -49,7 +49,7 @@ const TODAS: Record<AccionRapida, DefAccion> = {
   atender: { id: "atender", etiqueta: "Atender", destino: "en_atencion" },
   atendida: { id: "atendida", etiqueta: "Atendida", destino: "atendida" },
   no_asistio: { id: "no_asistio", etiqueta: "No asistió", destino: "no_asistio" },
-  cancelar: { id: "cancelar", etiqueta: "Cancelar", destino: "cancelada" },
+  cancelar: { id: "cancelar", etiqueta: "Cancelar cita", destino: "cancelada" },
 };
 
 /** Acciones rápidas que tienen sentido desde cada estado. */

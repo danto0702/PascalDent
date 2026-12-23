@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BookText, Building2, CalendarDays, Ellipsis, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, House, FileCheck2, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BookText, Building2, CalendarDays, Ellipsis, CircleHelp, LogOut, Settings, Tags, UserCog, Users, Wallet, ChartColumn, ReceiptText, X, House, FileCheck2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -76,6 +76,18 @@ export function SignOutButton({ className, children }: { className?: string; chi
     >
       {children}
     </button>
+  );
+}
+
+/** Ayuda: abre primero las guías de la pantalla donde está la persona. */
+export function EnlaceAyuda() {
+  const pathname = usePathname();
+  const dentro = pathname.startsWith("/ayuda");
+  return (
+    <Link href={dentro ? "/ayuda" : `/ayuda?desde=${encodeURIComponent(pathname)}`} aria-current={dentro ? "page" : undefined} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-base font-semibold text-white no-underline hover:bg-white/10 lg:px-3">
+      <CircleHelp aria-hidden="true" className="size-6 text-amarillo-300 lg:size-5" />
+      Ayuda
+    </Link>
   );
 }
 

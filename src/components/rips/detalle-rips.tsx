@@ -132,7 +132,7 @@ function Paciente({ doc, p, editable, tipos, children }: { doc: string; p: Pacie
           <h2 id={`t-${p.id}`} className="text-xl font-bold text-marino-900">{p.nombre}</h2>
           <p className="datos text-base text-tinta-suave">{p.tipo_documento} {p.numero_documento}</p>
         </div>
-        <a href={`/pacientes/${p.id}`} className="inline-flex min-h-11 items-center font-semibold text-marino-800 underline underline-offset-2">Abrir ficha</a>
+        <a href={`/pacientes/${p.id}?pestana=datos`} className="inline-flex min-h-11 items-center font-semibold text-marino-800 underline underline-offset-2">Abrir ficha</a>
       </header>
       {editable ? (
         <details className="rounded-lg border border-linea">

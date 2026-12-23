@@ -47,7 +47,7 @@ export default async function PresupuestosPage({ searchParams }: { searchParams:
                   <span className="datos block text-sm text-tinta-suave">{tituloPlan(p)} · {fechaLargaIso(p.created_at)} · vigente hasta {fechaLargaIso(p.vigencia_hasta)}</span>
                 </span>
                 <Badge tone={ESTADO_PLAN_TONO[p.estado]}>{ESTADO_PLAN_LABEL[p.estado]}</Badge>
-                <span className="datos w-32 text-right text-xl font-bold text-marino-900">{formatoCop(p.total)}</span>
+                <span className="datos min-w-32 text-right text-xl font-bold whitespace-nowrap text-marino-900">{formatoCop(p.total)}</span>
               </Link>
             </li>
           ))}

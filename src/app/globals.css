@@ -109,6 +109,11 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/* Un formulario largo no debe ensanchar la pantalla del celular. */
+fieldset {
+  min-inline-size: 0;
+}
+
 ::selection {
   background: var(--color-amarillo-300);
   color: var(--color-marino-900);
@@ -182,5 +187,20 @@ a:not([class]):hover,
   }
   body {
     font-size: 11pt;
+  }
+}
+
+/* Guías y recorrido: la zona señalada queda iluminada y el resto se atenúa. */
+.foco-guia {
+  position: absolute;
+  border: 3px solid var(--color-amarillo-400);
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(1 36 63 / 0.26);
+  transition: left 450ms cubic-bezier(0.16, 1, 0.3, 1), top 450ms cubic-bezier(0.16, 1, 0.3, 1), width 450ms cubic-bezier(0.16, 1, 0.3, 1), height 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foco-guia {
+    transition: none;
   }
 }

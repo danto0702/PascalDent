@@ -27,8 +27,8 @@ import type { ListaRef } from "@/lib/rips/datos";
 import { conRespuesta } from "@/lib/respuesta";
 
 const PESTANAS_BASE = [
-  { id: "datos", etiqueta: "Datos" },
   { id: "resumen", etiqueta: "Resumen" },
+  { id: "datos", etiqueta: "Datos" },
 ] as const;
 type PestanaId = "datos" | "resumen" | "historia" | "consentimientos" | "presupuestos" | "cuenta";
 
@@ -44,12 +44,13 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 export function FichaPaciente({ paciente, config, modo, proximas, historia = false, firmaRecepcion = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial, rips = null, municipios = null }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** Recepción: hace firmar consentimientos sin ver la historia. */ firmaRecepcion?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string; /** Listas para «Datos para RIPS»; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null; municipios?: BuscadorMunicipio | null }) {
   const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(firmaRecepcion ? [{ id: "consentimientos" as const, etiqueta: "Consentimientos" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
   const router = useRouter();
-  const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : pestanaInicial === "cuenta" && cuenta ? "cuenta" : "datos";
+  // La ficha abre en el resumen (próxima cita y saldo), no en el formulario. Un enlace puede pedir otra pestaña.
+  const inicial: PestanaId = PESTANAS.find((t) => t.id === pestanaInicial)?.id ?? "resumen";
   const [pestana, setPestana] = useState<PestanaId>(inicial);
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cambiando, empezar] = useTransition();
-  const [historiaAbierta, setHistoriaAbierta] = useState(false);
+  const [historiaAbierta, setHistoriaAbierta] = useState(inicial === "historia");
   const [presupuestosAbierta, setPresupuestosAbierta] = useState(inicial === "presupuestos");
   const [cuentaAbierta, setCuentaAbierta] = useState(inicial === "cuenta");
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -77,8 +78,8 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
   }
 
   return (
-    <div className="grid gap-5">
-      <header className="flex flex-wrap items-start gap-4">
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-marino-900">{nombreCompleto(paciente)}</h1>
           <p className="datos mt-1 text-base text-tinta-suave">
@@ -86,18 +87,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             {edad !== null ? ` · ${edad} años` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {activo ? <Badge tone="exito">Activo</Badge> : <Badge tone="neutro">Inactivo</Badge>}
-          {confirmar ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-tinta">{activo ? "¿Inactivar a este paciente? No se borra nada." : "¿Reactivar a este paciente?"}</span>
-              <Button variant={activo ? "peligro" : "primario"} onClick={alternarEstado} loading={cambiando} loadingText="Guardando…">{activo ? "Sí, inactivar" : "Sí, reactivar"}</Button>
-              <Button variant="fantasma" onClick={() => setConfirmar(false)}>Cancelar</Button>
-            </div>
-          ) : (
-            <Button variant="secundario" onClick={() => setConfirmar(true)}>{activo ? "Inactivar" : "Reactivar"}</Button>
-          )}
-        </div>
+        {activo ? <Badge tone="exito">Activo</Badge> : <Badge tone="neutro">Inactivo</Badge>}
       </header>
 
       {error ? <Alert tone="peligro">{error}</Alert> : null}
@@ -133,6 +123,17 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
 
       <div role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden={pestana !== "datos"}>
         <FormularioPaciente config={config} modo={modo} paciente={paciente} rips={rips} municipios={municipios} />
+        <div className="mt-6 border-t border-linea pt-5">
+          {confirmar ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-tinta">{activo ? "¿Inactivar a este paciente? No se borra nada." : "¿Reactivar a este paciente?"}</span>
+              <Button variant={activo ? "peligro" : "primario"} onClick={alternarEstado} loading={cambiando} loadingText="Guardando…">{activo ? "Sí, inactivar" : "Sí, reactivar"}</Button>
+              <Button variant="fantasma" onClick={() => setConfirmar(false)}>Cancelar</Button>
+            </div>
+          ) : (
+            <Button variant="secundario" onClick={() => setConfirmar(true)}>{activo ? "Inactivar paciente" : "Reactivar paciente"}</Button>
+          )}
+        </div>
       </div>
 
       {historia ? (
@@ -160,7 +161,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
       ) : null}
 
       <div role="tabpanel" id="panel-resumen" aria-labelledby="tab-resumen" hidden={pestana !== "resumen"} className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-lg border border-linea bg-superficie p-5 lg:col-span-2">
+        <section className="order-last rounded-lg border border-linea bg-superficie p-5 lg:col-span-2">
           <h2 className="text-lg font-bold text-marino-900">Datos de contacto</h2>
           <dl className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Dato etiqueta="Celular">{formatearTelefono(paciente.telefono_movil)}</Dato>
@@ -175,8 +176,8 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             <ul className="mt-3 divide-y divide-linea">
               {proximas.citas.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="datos text-base font-semibold text-tinta">{fechaLarga(fechaEnZona(c.inicio, proximas.timezone))}, {horaLegible(minutosDelDia(c.inicio, proximas.timezone))}</p>
+                  <div className="min-w-0 flex-1 basis-60">
+                    <p className="datos text-base font-semibold text-tinta first-letter:uppercase">{fechaLarga(fechaEnZona(c.inicio, proximas.timezone))}, {horaLegible(minutosDelDia(c.inicio, proximas.timezone))}</p>
                     <p className="truncate text-sm text-tinta-suave">{c.profesional}{c.motivo ? ` · ${c.motivo}` : ""}</p>
                   </div>
                   <Badge tone={ESTADO_TONO[c.estado]}>{ESTADO_LABEL[c.estado]}</Badge>
