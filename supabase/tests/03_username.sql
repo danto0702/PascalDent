@@ -9,10 +9,10 @@ begin
 end $$;
 
 insert into auth.users (id, email) values
-  ('dddddddd-0000-0000-0000-000000000001', 'ana.perez@usuarios.pascaldent.lat'),
-  ('dddddddd-0000-0000-0000-000000000002', 'otro@usuarios.pascaldent.lat'),
-  ('dddddddd-0000-0000-0000-000000000003', 'sin@usuarios.pascaldent.lat'),
-  ('dddddddd-0000-0000-0000-000000000004', 'sin2@usuarios.pascaldent.lat');
+  ('dddddddd-0000-0000-0000-000000000001', 'ana.perez@usuarios.pascaldent.pascalia.lat'),
+  ('dddddddd-0000-0000-0000-000000000002', 'otro@usuarios.pascaldent.pascalia.lat'),
+  ('dddddddd-0000-0000-0000-000000000003', 'sin@usuarios.pascaldent.pascalia.lat'),
+  ('dddddddd-0000-0000-0000-000000000004', 'sin2@usuarios.pascaldent.pascalia.lat');
 insert into pascaldent.profiles (user_id, is_platform_admin, full_name, username) values
   ('dddddddd-0000-0000-0000-000000000001', true, 'Ana Pérez', 'ana.perez');
 

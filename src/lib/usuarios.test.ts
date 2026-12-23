@@ -17,8 +17,8 @@ const UUID2 = "66666666-7777-4888-8999-000000000000";
 
 describe("usuario a correo interno", () => {
   it("convierte usuario sin @ al correo interno", () => {
-    expect(loginToEmail("ana.perez")).toBe("ana.perez@usuarios.pascaldent.lat");
-    expect(loginToEmail("  Ana-Perez ")).toBe("ana-perez@usuarios.pascaldent.lat");
+    expect(loginToEmail("ana.perez")).toBe("ana.perez@usuarios.pascaldent.pascalia.lat");
+    expect(loginToEmail("  Ana-Perez ")).toBe("ana-perez@usuarios.pascaldent.pascalia.lat");
   });
   it("deja intacto un correo (en minúsculas)", () => {
     expect(loginToEmail("Dueño@Clinica.com")).toBe("dueño@clinica.com");
@@ -27,7 +27,7 @@ describe("usuario a correo interno", () => {
   it("ida y vuelta", () => {
     expect(emailToUsername(usernameToEmail("luis.99"))).toBe("luis.99");
     expect(emailToUsername("alguien@gmail.com")).toBeNull();
-    expect(emailToUsername("@usuarios.pascaldent.lat")).toBeNull();
+    expect(emailToUsername("@usuarios.pascaldent.pascalia.lat")).toBeNull();
     expect(emailToUsername(null)).toBeNull();
   });
 });

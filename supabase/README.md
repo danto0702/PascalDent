@@ -16,7 +16,7 @@ Permisos: `anon` solo tiene `usage` sobre el esquema (no lee tablas); `authentic
 
 Pruebas SQL (Postgres local, incluye la comprobación de que no se crea ningún objeto fuera de `pascaldent`): `su postgres -c "$PWD/supabase/tests/run.sh"`.
 
-Usuarios (migración 20261221000001): `pascaldent.profiles.username` (único, minúsculas/números/punto/guion, 3 a 30). El correo interno de una cuenta es `<usuario>@usuarios.pascaldent.lat`; el login acepta «usuario o correo». No hay segundo factor: el acceso es usuario y contraseña y las cuentas las crea el super administrador.
+Usuarios (migración 20261221000001): `pascaldent.profiles.username` (único, minúsculas/números/punto/guion, 3 a 30). El correo interno de una cuenta es `<usuario>@usuarios.pascaldent.pascalia.lat`; el login acepta «usuario o correo». No hay segundo factor: el acceso es usuario y contraseña y las cuentas las crea el super administrador.
 
 Edge Function `supabase/functions/pascaldent-usuarios/index.ts` (crear, restablecer contraseña, desactivar). Verifica el JWT y `is_platform_admin`; usa `SUPABASE_SERVICE_ROLE_KEY` (la inyecta la plataforma, nunca va en el repositorio). La migración le da a `service_role` los permisos mínimos sobre `pascaldent`. Despliegue: `supabase functions deploy pascaldent-usuarios --project-ref <ref>`.
 

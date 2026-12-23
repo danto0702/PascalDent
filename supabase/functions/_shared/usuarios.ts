@@ -1,6 +1,6 @@
 // Lógica pura de usuarios de PascalDent. Sin dependencias: la usan la Edge Function (Deno) y la app (Next).
 
-export const USER_EMAIL_DOMAIN = "usuarios.pascaldent.lat";
+export const USER_EMAIL_DOMAIN = "usuarios.pascaldent.pascalia.lat";
 export const ALLOWED_ORIGINS = ["https://pascaldent.pascalia.lat", "http://localhost:3000"] as const;
 
 export const USERNAME_MIN = 3;
