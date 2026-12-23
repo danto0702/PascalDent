@@ -323,7 +323,7 @@ export function FormularioPaciente({ config, modo, paciente, rips, municipios }:
             <span className="mt-0.5 block text-sm text-tinta-suave">
               Ley 1581 de 2012. Marca la casilla solo si el paciente lo autorizó.{" "}
               <a href={POLITICA_DATOS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-marino-700 underline underline-offset-2">
-                Ver la política de datos de PascalIA
+                Ver lo que autoriza el paciente
                 <ExternalLink aria-hidden="true" className="size-4" />
               </a>
             </span>

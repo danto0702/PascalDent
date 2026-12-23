@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { leerFirmaPng, rellenarPlantilla, validarFirmante, validarPlantilla, type DatosFirmante } from "@/lib/historia/consentimiento";
 import { cargarHistoria, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
+import { cargarConsentimientosRecepcion, contextoFirmaRecepcion, type DatosRecepcion } from "@/lib/historia/recepcion.server";
 import { construirPdfBase, firmarPdf, leerPdf, type DatosConsentimientoPdf, type FirmaParaPdf, type MetodoFirma } from "@/lib/pascalsign/pdf";
 import { abrir, cancelarEnvio, configPascalSign, crearEnvio, enlaceDeFirma, ErrorPascalSign, estadoEnvio, sellar, traerFirmado } from "@/lib/pascalsign/remoto";
 import { validarMotivo } from "@/lib/historia/entrada";
@@ -31,6 +32,7 @@ function mensajeDeBase(error: { code?: string; message?: string; hint?: string }
   if (error.hint === "cie10_inactivo") return "Uno de los diagnósticos CIE-10 no está activo. Búscalo de nuevo.";
   if (error.hint === "dx_principal") return "Indica un diagnóstico principal.";
   if (error.hint === "sin_items") return "Agrega al menos un medicamento.";
+  if (error.hint === "profesional_requerido") return "Elige el profesional que atiende al paciente.";
   if (error.code === "42501") return "No tienes permiso para esto, o el módulo está apagado en tu clínica. Los registros no se editan: para corregir usa una nota aclaratoria.";
   if (error.code === "23505") return "Eso ya fue registrado (por ejemplo, ya está anulado).";
   if (error.code === "23514") return "Los datos no cumplen las reglas de la historia clínica. Revisa e inténtalo de nuevo.";
@@ -116,7 +118,9 @@ const metodoValido = (m: unknown): MetodoFirma => ((METODOS as readonly unknown[
 const CORREO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 
 /** Arma lo que necesitan el consentimiento presencial y el envío a distancia: texto con los datos ya reemplazados y datos del PDF. */
-async function armarConsentimiento(ctx: ContextoHistoria, patientId: string, plantillaId: string, firmanteIn: DatosFirmante) {
+type Ctx = Pick<ContextoHistoria, "supabase" | "userId" | "clinicId">;
+
+async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: string, firmanteIn: DatosFirmante, profesionalId?: string) {
   if (!UUID.test(plantillaId ?? "")) return { error: "Elige el consentimiento a firmar." } as const;
   const firmante = validarFirmante(firmanteIn);
   if (!firmante.ok) return { error: firmante.error } as const;
@@ -125,9 +129,10 @@ async function armarConsentimiento(ctx: ContextoHistoria, patientId: string, pla
     ctx.supabase.from("consent_templates").select("id, codigo, titulo, cuerpo, version, activo").eq("id", plantillaId).maybeSingle(),
     ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
     ctx.supabase.from("profiles").select("full_name").eq("user_id", ctx.userId).maybeSingle(),
-    ctx.supabase.from("professionals").select("nombre, registro_profesional").eq("profile_id", ctx.userId).eq("activo", true).maybeSingle(),
+    ctx.supabase.from("professionals").select("nombre, registro_profesional").eq(profesionalId ? "id" : "profile_id", profesionalId ?? ctx.userId).eq("activo", true).maybeSingle(),
   ]);
   if (!paciente) return { error: "No encontramos al paciente." } as const;
+  if (profesionalId && !prof.data) return { error: "Elige el profesional que atiende al paciente." } as const;
   const p = plantilla.data;
   if (!p || !p.activo) return { error: "Ese consentimiento no existe o está desactivado." } as const;
   const nombreClinica = (clinica.data?.name as string | undefined) ?? "la clínica";
@@ -145,7 +150,7 @@ async function armarConsentimiento(ctx: ContextoHistoria, patientId: string, pla
   return { firmante: firmante.datos, plantilla: { id: p.id as string, codigo: p.codigo as string, titulo: p.titulo as string, version: p.version as number }, texto, datosPdf, paciente } as const;
 }
 
-async function subir(ctx: ContextoHistoria, ruta: string, bytes: Uint8Array, contentType: string): Promise<boolean> {
+async function subir(ctx: Ctx, ruta: string, bytes: Uint8Array, contentType: string): Promise<boolean> {
   const { error } = await ctx.supabase.storage.from(BUCKET).upload(ruta, bytes, { contentType, upsert: false });
   return !error;
 }
@@ -154,18 +159,15 @@ async function subir(ctx: ContextoHistoria, ruta: string, bytes: Uint8Array, con
  * Firma en la clínica con PascalSign: el paciente firma en el recuadro de PascalSign, el servidor incrusta la firma en el PDF
  * del consentimiento (con hoja de evidencia y SHA-256) y guarda el PDF firmado, los PNG y el registro inmutable.
  */
-export async function firmarConsentimiento(patientId: string, entrada: EntradaConsentimiento): Promise<Salida & { consentimientoId?: string }> {
-  const c = await contexto("consentimientos", patientId, true);
-  if ("error" in c) return { ok: false, error: c.error };
-  const { ctx } = c;
+async function firmarEnPantalla(ctx: Ctx, patientId: string, entrada: EntradaConsentimiento, profesionalId?: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const pac = leerFirmaPng(entrada.firmaPaciente, "La firma del paciente");
   if (!pac.ok) return { ok: false, error: pac.error };
   const prof = entrada.firmaProfesional ? leerFirmaPng(entrada.firmaProfesional, "La firma del profesional") : null;
   if (prof && !prof.ok) return { ok: false, error: prof.error };
-  const arm = await armarConsentimiento(ctx, patientId, entrada.plantillaId, entrada.firmante);
+  const arm = await armarConsentimiento(ctx, patientId, entrada.plantillaId, entrada.firmante, profesionalId);
   if (arm.error !== undefined) return { ok: false, error: arm.error };
 
-  const { data: rid } = await ctx.supabase.rpc("open_clinical_record", { p_patient: patientId });
+  const { data: rid } = await ctx.supabase.rpc(profesionalId ? "open_record_for_consent" : "open_clinical_record", { p_patient: patientId });
   if (!rid) return { ok: false, error: "No pudimos abrir la historia clínica." };
 
   // PDF original → firmas incrustadas + hoja de evidencia (el método de PascalSign) → SHA-256 del PDF firmado.
@@ -200,10 +202,43 @@ export async function firmarConsentimiento(patientId: string, entrada: EntradaCo
     firma_paciente_path: rutaPac, firma_paciente_sha256: pac.sha256,
     firma_profesional_path: prof && prof.ok ? rutaProf : null, firma_profesional_sha256: prof && prof.ok ? prof.sha256 : null,
     firma_origen: "pascalsign_presencial", firma_metodo: metodoPac, pdf_path: rutaPdf, pdf_sha256: pdf.sha256, pdf_original_sha256: pdf.originalSha256,
+    ...(profesionalId ? { professional_id: profesionalId } : {}),
   });
   if (error) return { ok: false, error: mensajeDeBase(error) };
-  return { ok: true, consentimientoId: id, datos: await cargarHistoria(ctx, patientId) };
+  return { ok: true, id };
 }
+
+export async function firmarConsentimiento(patientId: string, entrada: EntradaConsentimiento): Promise<Salida & { consentimientoId?: string }> {
+  const c = await contexto("consentimientos", patientId, true);
+  if ("error" in c) return { ok: false, error: c.error };
+  const r = await firmarEnPantalla(c.ctx, patientId, entrada);
+  if (!r.ok) return r;
+  return { ok: true, consentimientoId: r.id, datos: await cargarHistoria(c.ctx, patientId) };
+}
+
+// ───────── Recepción: hace firmar sin ver la historia ─────────
+
+type SalidaRecepcion = { ok: true; datos: DatosRecepcion; consentimientoId?: string } | { ok: false; error: string };
+
+export async function abrirConsentimientosRecepcion(patientId: string): Promise<SalidaRecepcion> {
+  if (!UUID.test(patientId)) return { ok: false, error: "Paciente no válido." };
+  const ctx = await contextoFirmaRecepcion();
+  if (!ctx) return { ok: false, error: "No tienes permiso para hacer firmar consentimientos." };
+  const datos = await cargarConsentimientosRecepcion(ctx, patientId);
+  return datos ? { ok: true, datos } : { ok: false, error: "No encontramos al paciente." };
+}
+
+export async function firmarConsentimientoRecepcion(patientId: string, entrada: Pick<EntradaConsentimiento, "plantillaId" | "firmante" | "firmaPaciente" | "metodoPaciente"> & { profesionalId: string }): Promise<SalidaRecepcion> {
+  if (!UUID.test(patientId)) return { ok: false, error: "Paciente no válido." };
+  if (!UUID.test(entrada.profesionalId ?? "")) return { ok: false, error: "Elige el profesional que atiende al paciente." };
+  const ctx = await contextoFirmaRecepcion();
+  if (!ctx) return { ok: false, error: "No tienes permiso para hacer firmar consentimientos." };
+  const r = await firmarEnPantalla(ctx, patientId, { plantillaId: entrada.plantillaId, firmante: entrada.firmante, firmaPaciente: entrada.firmaPaciente, metodoPaciente: entrada.metodoPaciente }, entrada.profesionalId);
+  if (!r.ok) return r;
+  const datos = await cargarConsentimientosRecepcion(ctx, patientId);
+  return datos ? { ok: true, consentimientoId: r.id, datos } : { ok: false, error: "Quedó firmado, pero no pudimos actualizar la lista. Recarga la página." };
+}
+
 
 // ───────── Firma a distancia con PascalSign (el paciente firma en su celular) ─────────
 

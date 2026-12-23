@@ -452,14 +452,15 @@ set local role authenticated;
 select pg_temp.como('e1000000-0000-0000-0000-000000000004');   -- recepción
 select pg_temp.check('bucket: recepción sube la firma del presupuesto a la carpeta de su clínica',
   pg_temp.err($q$insert into storage.objects (bucket_id, name) values ('pascaldent-presupuestos', 'e0e0e0e0-0000-0000-0000-00000000000e/e2000000-0000-0000-0000-000000000001/p1-firma.png')$q$) = 'ok');
-select pg_temp.check('bucket: no sube a otra clínica ni al bucket de consentimientos (sigue cerrado para recepción)',
+select pg_temp.check('bucket: recepción no sube a la carpeta de otra clínica',
   pg_temp.err($q$insert into storage.objects (bucket_id, name) values ('pascaldent-presupuestos', 'f0f0f0f0-0000-0000-0000-00000000000f/x.png')$q$) = '42501'
-  and pg_temp.err($q$insert into storage.objects (bucket_id, name) values ('pascaldent-firmas', 'e0e0e0e0-0000-0000-0000-00000000000e/x.png')$q$) = '42501'
   and (select count(*) from storage.objects where bucket_id = 'pascaldent-presupuestos') = 1);
 select pg_temp.check('bucket: la firma no se edita ni se borra',
   pg_temp.err($q$delete from storage.objects$q$) = 'ok' and pg_temp.err($q$update storage.objects set name = 'e0e0e0e0-0000-0000-0000-00000000000e/otro.png'$q$) = 'ok'
   and (select count(*) from storage.objects where name like '%p1-firma.png') = 1);
 select pg_temp.como('e1000000-0000-0000-0000-000000000005');   -- caja lee, no sube
+select pg_temp.check('bucket: caja tampoco sube al bucket de consentimientos',
+  pg_temp.err($q$insert into storage.objects (bucket_id, name) values ('pascaldent-firmas', 'e0e0e0e0-0000-0000-0000-00000000000e/x.png')$q$) = '42501');
 select pg_temp.check('bucket: caja lee pero no sube', (select count(*) from storage.objects where bucket_id = 'pascaldent-presupuestos') = 1
   and pg_temp.err($q$insert into storage.objects (bucket_id, name) values ('pascaldent-presupuestos', 'e0e0e0e0-0000-0000-0000-00000000000e/c.png')$q$) = '42501');
 select pg_temp.como('e1000000-0000-0000-0000-000000000003');   -- asistente

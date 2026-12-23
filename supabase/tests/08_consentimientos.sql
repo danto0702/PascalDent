@@ -146,10 +146,10 @@ select pg_temp.check('asistente: lee consentimientos y plantillas, no firma',
   and pg_temp.err(format($q$insert into pascaldent.patient_consents (clinic_id, patient_id, record_id, template_codigo, template_titulo, template_version, texto_snapshot, firmante_nombre, firmante_documento, firma_paciente_path, firma_paciente_sha256)
     values ('c0c0c0c0-0000-0000-0000-00000000000c', 'c2000000-0000-0000-0000-000000000001', %L, 'exodoncia', 'Exodoncia', 1, 'Yo autorizo la extracción.', 'Ana Pérez', '11111111', 'c0c0c0c0-0000-0000-0000-00000000000c/q.png', repeat('a', 64))$q$, :'rec')) = '42501');
 select pg_temp.como('c1000000-0000-0000-0000-000000000004');   -- recepción
-select pg_temp.check('recepción y caja: no leen consentimientos, anulaciones ni plantillas',
-  (select count(*) from pascaldent.patient_consents) = 0 and (select count(*) from pascaldent.consent_voids) = 0 and (select count(*) from pascaldent.consent_templates) = 0);
+select pg_temp.check('recepción: no lee consentimientos ni anulaciones de otros; sí las plantillas activas (21_recepcion_consentimientos.sql)',
+  (select count(*) from pascaldent.patient_consents) = 0 and (select count(*) from pascaldent.consent_voids) = 0 and (select count(*) from pascaldent.consent_templates) = 4);
 select pg_temp.como('c1000000-0000-0000-0000-000000000005');
-select pg_temp.check('caja: tampoco', (select count(*) from pascaldent.patient_consents) = 0);
+select pg_temp.check('caja: no lee consentimientos ni plantillas', (select count(*) from pascaldent.patient_consents) = 0 and (select count(*) from pascaldent.consent_templates) = 0);
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');   -- otra clínica
 select pg_temp.check('aislamiento: otra clínica no ve consentimientos ni anulaciones', (select count(*) from pascaldent.patient_consents) = 0 and (select count(*) from pascaldent.consent_voids) = 0);
 select pg_temp.check('aislamiento: otra clínica no firma sobre un paciente ajeno',

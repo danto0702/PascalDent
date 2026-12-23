@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/600.css";
 import "@fontsource/atkinson-hyperlegible-next/700.css";
+import { AvisoCookies } from "@/components/legal/aviso-cookies";
 import { RegisterServiceWorker } from "@/components/register-sw";
 import "./globals.css";
 
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es-CO" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {children}
+        <AvisoCookies />
         <RegisterServiceWorker />
       </body>
     </html>

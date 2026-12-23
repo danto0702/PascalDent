@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
+import { EnlacesLegales } from "@/components/legal/enlaces";
 import { FdiGrid } from "@/components/brand/fdi-grid";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -151,6 +152,7 @@ export function LoginView() {
               Entrar
             </Button>
           </form>
+          <EnlacesLegales className="mt-8 border-t border-linea pt-4" />
         </div>
       </main>
     </div>

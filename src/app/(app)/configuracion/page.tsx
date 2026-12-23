@@ -1,3 +1,4 @@
+import { EnlacesLegales } from "@/components/legal/enlaces";
 import { BadgeCheck, CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
@@ -50,6 +51,7 @@ export default async function ConfiguracionPage() {
           {ctx ? "Por ahora no hay opciones de configuración disponibles para tu usuario. Si necesitas cambiar algo, pídeselo al dueño o a un administrador de la clínica." : "Entra con tu usuario para ver la configuración de tu clínica."}
         </p>
       ) : null}
+      <EnlacesLegales className="mt-2" />
     </main>
   );
 }

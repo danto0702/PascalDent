@@ -135,4 +135,4 @@ export const COLUMNAS_POR_CAMPO: Record<CampoConfig, readonly CampoPaciente[]> =
   observaciones: ["observaciones"],
 };
 
-export const POLITICA_DATOS_URL = "https://pascalia.lat/politica-de-datos/";
+export const POLITICA_DATOS_URL = "/legal/pacientes";

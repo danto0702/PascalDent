@@ -17,6 +17,7 @@ import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { calcularEdad, formatearTelefono } from "@/lib/pacientes/validacion";
 import { HistoriaView } from "@/components/historia/historia-view";
+import { ConsentimientosRecepcion } from "@/components/historia/consentimientos-recepcion";
 import { CuentaPacienteView } from "@/components/cobros/cuenta-paciente";
 import { PresupuestosPaciente } from "@/components/presupuestos/presupuestos-paciente";
 import { formatoCop } from "@/lib/presupuestos/dinero";
@@ -29,7 +30,7 @@ const PESTANAS_BASE = [
   { id: "datos", etiqueta: "Datos" },
   { id: "resumen", etiqueta: "Resumen" },
 ] as const;
-type PestanaId = "datos" | "resumen" | "historia" | "presupuestos" | "cuenta";
+type PestanaId = "datos" | "resumen" | "historia" | "consentimientos" | "presupuestos" | "cuenta";
 
 function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -40,8 +41,8 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-export function FichaPaciente({ paciente, config, modo, proximas, historia = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial, rips = null, municipios = null }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string; /** Listas para «Datos para RIPS»; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null; municipios?: BuscadorMunicipio | null }) {
-  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
+export function FichaPaciente({ paciente, config, modo, proximas, historia = false, firmaRecepcion = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial, rips = null, municipios = null }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** Recepción: hace firmar consentimientos sin ver la historia. */ firmaRecepcion?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string; /** Listas para «Datos para RIPS»; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null; municipios?: BuscadorMunicipio | null }) {
+  const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(firmaRecepcion ? [{ id: "consentimientos" as const, etiqueta: "Consentimientos" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
   const router = useRouter();
   const inicial: PestanaId = pestanaInicial === "presupuestos" && presupuestos ? "presupuestos" : pestanaInicial === "cuenta" && cuenta ? "cuenta" : "datos";
   const [pestana, setPestana] = useState<PestanaId>(inicial);
@@ -107,7 +108,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
         </Alert>
       ) : null}
 
-      <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-1 border-b border-linea-fuerte">
+      <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-1 overflow-x-auto border-b border-linea-fuerte">
         {PESTANAS.map((t, i) => (
           <button
             key={t.id}
@@ -121,7 +122,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); if (t.id === "presupuestos") setPresupuestosAbierta(true); if (t.id === "cuenta") setCuentaAbierta(true); }}
             onKeyDown={(e) => teclas(e, i)}
             className={cn(
-              "-mb-px min-h-12 rounded-t-lg border-b-4 px-6 text-base font-semibold",
+              "-mb-px min-h-12 shrink-0 rounded-t-lg border-b-4 px-4 text-base font-semibold sm:px-6",
               pestana === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900",
             )}
           >
@@ -137,6 +138,12 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
       {historia ? (
         <div role="tabpanel" id="panel-historia" aria-labelledby="tab-historia" hidden={pestana !== "historia"}>
           {historiaAbierta ? <HistoriaView patientId={paciente.id} /> : null}
+        </div>
+      ) : null}
+
+      {firmaRecepcion ? (
+        <div role="tabpanel" id="panel-consentimientos" aria-labelledby="tab-consentimientos" hidden={pestana !== "consentimientos"}>
+          {pestana === "consentimientos" ? <ConsentimientosRecepcion patientId={paciente.id} /> : null}
         </div>
       ) : null}
 
