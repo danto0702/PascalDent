@@ -59,7 +59,7 @@ export default async function ClinicasPage({ searchParams }: { searchParams: Pro
                     <td className="px-4 py-3">{planName(c.plan_id)}</td>
                     <td className="px-4 py-3">{modeName(c.ui_mode_code)}</td>
                     <td className="px-4 py-3"><Badge tone={STATUS_TONE[c.status] ?? "neutro"}>{STATUS_LABEL[c.status as keyof typeof STATUS_LABEL] ?? c.status}</Badge></td>
-                    <td className="px-4 py-3"><time dateTime={c.created_at}>{new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}</time></td>
+                    <td className="px-4 py-3"><time dateTime={c.created_at}>{new Date(c.created_at).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short", year: "numeric" })}</time></td>
                     <td className="px-4 py-3"><div className="flex justify-end gap-1"><Link href={`/admin/clinicas/${c.id}/funciones`} className="enlace flex min-h-11 items-center px-2">Funciones</Link><Link href={`/admin/clinicas/${c.id}`} className="enlace flex min-h-11 items-center px-2">Editar</Link></div></td>
                   </tr>
                 ))}

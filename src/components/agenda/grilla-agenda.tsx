@@ -42,6 +42,16 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
   const yaDesplazado = useRef(false);
   const suprimirClick = useRef(false);
 
+  // La semana abre con el día de hoy (o el primero) a la vista.
+  const primera = columnas[0]?.clave;
+  const hoyListo = !!ahora;
+  useEffect(() => {
+    const c = contenedor.current;
+    const i = columnas.findIndex((x) => x.href && x.fecha === ahora?.fecha);
+    if (c) c.scrollLeft = i > 0 ? i * (cuerpos.current[i]?.offsetWidth ?? 0) : 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al cambiar de semana o de vista, no con cada minuto
+  }, [primera, hoyListo]);
+
   // Al abrir, lleva la vista a la hora actual (si es hoy) o al inicio de la jornada.
   useEffect(() => {
     if (yaDesplazado.current || !contenedor.current) return;
@@ -104,7 +114,9 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
     window.addEventListener("pointercancel", soltar);
   }
 
-  const anchoColumna = "min-w-0 flex-1 md:min-w-[11rem]";
+  // En el celular la semana no cabe entera: cada día guarda un ancho legible y se desliza hacia el lado.
+  const semana = columnas.some((c) => c.href);
+  const anchoColumna = semana ? "min-w-[7rem] flex-1 md:min-w-[11rem]" : "min-w-0 flex-1 md:min-w-[11rem]";
   return (
     <div
       ref={contenedor}
@@ -112,7 +124,7 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
       aria-label={etiqueta}
       className="relative max-h-[calc(100dvh-17rem)] min-h-[28rem] overflow-auto rounded-lg border border-linea-fuerte bg-superficie shadow-sm lg:max-h-[calc(100dvh-14rem)]"
     >
-      <div className="flex min-w-full md:min-w-(--ancho)" style={{ "--ancho": `calc(4.25rem + ${columnas.length} * 11rem)` } as React.CSSProperties}>
+      <div className={cn("flex min-w-full md:min-w-(--ancho)", semana && "max-md:w-max")} style={{ "--ancho": `calc(4.25rem + ${columnas.length} * 11rem)` } as React.CSSProperties}>
         {/* Eje de horas */}
         <div className="sticky left-0 z-20 w-[4.25rem] shrink-0 border-r border-linea-fuerte bg-superficie-2">
           <div className="sticky top-0 z-30 h-[3.75rem] border-b border-linea-fuerte bg-superficie-2" />
@@ -140,7 +152,7 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
             <div key={col.clave} className={cn(anchoColumna, "border-r border-linea last:border-r-0", col.ocultaEnMovil && "max-md:hidden")} data-columna={col.clave}>
               <div className={cn("sticky top-0 z-20 flex h-[3.75rem] flex-col justify-center border-b border-linea-fuerte px-2 text-center", esHoy ? "bg-amarillo-50" : "bg-superficie-2")}>
                 {col.href ? (
-                  <Link href={col.href} className="min-h-11 rounded-md px-1 py-0.5 font-bold text-marino-900 hover:bg-marino-50">
+                  <Link href={col.href} className={cn("rounded-md px-1 leading-tight font-bold text-marino-900 hover:bg-marino-50", !col.festivo && "min-h-11 py-0.5")}>
                     <span className="block truncate text-base">{col.titulo}</span>
                     {col.subtitulo ? <span className="block truncate text-xs font-normal text-tinta-suave">{col.subtitulo}</span> : null}
                   </Link>
@@ -153,7 +165,7 @@ export function GrillaAgenda({ columnas, rango, intervalo, timezone, motivos, ci
                     {col.subtitulo ? <span className="truncate text-xs text-tinta-suave">{col.subtitulo}</span> : null}
                   </>
                 )}
-                {col.festivo ? <span className="truncate text-xs font-semibold text-aviso">Festivo: {col.festivo}</span> : null}
+                {col.festivo ? <span className="truncate text-xs leading-tight font-semibold text-aviso">Festivo: {col.festivo}</span> : null}
               </div>
 
               <div

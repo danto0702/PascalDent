@@ -2,7 +2,7 @@
 // - Precachea solo la página sin conexión.
 // - Navegaciones: red primero; si no hay red, /offline.
 // - Nunca cachea /api, datos autenticados ni respuestas que no sean GET.
-const VERSION = "pascaldent-v1";
+const VERSION = "pascaldent-v2";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {

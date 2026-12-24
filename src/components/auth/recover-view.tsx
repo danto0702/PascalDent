@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, KeyRound } from "lucide-react";
+import { ArrowLeft, KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
@@ -13,6 +13,8 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { validateEmail } from "@/lib/password";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { AuthCard } from "./auth-card";
+
+const SOPORTE = "https://wa.me/573123885012?text=" + encodeURIComponent("Hola, necesito una contraseña nueva para entrar a PascalDent. Mi usuario es: ");
 
 export function RecoverView() {
   const params = useSearchParams();
@@ -60,8 +62,12 @@ export function RecoverView() {
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="mt-2">
-          <p className="text-tinta-suave">Escribe el correo de tu cuenta y te enviamos un enlace para crear una contraseña nueva.</p>
-          <div className="mt-6">
+          <div className="mt-2 rounded-lg border border-linea bg-superficie-2 p-3 text-base">
+            <p><strong>¿Entras con un nombre de usuario?</strong> Pídele la contraseña nueva a quien administra tu clínica o escríbenos.</p>
+            <a href={SOPORTE} target="_blank" rel="noopener noreferrer" className="enlace mt-1 inline-flex min-h-11 items-center gap-2 font-semibold"><MessageCircle aria-hidden="true" className="size-5" />WhatsApp 312 388 5012</a>
+          </div>
+          <p className="mt-5 text-tinta-suave"><strong className="text-tinta">¿Entras con tu correo?</strong> Escríbelo y te enviamos un enlace para crear una contraseña nueva.</p>
+          <div className="mt-4">
             <Label htmlFor={id}>Correo electrónico</Label>
             <Input id={id} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} invalid={Boolean(fieldError)} aria-describedby={fieldError ? `${id}-err` : undefined} disabled={busy || !configured} />
             <FieldError id={`${id}-err`}>{fieldError}</FieldError>

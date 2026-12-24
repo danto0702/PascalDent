@@ -30,7 +30,7 @@ export default async function PlanesPage() {
       </div>
 
       <h2 className="mt-10 text-2xl font-bold text-marino-900">Funciones incluidas por plan</h2>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-linea bg-superficie">
+      <div tabIndex={0} className="mt-3 overflow-x-auto rounded-lg border border-linea bg-superficie">
         <table className="w-full min-w-[34rem] text-left text-base">
           <caption className="sr-only">Funciones incluidas en cada plan</caption>
           <thead className="bg-superficie-2 text-sm text-tinta-suave">

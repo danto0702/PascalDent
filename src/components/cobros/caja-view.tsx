@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { espaciosIguales } from "@/lib/espacios";
 import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { etiquetaOrigen } from "@/lib/cobros/reporte";
 import { diferenciaCierre } from "@/lib/cobros/reparto";
@@ -46,7 +47,7 @@ type TabId = "hoy" | "verificar" | "cuentas" | "recibos" | "historial";
 const TABS: ReadonlyArray<{ id: TabId; etiqueta: string }> = [{ id: "hoy", etiqueta: "Hoy" }, { id: "verificar", etiqueta: "Por verificar" }, { id: "cuentas", etiqueta: "Por cobrar" }, { id: "recibos", etiqueta: "Recibos" }, { id: "historial", etiqueta: "Cajas cerradas" }];
 
 function hora(iso: string): string {
-  return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
+  return espaciosIguales(new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso)));
 }
 
 function Cifra({ etiqueta, valor, resaltar }: { etiqueta: string; valor: number; resaltar?: boolean }) {

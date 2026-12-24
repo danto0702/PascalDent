@@ -72,7 +72,7 @@ export default async function CupsPage({ searchParams }: { searchParams: Promise
           <button type="submit" className="min-h-11 rounded-lg border border-marino-900 bg-superficie px-5 text-base font-semibold text-marino-900 hover:bg-marino-50">Buscar</button>
         </form>
         {filas.length ? (
-          <div className="mt-4 overflow-x-auto">
+          <div tabIndex={0} className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-base">
               <caption className="sr-only">Códigos CUPS</caption>
               <thead><tr className="border-b border-linea-fuerte text-sm text-tinta-suave"><th scope="col" className="py-2 pr-4">Código</th><th scope="col" className="pr-4">Descripción</th><th scope="col" className="pr-4">Capítulo</th><th scope="col" className="pr-4">Vigencia</th><th scope="col">Estado</th></tr></thead>

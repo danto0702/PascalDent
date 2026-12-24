@@ -67,7 +67,7 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
 
           <Titulo>Entradas del odontograma (cronológicas)</Titulo>
           {lista.length ? (
-            <div className="overflow-x-auto print:overflow-visible"><table className="mt-3 w-full text-left text-sm">
+            <div tabIndex={0} className="overflow-x-auto print:overflow-visible"><table className="mt-3 w-full text-left text-sm">
               <thead><tr className="border-b border-linea-fuerte"><th scope="col" className="py-1 pr-2">Fecha</th><th scope="col" className="pr-2">Diente</th><th scope="col" className="pr-2">Registro</th><th scope="col" className="pr-2">CUPS</th><th scope="col">Autor</th></tr></thead>
               <tbody className="divide-y divide-linea">
                 {lista.map((e) => (
