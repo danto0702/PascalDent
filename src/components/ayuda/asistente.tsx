@@ -108,7 +108,7 @@ export function Asistente() {
               </div>
             ) : null}
             <button ref={boton} type="button" onClick={abrir} aria-label="Preguntar a Pascalia cómo se hace algo" title="Pregúntale a Pascalia" className="superficie-marino flex size-15 shrink-0 items-center justify-center rounded-full border-2 border-white bg-marino-900 shadow-lg hover:bg-marino-700 lg:size-16">
-              <Flor className="size-12 lg:size-13" />
+              <Flor className="size-13 lg:size-14" />
             </button>
           </div>
         ) : (
@@ -116,7 +116,7 @@ export function Asistente() {
             <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => cerrar()} className="fixed inset-0 z-[54] bg-marino-950/40 lg:hidden" />
             <section role="dialog" aria-label="Pascalia, asistente de PascalDent" className="fixed inset-x-0 bottom-0 z-[55] flex h-[86dvh] flex-col overflow-hidden rounded-t-[10px] border border-linea-fuerte bg-hueso shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-[min(42rem,calc(100dvh-7rem))] lg:w-[26rem] lg:rounded-lg">
               <header className="superficie-marino flex items-center gap-3 bg-marino-900 py-2.5 pr-2 pl-3.5 text-white">
-                <Flor vuelta={mensajes.length} className="size-13 shrink-0" />
+                <Flor vuelta={mensajes.length} className="size-14 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <h2 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-xl leading-tight font-bold">Pascalia</h2>
                   <p className="text-base text-marino-100">Tu asistente en PascalDent</p>
