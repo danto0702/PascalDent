@@ -4,6 +4,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsOrigin, parseUserRequest, usernameToEmail, type UserRequest } from "../_shared/usuarios.ts";
 
+const CLAVE_DEBIL = "Esa contraseña es muy común y fácil de adivinar. Escribe otra o toca «Generar».";
+
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false }, db: { schema: "pascaldent" } });
@@ -63,6 +65,7 @@ async function handle(req: Request, origin: string | null): Promise<Response> {
       user_metadata: { full_name: r.fullName },
     });
     if (createErr || !created.user) {
+      if (createErr?.code === "weak_password") return respond(400, { error: CLAVE_DEBIL, field: "password" }, origin);
       const dup = createErr?.code === "email_exists" || /already|registered/i.test(createErr?.message ?? "");
       return respond(dup ? 409 : 400, { error: dup ? "Ese usuario ya existe. Prueba con otro." : "No pudimos crear la cuenta. Revisa los datos e inténtalo de nuevo.", field: dup ? "username" : undefined }, origin);
     }
@@ -88,6 +91,7 @@ async function handle(req: Request, origin: string | null): Promise<Response> {
 
   if (r.action === "restablecer") {
     const { error } = await admin.auth.admin.updateUserById(r.userId, { password: r.password });
+    if (error?.code === "weak_password") return respond(400, { error: CLAVE_DEBIL, field: "password" }, origin);
     if (error) return respond(400, { error: "No pudimos cambiar la contraseña. Revisa que sea distinta y válida." }, origin);
     await audit({ clinic_id: target.clinic_id, user_id: callerId, action: "usuario.restablecer_contrasena", record_id: r.userId, new_data: { username: target.username } });
     return respond(200, { ok: true }, origin);
