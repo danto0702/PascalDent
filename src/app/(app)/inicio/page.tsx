@@ -16,6 +16,11 @@ export default async function InicioPage() {
     return <main className="mx-auto max-w-3xl p-4 lg:p-8"><Alert tone="aviso" title="Tu cuenta no tiene clínica">Pídele al administrador de la plataforma que la asigne a tu clínica.</Alert></main>;
   }
   const { data, error } = await s.supabase.rpc("home_summary");
+  const resumen = data as Resumen | null;
+  if (resumen?.pasos && ["owner", "admin"].includes(s.profile.roleCode ?? "")) {
+    const { count } = await s.supabase.from("clinic_letterhead").select("clinic_id", { count: "exact", head: true });
+    if (count !== null) resumen.pasos.membrete = count > 0;
+  }
   const ahora = new Date();
   const hora = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "2-digit", hourCycle: "h23" }).format(ahora));
   const nombre = nombreCorto(s.profile.full_name);
@@ -26,7 +31,7 @@ export default async function InicioPage() {
         <h1 className="text-2xl font-bold text-marino-900 sm:text-3xl">{nombre ? `${saludo(hora)}, ${nombre}` : saludo(hora)}</h1>
         <p className="mt-1 text-base text-tinta-suave first-letter:uppercase">{fecha}</p>
       </header>
-      {error || !data ? <Alert tone="peligro">No pudimos cargar el resumen de hoy. Intenta de nuevo actualizando la página.</Alert> : <InicioView resumen={data as Resumen} />}
+      {error || !resumen ? <Alert tone="peligro">No pudimos cargar el resumen de hoy. Intenta de nuevo actualizando la página.</Alert> : <InicioView resumen={resumen} />}
     </main>
   );
 }

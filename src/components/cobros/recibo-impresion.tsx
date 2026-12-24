@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { EncabezadoMembrete, PieMembrete } from "@/components/membrete/membrete";
 import { cn } from "@/lib/cn";
 import { fechaHora } from "@/lib/historia/formato";
 import { TEXTO_NO_FACTURA } from "@/lib/cobros/recibo";
@@ -10,17 +10,13 @@ export type FormatoRecibo = "media" | "tira";
 /** Recibo de caja: se imprime en media carta o en tira de 80 mm. Todo sale de la copia inmutable que se guardó al cobrar. */
 export function ReciboImpresion({ recibo, formato = "media" }: { recibo: Recibo; formato?: FormatoRecibo }) {
   const d = recibo.datos;
+  const e = d.membrete ?? {};
+  const m = { clinica: d.clinica, direccion: d.direccion, telefono: d.telefono, razonSocial: e.razon_social ?? null, nit: e.nit ?? null, ciudad: e.ciudad ?? null, correo: e.correo ?? null, web: e.web ?? null, pie: e.pie ?? null, logo: recibo.logo ?? null };
   const tira = formato === "tira";
   const anulado = recibo.estado === "anulado";
   return (
     <article aria-label={`Recibo de caja número ${recibo.numero}`} className={cn("relative mx-auto bg-superficie text-tinta", tira ? "w-[74mm] p-2 text-[13px] leading-5" : "w-full max-w-[128mm] p-5 text-base print:p-0")}>
-      <header className={cn("border-b-2 border-marino-900 pb-2", tira ? "text-center" : "flex items-center gap-3")}>
-        <Image src="/brand/logo-app.png" alt="" width={48} height={48} className={cn("rounded-[10px]", tira ? "mx-auto mb-1 size-10" : "size-12")} />
-        <div className="min-w-0 flex-1">
-          <p className={cn("font-bold text-marino-900", tira ? "text-base" : "text-xl")}>{d.clinica}</p>
-          {d.direccion || d.telefono ? <p className={cn("text-tinta-suave", tira ? "text-[12px] leading-4" : "text-sm")}>{[d.direccion, d.telefono ? `Tel. ${d.telefono}` : null].filter(Boolean).join(" · ")}</p> : null}
-        </div>
-      </header>
+      <EncabezadoMembrete m={m} tamano={tira ? "tira" : "media"} />
 
       <div className={cn("mt-3 flex items-baseline justify-between gap-2", tira && "flex-col items-center")}>
         <h2 className={cn("font-bold uppercase tracking-wide text-marino-900", tira ? "text-base" : "text-xl")}>Recibo de caja</h2>
@@ -90,7 +86,7 @@ export function ReciboImpresion({ recibo, formato = "media" }: { recibo: Recibo;
 
       {d.nota ? <p className="mt-2 text-sm"><span className="font-semibold">Nota: </span>{d.nota}</p> : null}
       {d.cajero ? <p className="mt-3 text-sm text-tinta-suave">Recibido por {d.cajero}</p> : null}
-      <footer className="mt-3 border-t border-linea-fuerte pt-2 text-center text-xs font-semibold text-tinta">{TEXTO_NO_FACTURA}</footer>
+      <PieMembrete m={m} className="mt-3"><p className="text-center font-semibold text-tinta">{TEXTO_NO_FACTURA}</p></PieMembrete>
     </article>
   );
 }

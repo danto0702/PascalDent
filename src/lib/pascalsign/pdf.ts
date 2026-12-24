@@ -1,3 +1,4 @@
+import { lineasMembrete, type Membrete } from "@/lib/membrete/membrete";
 import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
@@ -25,6 +26,8 @@ export type MetodoFirma = "dibujada" | "escrita";
 
 export interface DatosConsentimientoPdf {
   clinica: string;
+  /** Logotipo y datos de la clínica para el encabezado. Sin él, solo va el nombre. */
+  membrete?: Membrete;
   titulo: string;
   version: number;
   pacienteNombre: string;
@@ -116,7 +119,20 @@ export async function construirPdfBase(d: DatosConsentimientoPdf, instante: Date
   const nuevaPagina = () => { page = pdf.addPage([W, H]); y = MARGEN; };
   const texto = (t: string, size: number, font: PDFFont, color = TINTA, x = MARGEN) => page.drawText(aWinAnsi(t), { x, y: py(y + size), size, font, color });
 
-  texto(d.clinica, 10, bold, SUAVE); y += 16;
+  // Membrete: logotipo a la izquierda y, al lado, el nombre y los datos. Si la imagen no se puede leer, el documento sale sin ella.
+  const logo = d.membrete?.logo ? await pdf.embedPng(d.membrete.logo).catch(() => null) : null;
+  let xTexto = MARGEN, altoLogo = 0;
+  if (logo) {
+    const k = Math.min(140 / logo.width, 54 / logo.height);
+    altoLogo = logo.height * k;
+    page.drawImage(logo, { x: MARGEN, y: py(y + altoLogo), width: logo.width * k, height: altoLogo });
+    xTexto = MARGEN + logo.width * k + 14;
+  }
+  const anchoTexto = W - MARGEN - xTexto;
+  const arribaMembrete = y;
+  for (const l of envolver(d.clinica, bold, 13, anchoTexto)) { texto(l, 13, bold, TINTA, xTexto); y += 16; }
+  for (const l of d.membrete ? lineasMembrete(d.membrete) : []) for (const r of envolver(l, helv, 8.5, anchoTexto)) { texto(r, 8.5, helv, SUAVE, xTexto); y += 11; }
+  y = Math.max(y, arribaMembrete + altoLogo) + 14;
   for (const l of envolver(d.titulo, bold, 15, ANCHO_TEXTO)) { texto(l, 15, bold); y += 20; }
   page.drawLine({ start: { x: MARGEN, y: py(y) }, end: { x: W - MARGEN, y: py(y) }, thickness: 0.8, color: LINEA });
   y += 12;
@@ -153,6 +169,11 @@ export async function construirPdfBase(d: DatosConsentimientoPdf, instante: Date
   // Pie en cada página
   const total = pdf.getPageCount();
   pdf.getPages().forEach((p, i) => p.drawText(aWinAnsi(`${d.clinica} - ${d.tipoDocumento ?? "Consentimiento informado"} - Página ${i + 1} de ${total}`), { x: MARGEN, y: 28, size: 8, font: helv, color: SUAVE }));
+
+  if (d.membrete?.pie) {
+    const pie = envolver(d.membrete.pie, helv, 8, ANCHO_TEXTO).slice(0, 2).join("\n");
+    pdf.getPages().forEach((p) => p.drawText(pie, { x: MARGEN, y: 50, size: 8, lineHeight: 10, font: helv, color: SUAVE }));
+  }
 
   pdf.setTitle(aWinAnsi(d.titulo));
   pdf.setCreator("PascalDent");

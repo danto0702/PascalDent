@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BotonImprimir } from "@/components/historia/boton-imprimir";
 import { RecetaImpresion } from "@/components/historia/receta-impresion";
-import { cargarEncabezado, cargarHistoria, contextoHistoria } from "@/lib/historia/data.server";
+import { cargarHistoria, contextoHistoria } from "@/lib/historia/data.server";
 import { fechaHora } from "@/lib/historia/formato";
+import { cargarMembrete } from "@/lib/membrete/data.server";
 import { obtenerPaciente } from "@/lib/pacientes/data.server";
 
 export const metadata = { title: "Imprimir receta" };
@@ -19,7 +20,7 @@ export default async function ImprimirRecetaPage({ params }: { params: Promise<{
   // Imprimir también es abrir la historia: queda en la auditoría de lectura.
   const { error } = await ctx.supabase.rpc("log_record_access", { p_patient: id });
   if (error) notFound();
-  const [datos, clinica] = await Promise.all([cargarHistoria(ctx, id), cargarEncabezado(ctx)]);
+  const [datos, clinica] = await Promise.all([cargarHistoria(ctx, id), cargarMembrete(ctx.supabase, ctx.clinicId)]);
   const receta = datos.recetas.find((r) => r.id === recetaId);
   if (!receta) notFound();
   return (

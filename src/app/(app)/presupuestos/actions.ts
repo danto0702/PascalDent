@@ -5,12 +5,13 @@ import { leerFirmaPng, validarFirmante, type DatosFirmante } from "@/lib/histori
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
 import { obtenerPaciente } from "@/lib/pacientes/data.server";
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
+import { cargarMembrete } from "@/lib/membrete/data.server";
 import { construirPdfBase, firmarPdf, type DatosConsentimientoPdf, type MetodoFirma } from "@/lib/pascalsign/pdf";
 import { validarMotivo } from "@/lib/historia/entrada";
 import { mensajeDeBasePresupuesto } from "@/lib/presupuestos/errores";
 import type { DatosPresupuestos } from "@/lib/presupuestos/datos";
 import {
-  cargarConvenioPaciente, cargarConvenios, cargarEncabezadoClinica, cargarPlan, cargarPlanesPaciente, cargarProfesionales, cargarServicios, cargarTratamientosOdontograma,
+  cargarConvenioPaciente, cargarConvenios, cargarNombreClinica, cargarPlan, cargarPlanesPaciente, cargarProfesionales, cargarServicios, cargarTratamientosOdontograma,
   contextoPresupuestos, type ContextoPresupuestos,
 } from "@/lib/presupuestos/data.server";
 import { tituloPlan, textoAceptacion } from "@/lib/presupuestos/resumen";
@@ -38,12 +39,12 @@ async function contexto(patientId: string | null, nivel: "leer" | "crear" | "eje
 export async function armarDatos(ctx: ContextoPresupuestos, patientId: string): Promise<DatosPresupuestos | null> {
   const paciente = await obtenerPaciente(ctx.supabase, patientId);
   if (!paciente) return null;
-  const [planes, servicios, conv, convenioPaciente, profesionales, encabezado, tratamientosOdonto] = await Promise.all([
+  const [planes, servicios, conv, convenioPaciente, profesionales, clinica, tratamientosOdonto] = await Promise.all([
     cargarPlanesPaciente(ctx, patientId), cargarServicios(ctx, true), cargarConvenios(ctx), cargarConvenioPaciente(ctx, patientId),
-    cargarProfesionales(ctx), cargarEncabezadoClinica(ctx), cargarTratamientosOdontograma(ctx, patientId),
+    cargarProfesionales(ctx), cargarNombreClinica(ctx), cargarTratamientosOdontograma(ctx, patientId),
   ]);
   return {
-    planes, servicios, convenios: conv.convenios, preciosConvenio: conv.precios, convenioPaciente, profesionales, clinica: encabezado.clinica, acceso: ctx.acceso,
+    planes, servicios, convenios: conv.convenios, preciosConvenio: conv.precios, convenioPaciente, profesionales, clinica, acceso: ctx.acceso,
     paciente: { nombre: nombreCompleto(paciente), telefono: paciente.telefono_movil, documento: `${TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} ${documentoLegible(paciente.numero_documento)}` },
     tratamientosOdonto, puedeTraerOdonto: ctx.historia.puedeLeer && ctx.historia.odontograma,
   };
@@ -254,12 +255,12 @@ export async function aceptarPresupuesto(patientId: string, planId: string, entr
     const png = leerFirmaPng(entrada.firma, "La firma del paciente");
     if (!png.ok) return { ok: false, error: png.error };
     const metodo: MetodoFirma = (METODOS as readonly unknown[]).includes(entrada.metodo) ? (entrada.metodo as MetodoFirma) : "dibujada";
-    const encabezado = await cargarEncabezadoClinica(ctx);
+    const membrete = await cargarMembrete(ctx.supabase, ctx.clinicId);
     const documento = `${TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} ${documentoLegible(paciente.numero_documento)}`;
     const datosPdf: DatosConsentimientoPdf = {
-      clinica: encabezado.clinica, titulo: `Aceptación del ${tituloPlan(plan).toLowerCase()}`, version: plan.version, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documento,
+      clinica: membrete.clinica, membrete, titulo: `Aceptación del ${tituloPlan(plan).toLowerCase()}`, version: plan.version, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documento,
       firmante: firmante.datos, profesionalNombre: plan.profesional_nombre, profesionalRegistro: null,
-      texto: textoAceptacion({ clinica: encabezado.clinica, paciente: firmante.datos.tipo === "paciente" ? firmante.datos.nombre : nombreCompleto(paciente), documento: firmante.datos.tipo === "paciente" ? `documento ${firmante.datos.documento}` : documento, plan, items: plan.items }),
+      texto: textoAceptacion({ clinica: membrete.clinica, paciente: firmante.datos.tipo === "paciente" ? firmante.datos.nombre : nombreCompleto(paciente), documento: firmante.datos.tipo === "paciente" ? `documento ${firmante.datos.documento}` : documento, plan, items: plan.items }),
       nombreArchivo: `presupuesto-${plan.numero}-v${plan.version}-${paciente.numero_documento}.pdf`,
       tipoDocumento: "Aceptación de presupuesto", rotuloProfesional: "Profesional responsable",
     };

@@ -1,5 +1,5 @@
 import { EnlacesLegales } from "@/components/legal/enlaces";
-import { BadgeCheck, CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
 import { contextoCobros } from "@/lib/cobros/data.server";
@@ -38,6 +38,7 @@ export default async function ConfiguracionPage() {
         <h1 className="text-2xl font-bold text-marino-900">Configuración</h1>
         <p className="mt-1 text-base text-tinta-suave">Ajusta cómo trabaja tu clínica. Cada módulo se configura por separado.</p>
       </header>
+      {esAdmin ? <Tarjeta href="/configuracion/clinica" icono={Building2} titulo="Datos y logotipo">Tu logotipo, NIT, dirección y contacto. Salen en todo lo que imprimes.</Tarjeta> : null}
       {agenda && esAdmin ? (
         <Tarjeta href="/configuracion/agenda" icono={CalendarDays} titulo="Agenda">Duración de las citas, horarios, motivos, profesionales, sobrecupo y mensaje de WhatsApp.</Tarjeta>
       ) : null}

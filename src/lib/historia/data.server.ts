@@ -150,18 +150,3 @@ async function cargarPlantillas(ctx: ContextoHistoria): Promise<PlantillaConsent
   const { data } = await ctx.supabase.from("consent_templates").select("id, codigo, titulo, cuerpo, version, activo, revision_legal_pendiente").order("titulo");
   return (data ?? []) as PlantillaConsentimiento[];
 }
-
-export interface EncabezadoClinica {
-  clinica: string;
-  direccion: string | null;
-  telefono: string | null;
-}
-
-/** Nombre de la clínica y, si hay, dirección y teléfono de su primera sede (para el encabezado de lo que se imprime). */
-export async function cargarEncabezado(ctx: ContextoHistoria): Promise<EncabezadoClinica> {
-  const [c, b] = await Promise.all([
-    ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
-    ctx.supabase.from("branches").select("address, phone").eq("clinic_id", ctx.clinicId).order("created_at").limit(1).maybeSingle(),
-  ]);
-  return { clinica: (c.data?.name as string | undefined) ?? "Clínica", direccion: (b.data?.address as string | null) ?? null, telefono: (b.data?.phone as string | null) ?? null };
-}

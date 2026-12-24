@@ -5,8 +5,9 @@ import { LinkButton } from "@/components/ui/link-button";
 import { BotonImprimir } from "@/components/historia/boton-imprimir";
 import { ConsentimientoImpresion, type ConsentimientoCompleto } from "@/components/historia/consentimiento-impresion";
 import { hashDocumento, sha256Hex } from "@/lib/historia/consentimiento";
-import { cargarEncabezado, cargarHistoria, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
+import { cargarHistoria, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
 import { fechaHora } from "@/lib/historia/formato";
+import { cargarMembrete } from "@/lib/membrete/data.server";
 import { obtenerPaciente } from "@/lib/pacientes/data.server";
 
 export const metadata = { title: "Consentimiento informado" };
@@ -45,7 +46,7 @@ export default async function ImprimirConsentimientoPage({ params }: { params: P
   const [fila, anul, clinica, datos] = await Promise.all([
     ctx.supabase.from("patient_consents").select("*").eq("id", consId).eq("patient_id", id).maybeSingle(),
     ctx.supabase.from("consent_voids").select("motivo, created_at, created_by").eq("consent_id", consId).maybeSingle(),
-    cargarEncabezado(ctx),
+    cargarMembrete(ctx.supabase, ctx.clinicId),
     cargarHistoria(ctx, id),
   ]);
   const c = fila.data as (ConsentimientoCompleto & { firma_paciente_path: string | null; firma_profesional_path: string | null }) | null;

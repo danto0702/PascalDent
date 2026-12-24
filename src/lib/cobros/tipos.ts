@@ -56,6 +56,8 @@ export interface CuentaPaciente {
 
 /** Copia inmutable de lo que dice el recibo (receipts.datos). */
 export interface DatosRecibo {
+  /** Membrete con que se emitió. Falta o viene vacío si la clínica aún no lo había configurado. */
+  membrete?: { razon_social?: string | null; nit?: string | null; ciudad?: string | null; correo?: string | null; web?: string | null; pie?: string | null; logo_path?: string | null };
   clinica: string;
   direccion: string | null;
   telefono: string | null;
@@ -85,6 +87,8 @@ export interface Recibo {
   payment_id: string;
   patient_id: string;
   datos: DatosRecibo;
+  /** Logotipo incrustado (data URL); solo se carga al mostrar un recibo, no en las listas. */
+  logo?: string | null;
 }
 
 export interface SesionCaja {

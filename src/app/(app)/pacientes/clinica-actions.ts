@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { leerFirmaPng, rellenarPlantilla, validarFirmante, validarPlantilla, type DatosFirmante } from "@/lib/historia/consentimiento";
 import { cargarHistoria, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
 import { cargarConsentimientosRecepcion, contextoFirmaRecepcion, type DatosRecepcion } from "@/lib/historia/recepcion.server";
+import { cargarMembrete } from "@/lib/membrete/data.server";
 import { construirPdfBase, firmarPdf, leerPdf, type DatosConsentimientoPdf, type FirmaParaPdf, type MetodoFirma } from "@/lib/pascalsign/pdf";
 import { abrir, cancelarEnvio, configPascalSign, crearEnvio, enlaceDeFirma, ErrorPascalSign, estadoEnvio, sellar, traerFirmado } from "@/lib/pascalsign/remoto";
 import { validarMotivo } from "@/lib/historia/entrada";
@@ -127,7 +128,7 @@ async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: str
   const [paciente, plantilla, clinica, perfil, prof] = await Promise.all([
     obtenerPaciente(ctx.supabase, patientId),
     ctx.supabase.from("consent_templates").select("id, codigo, titulo, cuerpo, version, activo").eq("id", plantillaId).maybeSingle(),
-    ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
+    cargarMembrete(ctx.supabase, ctx.clinicId),
     ctx.supabase.from("profiles").select("full_name").eq("user_id", ctx.userId).maybeSingle(),
     ctx.supabase.from("professionals").select("nombre, registro_profesional").eq(profesionalId ? "id" : "profile_id", profesionalId ?? ctx.userId).eq("activo", true).maybeSingle(),
   ]);
@@ -135,7 +136,7 @@ async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: str
   if (profesionalId && !prof.data) return { error: "Elige el profesional que atiende al paciente." } as const;
   const p = plantilla.data;
   if (!p || !p.activo) return { error: "Ese consentimiento no existe o está desactivado." } as const;
-  const nombreClinica = (clinica.data?.name as string | undefined) ?? "la clínica";
+  const nombreClinica = clinica.clinica;
   const profesionalNombre = (prof.data?.nombre as string | undefined) ?? (perfil.data?.full_name as string | null) ?? null;
   const documentoPaciente = `${TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} ${documentoLegible(paciente.numero_documento)}`;
   const texto = rellenarPlantilla(p.cuerpo as string, {
@@ -143,7 +144,7 @@ async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: str
     profesional: profesionalNombre ?? "el profesional tratante", fecha: soloFecha(new Date().toISOString()),
   });
   const datosPdf: DatosConsentimientoPdf = {
-    clinica: nombreClinica, titulo: p.titulo as string, version: p.version as number, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documentoPaciente,
+    clinica: nombreClinica, membrete: clinica, titulo: p.titulo as string, version: p.version as number, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documentoPaciente,
     firmante: firmante.datos, profesionalNombre, profesionalRegistro: (prof.data?.registro_profesional as string | null | undefined) ?? null, texto,
     nombreArchivo: `${(p.codigo as string)}-${paciente.numero_documento}.pdf`,
   };

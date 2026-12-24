@@ -96,4 +96,13 @@ describe("PDF del consentimiento (método PascalSign)", () => {
   it("aWinAnsi cambia los signos tipográficos y quita lo que la fuente no dibuja", () => {
     expect(aWinAnsi("“hola” — ñandú… ✓ 😀")).toBe('"hola" - ñandú...  ');
   });
+
+  it("lleva el membrete, y un logotipo dañado no impide firmar", async () => {
+    const membrete = { clinica: "Clínica K", razonSocial: "K SAS", nit: "800197268", direccion: "Calle 1", ciudad: "Cúcuta", telefono: "300", correo: "a@k.co", web: null, pie: "Gracias por confiar en nosotros. ".repeat(7), logo: `data:image/png;base64,${Buffer.from(pngFirma(400, 100)).toString("base64")}` };
+    const con = await construirPdfBase({ ...datos, membrete }, instante);
+    const roto = await construirPdfBase({ ...datos, membrete: { ...membrete, logo: "data:image/png;base64,AAAA" } }, instante);
+    expect(con.sha256).toBe((await construirPdfBase({ ...datos, membrete }, instante)).sha256);
+    expect(con.sha256).not.toBe(roto.sha256);
+    expect((await firmarPdf(roto, { ...datos, membrete }, [{ rol: "paciente", png: pngFirma(), metodo: "dibujada", id: "x", nombre: "Ana" }], instante)).paginas).toBe(roto.paginas + 1);
+  });
 });

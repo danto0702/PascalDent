@@ -16,7 +16,7 @@ export interface Resumen {
   cartera?: { deuda_total: number; pacientes_con_deuda: number; cuotas_vencidas: number; valor_vencido: number };
   presupuestos?: { esperando_respuesta: number; por_vencer: number };
   mes?: { desde: string; hasta: string; anterior_desde: string; anterior_hasta: string; recaudo?: number; recaudo_anterior?: number; pacientes_nuevos?: number };
-  pasos?: { profesionales?: boolean; servicios?: boolean; pacientes?: boolean; citas?: boolean };
+  pasos?: { profesionales?: boolean; servicios?: boolean; pacientes?: boolean; citas?: boolean; membrete?: boolean };
 }
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -75,6 +75,7 @@ export interface Paso {
 const PASOS: ReadonlyArray<Omit<Paso, "listo">> = [
   { clave: "profesionales", titulo: "Agrega a los profesionales", detalle: "Quienes atienden. También revisa aquí el horario de la agenda.", href: "/configuracion/agenda" },
   { clave: "servicios", titulo: "Escribe los servicios y sus precios", detalle: "Con ellos se arman los presupuestos.", href: "/configuracion/servicios" },
+  { clave: "membrete", titulo: "Sube tu logotipo y tus datos", detalle: "Salen en los recibos, presupuestos, fórmulas e historias.", href: "/configuracion/clinica" },
   { clave: "pacientes", titulo: "Registra el primer paciente", detalle: "También puedes importar tu lista desde Excel.", href: "/pacientes/nuevo", guia: "paciente" },
   { clave: "citas", titulo: "Agenda la primera cita", detalle: "Elige profesional, hora y paciente.", href: "/agenda", guia: "agendar" },
 ];

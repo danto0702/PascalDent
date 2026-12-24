@@ -1,4 +1,6 @@
-import Image from "next/image";
+import type { Membrete } from "@/lib/membrete/membrete";
+import { PieMembrete } from "@/components/membrete/membrete";
+import { EncabezadoImpresion } from "./encabezado-impresion";
 import { calcularEstado, etiquetaSuperficie, listaCronologica, TIPO_LABEL } from "@/lib/historia/odontograma";
 import { fechaHora, soloFecha } from "@/lib/historia/formato";
 import type { DatosHistoria } from "@/lib/historia/tipos";
@@ -17,7 +19,7 @@ function Titulo({ children }: { children: React.ReactNode }) {
 }
 
 /** Vista de impresión de la historia (CSS print): clínica, paciente, anamnesis vigente, odontograma y entradas. */
-export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impresoEn }: { clinica: string; paciente: PacienteFila; datos: DatosHistoria; impresoPor: string; impresoEn: string }) {
+export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impresoEn }: { clinica: Membrete; paciente: PacienteFila; datos: DatosHistoria; impresoPor: string; impresoEn: string }) {
   const vigente = datos.versiones[0] ?? null;
   const actual = calcularEstado(datos.entradas);
   const inicial = calcularEstado(datos.entradas, { inicial: true });
@@ -29,14 +31,7 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
 
   return (
     <article className="mx-auto max-w-[210mm] bg-superficie p-6 text-tinta print:p-0">
-      <header className="flex items-center gap-4 border-b border-linea-fuerte pb-3">
-        <Image src="/brand/logo-app.png" alt="Logo" width={56} height={56} className="size-14 rounded-[10px]" />
-        <div className="flex-1">
-          <p className="text-2xl font-bold text-marino-900">{clinica}</p>
-          <p className="text-base text-tinta-suave">Historia clínica</p>
-        </div>
-        <p className="datos text-right text-sm text-tinta-suave">Impresa el {impresoEn}<br />por {impresoPor}</p>
-      </header>
+      <EncabezadoImpresion clinica={clinica} titulo="Historia clínica" derecha={<>Impresa el {impresoEn}<br />por {impresoPor}</>} />
 
       <section aria-label="Datos del paciente" className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-base">
         <p className="col-span-2 text-xl font-bold">{nombreCompleto(paciente)}</p>
@@ -148,9 +143,9 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
         </>
       ) : null}
 
-      <footer className="mt-8 border-t border-linea-fuerte pt-2 text-xs text-tinta-suave">
+      <PieMembrete m={clinica} className="mt-8">
         Documento generado desde PascalDent. La historia clínica es inalterable y trazable (Resolución 1995 de 1999): las correcciones constan como notas aclaratorias.
-      </footer>
+      </PieMembrete>
     </article>
   );
 }

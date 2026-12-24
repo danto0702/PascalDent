@@ -10,7 +10,7 @@ select pg_temp.check('toda tabla de clínica tiene el disparador', not exists (
     and (c.relname = 'clinics' or exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'clinic_id' and not a.attisdropped))
     and c.relname not in ('audit_log', 'clinic_subscriptions', 'subscription_payments')
     and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'aa_solo_consulta' and t.tgenabled = 'O')));
-select pg_temp.check('las 5 subidas de archivos lo revisan', (select count(*) = 5 from pg_policies where schemaname = 'storage' and cmd = 'INSERT' and policyname like 'pascaldent%' and with_check like '%solo_consulta%'));
+select pg_temp.check('las 6 subidas de archivos lo revisan', (select count(*) = 6 from pg_policies where schemaname = 'storage' and cmd = 'INSERT' and policyname like 'pascaldent%' and with_check like '%solo_consulta%'));
 
 insert into auth.users (id, email) values ('20202020-0000-0000-0000-000000000001', 'a@z'), ('20202020-0000-0000-0000-000000000003', 'c@z'), ('20202020-0000-0000-0000-000000000004', 'd@z');
 insert into pascaldent.clinics (id, name, slug, plan_id, ui_mode_code) select v.i::uuid, v.s, v.s, p.id, 'completo' from pascaldent.plans p,

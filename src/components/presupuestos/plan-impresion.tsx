@@ -1,6 +1,7 @@
 import { EncabezadoImpresion, DatosPacienteImpresion } from "@/components/historia/encabezado-impresion";
 import { fechaHora } from "@/lib/historia/formato";
-import type { EncabezadoClinicaPresupuesto } from "@/lib/presupuestos/data.server";
+import type { Membrete } from "@/lib/membrete/membrete";
+import { PieMembrete } from "@/components/membrete/membrete";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { ESTADO_ITEM_LABEL, ESTADO_PLAN_LABEL } from "@/lib/presupuestos/estados";
 import { fechaLargaIso, tituloPlan, ubicacionItem } from "@/lib/presupuestos/resumen";
@@ -8,7 +9,7 @@ import type { PlanCompleto } from "@/lib/presupuestos/tipos";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 
 /** Presupuesto imprimible: encabezado de la clínica, paciente, servicios, totales y, si existe, la aceptación con su firma. */
-export function PlanImpresion({ clinica, paciente, plan, firmaDataUrl, impresoEn }: { clinica: EncabezadoClinicaPresupuesto; paciente: PacienteFila; plan: PlanCompleto; firmaDataUrl: string | null; impresoEn: string }) {
+export function PlanImpresion({ clinica, paciente, plan, firmaDataUrl, impresoEn }: { clinica: Membrete; paciente: PacienteFila; plan: PlanCompleto; firmaDataUrl: string | null; impresoEn: string }) {
   const items = plan.items.filter((i) => i.estado !== "anulado");
   const a = plan.aceptacion;
   return (
@@ -75,9 +76,9 @@ export function PlanImpresion({ clinica, paciente, plan, firmaDataUrl, impresoEn
           </div>
         )}
       </section>
-      <footer className="mt-8 border-t border-linea-fuerte pt-2 text-xs text-tinta-suave">
+      <PieMembrete m={clinica} className="mt-8">
         Documento generado desde PascalDent el {impresoEn}. Los valores están en pesos colombianos (COP). Este presupuesto no es una factura.
-      </footer>
+      </PieMembrete>
     </article>
   );
 }

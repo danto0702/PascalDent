@@ -1,5 +1,6 @@
 import "server-only";
 import { getSessionState } from "@/lib/auth.server";
+import { cargarFilaMembrete, cargarLogo } from "@/lib/membrete/data.server";
 import type { Supabase } from "@/lib/pacientes/data.server";
 import { calcularAccesoCobros, type AccesoCobros } from "./acceso";
 import { COLUMNAS_CUENTA, type CuentaCobro } from "./cuentas";
@@ -92,7 +93,12 @@ export async function cargarCuentasPorCobrar(ctx: ContextoCobros): Promise<Cuent
 const COLUMNAS_RECIBO = "id, numero, estado, created_at, anulado_en, anulado_motivo, payment_id, patient_id, datos";
 export async function cargarRecibo(ctx: ContextoCobros, id: string): Promise<Recibo | null> {
   const { data } = await ctx.supabase.from("receipts").select(COLUMNAS_RECIBO).eq("id", id).maybeSingle();
-  return data ? ({ ...(data as unknown as Recibo), numero: n((data as { numero: unknown }).numero) }) : null;
+  if (!data) return null;
+  const r = data as unknown as Recibo;
+  // El logotipo es el que tenía la clínica al cobrar; si entonces no había configurado su membrete, se usa el actual.
+  const guardado = r.datos.membrete?.logo_path;
+  const ruta = guardado !== undefined ? guardado : (await cargarFilaMembrete(ctx.supabase, ctx.clinicId)).fila?.logo_path;
+  return { ...r, numero: n(r.numero), logo: await cargarLogo(ctx.supabase, ruta) };
 }
 
 /** Busca recibos por número o por nombre del paciente (los más recientes primero). */

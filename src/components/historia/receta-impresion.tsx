@@ -1,11 +1,12 @@
 import { fechaHora, soloFecha } from "@/lib/historia/formato";
-import type { EncabezadoClinica } from "@/lib/historia/data.server";
+import type { Membrete } from "@/lib/membrete/membrete";
+import { PieMembrete } from "@/components/membrete/membrete";
 import type { Receta } from "@/lib/historia/tipos";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { DatosPacienteImpresion, EncabezadoImpresion } from "./encabezado-impresion";
 
 /** Receta imprimible (CSS print, media carta o carta): encabezado de la clínica, paciente, medicamentos y firma del profesional. */
-export function RecetaImpresion({ clinica, paciente, receta, impresoEn }: { clinica: EncabezadoClinica; paciente: PacienteFila; receta: Receta; impresoEn: string }) {
+export function RecetaImpresion({ clinica, paciente, receta, impresoEn }: { clinica: Membrete; paciente: PacienteFila; receta: Receta; impresoEn: string }) {
   return (
     <article className="relative mx-auto max-w-[210mm] bg-superficie p-6 text-tinta print:p-0">
       <EncabezadoImpresion clinica={clinica} titulo="Fórmula médica odontológica" derecha={<>Receta N.º {receta.consecutivo}<br />{soloFecha(receta.created_at)}</>} />
@@ -39,9 +40,9 @@ export function RecetaImpresion({ clinica, paciente, receta, impresoEn }: { clin
         <p className="font-bold">{receta.profesional_nombre ?? "Profesional"}</p>
         <p>Odontólogo(a){receta.profesional_registro ? <> · Registro profesional <span className="datos">{receta.profesional_registro}</span></> : <span className="text-tinta-suave"> · (sin registro profesional en el sistema)</span>}</p>
       </div>
-      <footer className="mt-8 border-t border-linea-fuerte pt-2 text-xs text-tinta-suave">
+      <PieMembrete m={clinica} className="mt-8">
         Documento generado desde PascalDent el {impresoEn}. Receta N.º {receta.consecutivo}: no se edita; si hay un error se anula y se emite otra.
-      </footer>
+      </PieMembrete>
     </article>
   );
 }

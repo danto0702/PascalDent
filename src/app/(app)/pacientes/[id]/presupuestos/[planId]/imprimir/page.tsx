@@ -4,8 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { BotonImprimir } from "@/components/historia/boton-imprimir";
 import { PlanImpresion } from "@/components/presupuestos/plan-impresion";
 import { fechaHora } from "@/lib/historia/formato";
+import { cargarMembrete } from "@/lib/membrete/data.server";
 import { obtenerPaciente } from "@/lib/pacientes/data.server";
-import { cargarEncabezadoClinica, cargarPlan, contextoPresupuestos } from "@/lib/presupuestos/data.server";
+import { cargarPlan, contextoPresupuestos } from "@/lib/presupuestos/data.server";
 
 export const metadata = { title: "Imprimir presupuesto" };
 
@@ -16,7 +17,7 @@ export default async function ImprimirPresupuestoPage({ params }: { params: Prom
   if (!ctx.acceso.puedeLeer) notFound();
   const paciente = await obtenerPaciente(ctx.supabase, id);
   if (!paciente) notFound();
-  const [plan, clinica] = await Promise.all([cargarPlan(ctx, id, planId), cargarEncabezadoClinica(ctx)]);
+  const [plan, clinica] = await Promise.all([cargarPlan(ctx, id, planId), cargarMembrete(ctx.supabase, ctx.clinicId)]);
   if (!plan) notFound();
   let firma: string | null = null;
   if (plan.aceptacion?.con_firma) {

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- las firmas son data URL descargadas del bucket privado; next/image no aplica. */
 import { fechaHora } from "@/lib/historia/formato";
-import type { EncabezadoClinica } from "@/lib/historia/data.server";
+import type { Membrete } from "@/lib/membrete/membrete";
+import { PieMembrete } from "@/components/membrete/membrete";
 import type { Anulacion } from "@/lib/historia/tipos";
 import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { SelloPascalSign } from "@/components/pascalsign/marca";
@@ -39,7 +40,7 @@ export interface VerificacionConsentimiento {
 
 /** Consentimiento firmado, listo para imprimir o guardar en PDF: texto exacto, firmas, datos del firmante y hash verificable. */
 export function ConsentimientoImpresion({ clinica, paciente, c, firmaPaciente, firmaProfesional, verificacion, impresoEn }: {
-  clinica: EncabezadoClinica; paciente: PacienteFila; c: ConsentimientoCompleto; firmaPaciente: string | null; firmaProfesional: string | null; verificacion: VerificacionConsentimiento; impresoEn: string;
+  clinica: Membrete; paciente: PacienteFila; c: ConsentimientoCompleto; firmaPaciente: string | null; firmaProfesional: string | null; verificacion: VerificacionConsentimiento; impresoEn: string;
 }) {
   return (
     <article className="mx-auto max-w-[210mm] bg-superficie p-6 text-tinta print:p-0">
@@ -97,9 +98,9 @@ export function ConsentimientoImpresion({ clinica, paciente, c, firmaPaciente, f
         <p className="mt-1">{verificacion.hashOk && verificacion.firmasOk ? "Verificado: el texto, las firmas y los datos del firmante coinciden con lo guardado al firmar." : "ATENCIÓN: no se pudo verificar que el documento coincida con lo guardado al firmar."}</p>
         <p className="text-tinta-suave">Versión {c.template_version} del texto. El hash se calcula con el texto exacto, la huella de la firma (o del PDF firmado), el nombre y documento de quien firma y la hora de la firma.</p>
       </section>
-      <footer className="mt-6 border-t border-linea-fuerte pt-2 text-xs text-tinta-suave">
+      <PieMembrete m={clinica} className="mt-6">
         Documento generado desde PascalDent el {impresoEn}. El consentimiento firmado es inalterable y trazable (Resolución 1995 de 1999): no se edita; si hay un error se anula con motivo.
-      </footer>
+      </PieMembrete>
     </article>
   );
 }

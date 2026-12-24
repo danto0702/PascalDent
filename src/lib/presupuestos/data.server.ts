@@ -133,12 +133,8 @@ export async function cargarTratamientosOdontograma(ctx: ContextoPresupuestos, p
     .map((e) => ({ entry_id: e.entry_id, diente: Number(e.diente), superficie: e.superficie, cups_codigo: e.cups_codigo }));
 }
 
-export interface EncabezadoClinicaPresupuesto { clinica: string; direccion: string | null; telefono: string | null }
-
-export async function cargarEncabezadoClinica(ctx: ContextoPresupuestos): Promise<EncabezadoClinicaPresupuesto> {
-  const [c, b] = await Promise.all([
-    ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
-    ctx.supabase.from("branches").select("address, phone").eq("clinic_id", ctx.clinicId).order("created_at").limit(1).maybeSingle(),
-  ]);
-  return { clinica: (c.data?.name as string | undefined) ?? "Clínica", direccion: (b.data?.address as string | null) ?? null, telefono: (b.data?.phone as string | null) ?? null };
+/** Solo el nombre: para los mensajes y los textos. Lo que se imprime usa cargarMembrete. */
+export async function cargarNombreClinica(ctx: ContextoPresupuestos): Promise<string> {
+  const { data } = await ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle();
+  return (data?.name as string | undefined) ?? "Clínica";
 }
