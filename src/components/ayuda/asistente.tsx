@@ -8,6 +8,7 @@ import { abrirFlor, anotarDuda, type DatosFlor } from "@/app/(app)/ayuda/actions
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { SALUDO } from "@/lib/ayuda/bienvenida";
 import { responder, type Respuesta } from "@/lib/ayuda/buscar";
 import { sugeridas, type Pregunta } from "@/lib/ayuda/preguntas";
 import { EVENTO_PREGUNTAR } from "@/lib/ayuda/senalar";
@@ -17,7 +18,6 @@ import { RespuestaAyuda } from "./respuesta";
 import { Senalador } from "./senalador";
 
 type Mensaje = { n: number; yo: string; r: Respuesta; anotada?: boolean; util?: "si" | "no" };
-const SALUDO = "pd-flor-saludo";
 const opcion = "flex min-h-11 w-full items-center gap-2 rounded-lg border border-marino-300 bg-superficie px-3.5 py-2 text-left text-base font-semibold text-marino-900 hover:bg-amarillo-50";
 
 /** Pascalia, la asistente de PascalDent: siempre a la mano. Responde con textos revisados; nada de lo escrito sale a otro servicio. */
@@ -36,7 +36,7 @@ export function Asistente() {
   const lista = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => { try { if (!localStorage.getItem(SALUDO)) setSaludo(true); } catch { /* sin almacenamiento no se saluda */ } }, 1500);
+    const t = setTimeout(() => { try { if (!localStorage.getItem(SALUDO) && !document.querySelector("dialog[open]")) setSaludo(true); } catch { /* sin almacenamiento no se saluda */ } }, 1500);
     return () => clearTimeout(t);
   }, []);
   const saludada = useCallback(() => { setSaludo(false); try { localStorage.setItem(SALUDO, "1"); } catch { /* igual se cierra */ } }, []);

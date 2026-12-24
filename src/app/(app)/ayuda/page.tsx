@@ -66,6 +66,10 @@ export default async function AyudaPage({ searchParams }: { searchParams: Promis
           </section>
         )}
         <PreguntasFrecuentes acceso={acceso} guias={ids} />
+        <section aria-label="Conocer PascalDent" className="flex flex-wrap gap-x-6 gap-y-1">
+          <Link href="/recorrido?desde=ayuda" className="enlace inline-flex min-h-11 items-center text-base font-semibold">Ver el recorrido de un día</Link>
+          <Link href="/inicio?bienvenida=1" className="enlace inline-flex min-h-11 items-center text-base font-semibold">Abrir la bienvenida otra vez</Link>
+        </section>
         {perfil ? (
           <details className="rounded-lg border border-linea-fuerte bg-superficie">
             <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-bold text-marino-900">Qué puede hacer tu usuario</summary>

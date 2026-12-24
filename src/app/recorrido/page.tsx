@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "Recorre un día en un consultorio odontológico con PascalDent: agenda, historia clínica, presupuestos, abonos y caja.",
 };
 
-export default function RecorridoPage() {
-  return <Recorrido />;
+export default async function RecorridoPage({ searchParams }: { searchParams: Promise<{ desde?: string | string[] }> }) {
+  const { desde } = await searchParams;
+  return <Recorrido volver={desde === "inicio" ? "/inicio" : desde === "ayuda" ? "/ayuda" : undefined} />;
 }

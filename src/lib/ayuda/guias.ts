@@ -182,6 +182,12 @@ export function guiasPara(rol: string | null, activas: Readonly<Record<string, b
 }
 
 /** Primero las de la pantalla de donde viene la persona. «/pacientes/» es una ficha; «/pacientes», la lista. */
+/** Primer tutorial del trabajo diario que falta por ver: al odontólogo, la historia clínica; a los demás, el primero de su lista. */
+export function guiaBasica(guias: readonly Guia[], hechas: readonly string[], rol: string | null): Guia | undefined {
+  const faltan = guias.filter((g) => !hechas.includes(g.id));
+  return (rol === "profesional" ? faltan.find((g) => g.id === "historia") : undefined) ?? faltan.find((g) => g.bloque === "El día a día") ?? faltan[0];
+}
+
 export function separarPorPantalla(guias: readonly Guia[], desde: string | undefined): { deAqui: Guia[]; otras: Guia[] } {
   const lugar = !desde ? "" : /^\/pacientes\/[0-9a-f-]{36}/.test(desde) ? "/pacientes/" : `/${desde.split("/")[1] ?? ""}`;
   const deAqui = guias.filter((g) => g.pantallas.includes(lugar));

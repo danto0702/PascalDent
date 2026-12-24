@@ -14,7 +14,7 @@ const amarillo = "inline-flex min-h-12 items-center justify-center gap-2 rounded
 const claro = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-marino-300 px-5 text-lg font-semibold text-white no-underline hover:bg-white/10 disabled:opacity-40";
 
 /** Presentación pública: un día en una clínica inventada. Se maneja con botones, flechas del teclado o la barra de horas. */
-export function Recorrido() {
+export function Recorrido({ volver }: { /** Quien ya es usuario vuelve a la aplicación; no se le invita a comprar. */ volver?: "/inicio" | "/ayuda" }) {
   const [i, setI] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
   const horas = useRef<HTMLOListElement>(null);
@@ -52,7 +52,7 @@ export function Recorrido() {
         <Image src="/brand/logo-app.png" alt="" width={44} height={44} priority className="size-11 rounded-[10px]" />
         <span className="flex-1 text-xl font-bold">PascalDent</span>
         <button type="button" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold hover:bg-white/10 lg:flex"><Maximize aria-hidden="true" className="size-5" />Pantalla completa</button>
-        <Link href="/login" className="flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">Entrar</Link>
+        <Link href={volver ?? "/login"} className="flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">{volver ? "Salir" : "Entrar"}</Link>
       </header>
 
       <main className="flex flex-1 items-center px-4 py-4 lg:px-10">
@@ -85,7 +85,7 @@ export function Recorrido() {
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl">
-            <h1 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-[2.5rem] leading-[1.08] font-bold text-balance lg:text-[4rem]">Mañana puede ser así en tu consultorio</h1>
+            <h1 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-[2.5rem] leading-[1.08] font-bold text-balance lg:text-[4rem]">{volver ? "Así es un día con PascalDent" : "Mañana puede ser así en tu consultorio"}</h1>
             <ul className="mt-7 grid gap-3 text-xl text-marino-50">
               <li><strong className="text-white">Solo lo que usas.</strong> Las funciones que no necesitas se apagan y no estorban.</li>
               <li><strong className="text-white">Computador y celular.</strong> Funciona en el navegador y se puede instalar.</li>
@@ -93,8 +93,9 @@ export function Recorrido() {
               <li><strong className="text-white">Con guías adentro.</strong> Cada tarea se explica paso a paso, donde se necesita.</li>
             </ul>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={amarillo}><MessageCircle aria-hidden="true" className="size-5" />Escríbenos al 312 388 5012</a>
+              {volver ? <Link href="/ayuda/empezar" prefetch={false} className={amarillo}>Aprender lo básico<ArrowRight aria-hidden="true" className="size-5" /></Link> : <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={amarillo}><MessageCircle aria-hidden="true" className="size-5" />Escríbenos al 312 388 5012</a>}
               <button type="button" onClick={() => ir(0)} className={claro}>Ver de nuevo</button>
+              {volver ? <Link href={volver} className={claro}>{volver === "/inicio" ? "Ir a Inicio" : "Volver a Ayuda"}</Link> : null}
             </div>
           </div>
         )}
