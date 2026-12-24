@@ -1,5 +1,6 @@
 import { BadgeCheck, CalendarClock, Check, ChevronRight, CircleAlert, FileClock, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { AvisoInstalar } from "@/components/instalar/instalacion";
 import { Badge } from "@/components/ui/badge";
 import { ESTADO_LABEL, ESTADO_TONO } from "@/lib/agenda/estados";
 import { cn } from "@/lib/cn";
@@ -173,6 +174,7 @@ export function InicioView({ resumen }: { resumen: Resumen }) {
   return (
     <div className={cn("grid items-start gap-6", cifras && "lg:grid-cols-[minmax(0,1fr)_22rem]")}>
       <div className="grid min-w-0 gap-6">
+        <AvisoInstalar />
         {pasos.length ? <PrimerosPasos pasos={pasos} /> : null}
         {hayAtencion ? <Atencion lista={lista} /> : null}
         {resumen.agenda ? <AgendaHoy agenda={resumen.agenda} /> : null}

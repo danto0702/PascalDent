@@ -4,6 +4,7 @@ import { BadgeCheck, BookText, Building2, CalendarDays, Ellipsis, CircleHelp, Lo
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { BotonInstalar } from "@/components/instalar/instalacion";
 import { cn } from "@/lib/cn";
 import type { AppModule, ModuleIcon } from "@/lib/modules";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -124,6 +125,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
                   </li>
                 );
               })}
+              <li className="empty:hidden"><BotonInstalar className="flex min-h-12 items-center gap-3 text-base font-semibold text-marino-900 no-underline" /></li>
               <li>
                 <SignOutButton className="flex min-h-12 w-full items-center gap-3 text-base font-semibold text-peligro">
                   <LogOut aria-hidden="true" className="size-5" />

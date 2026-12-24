@@ -18,7 +18,7 @@ const REALES: Array<[string, string]> = [
   ["me equivoque en un pago", "anular-pago"], ["reimprimir un recibo", "recibo"], ["pagar el tratamiento en cuotas", "cuotas"], ["que pacientes me deben", "deben"], ["pago por verificar", "verificar"],
   ["paga mitad efectivo mitad tarjeta", "varios-medios"], ["hacen factura electronica?", "factura"], ["como genero rips", "rips"], ["el ministerio rechazo el rips", "rips-falta"], ["cuanto entro este mes", "reportes"],
   ["poner el logo de la clinica", "logotipo"], ["cambiar los precios", "servicios"], ["agregar otro odontologo", "profesional"], ["configurar nequi", "qr"], ["olvide la contraseña", "contrasena"],
-  ["crear usuario para la secretaria", "usuarios"], ["cuando se vence mi plan", "suscripcion"], ["cerrar sesion", "salir"], ["instalar en el iphone", "instalar"], ["funciona sin internet", "sin-internet"],
+  ["crear usuario para la secretaria", "usuarios"], ["cuando se vence mi plan", "suscripcion"], ["cerrar sesion", "salir"], ["instalar en el iphone", "instalar"], ["descargar la app en mi celular", "instalar"], ["funciona sin internet", "sin-internet"],
 ];
 
 describe("Pascalia entiende", () => {
@@ -74,5 +74,5 @@ describe("contenido", () => {
   });
 });
 
-/** Textos de Android, iPhone o de la ventana de impresión: no son de PascalDent. */
-const AJENAS = new Set(["Instalar aplicación", "Agregar a la pantalla principal", "Agregar a inicio", "Guardar como PDF"]);
+/** Textos de la ventana de impresión: no son de PascalDent. */
+const AJENAS = new Set(["Guardar como PDF"]);

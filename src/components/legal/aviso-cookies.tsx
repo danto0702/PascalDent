@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 
 const CLAVE = "pascaldent-aviso-cookies";
-const PUBLICAS = /^\/(login|recuperar|restablecer|legal)(\/|$)/;
+const PUBLICAS = /^\/($|(login|recuperar|restablecer|legal|instalar)(\/|$))/;
 const sinCambios = () => () => {};
 
 function yaVisto(): boolean {
