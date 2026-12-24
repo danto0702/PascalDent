@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { terminarGuia } from "@/app/(app)/ayuda/actions";
 import { Button } from "@/components/ui/button";
-import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/cn";
 import type { Guia } from "@/lib/ayuda/guias";
+import { mostrar } from "@/lib/ayuda/senalar";
 import { Captura } from "./captura";
 
 /** Una guía paso a paso. En computador se ven todos los pasos; en celular, uno a la vez. */
@@ -14,6 +15,8 @@ export function GuiaView({ guia }: { guia: Guia }) {
   const total = guia.pasos.length;
   const paso = guia.pasos[i];
   const ultimo = i === total - 1;
+  // Llegar al último paso cuenta como terminado. Si la red falla no se avisa: solo es el avance.
+  useEffect(() => { if (ultimo) terminarGuia(guia.id).catch(() => undefined); }, [ultimo, guia.id]);
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-8">
       <div className="grid gap-4">
@@ -37,7 +40,7 @@ export function GuiaView({ guia }: { guia: Guia }) {
         <div className="flex items-center gap-2 max-lg:sticky max-lg:top-16 max-lg:z-10 max-lg:-mx-4 max-lg:bg-hueso max-lg:px-4 max-lg:py-2">
           <Button variant="secundario" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Paso anterior"><ArrowLeft aria-hidden="true" className="size-5" /><span className="max-sm:sr-only">Anterior</span></Button>
           <span className="datos flex-1 text-center text-base text-tinta-suave lg:hidden">{i + 1} de {total}</span>
-          {ultimo ? <LinkButton href={guia.ruta}>Hacerlo ahora</LinkButton> : <Button onClick={() => setI(i + 1)}>Siguiente<ArrowRight aria-hidden="true" className="size-5" /></Button>}
+          {ultimo ? <Button onClick={() => mostrar(guia.ir)}>Hacerlo ahora</Button> : <Button onClick={() => setI(i + 1)}>Siguiente<ArrowRight aria-hidden="true" className="size-5" /></Button>}
         </div>
       </div>
       <figure>

@@ -1,24 +1,34 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { getSessionState } from "@/lib/auth.server";
+import { getSessionState, type SessionState } from "@/lib/auth.server";
 import { perfilDe, type Perfil } from "@/lib/perfiles";
 import { GUIAS, guiasPara, type Guia } from "./guias";
+import { PREGUNTAS, type Acceso } from "./preguntas";
 
-/** Guías según el rol y las funciones encendidas. El super administrador sin clínica las ve todas. */
-export async function misGuias(): Promise<Guia[]> {
-  const s = await getSessionState();
-  if (!s) redirect("/login");
+export interface MiAyuda { acceso: Acceso; guias: Guia[]; hechas: string[]; perfil: Perfil | null }
+
+/** Rol, funciones encendidas, tutoriales que le sirven y los que ya terminó. El super administrador sin clínica ve todo. */
+export async function cargarAyuda(s: SessionState): Promise<MiAyuda> {
   const clinic = s.profile?.clinic_id;
-  if (!clinic) return s.profile?.is_platform_admin ? [...GUIAS] : [];
-  const codigos = [...new Set(GUIAS.map((g) => g.feature))];
-  const activas = Object.fromEntries(await Promise.all(codigos.map(async (code) => [code, (await s.supabase.rpc("feature_enabled", { clinic, user: s.user.id, code })).data === true] as const)));
+  const codigos = [...new Set([...GUIAS, ...PREGUNTAS].flatMap((x) => (x.feature ? [x.feature] : [])))];
+  const avance = s.supabase.from("help_progress").select("guia");
+  if (!clinic) {
+    const todo = s.profile?.is_platform_admin === true;
+    const { data } = await avance;
+    return { acceso: { rol: todo ? "owner" : null, atiende: false, activas: Object.fromEntries(codigos.map((c) => [c, todo])) }, guias: todo ? guiasPara("owner", Object.fromEntries(codigos.map((c) => [c, true]))) : [], hechas: (data ?? []).map((x) => x.guia as string), perfil: null };
+  }
   const rol = s.profile?.roleCode ?? null;
-  return guiasPara(rol, activas, rol === "admin" && (await s.supabase.rpc("atiende_pacientes")).data === true);
+  const [funciones, atiende, hechas] = await Promise.all([
+    Promise.all(codigos.map(async (code) => [code, (await s.supabase.rpc("feature_enabled", { clinic, user: s.user.id, code })).data === true] as const)),
+    s.supabase.rpc("atiende_pacientes"),
+    avance,
+  ]);
+  const acceso: Acceso = { rol, atiende: atiende.data === true, activas: Object.fromEntries(funciones) };
+  return { acceso, guias: guiasPara(rol, acceso.activas, rol === "admin" && acceso.atiende), hechas: (hechas.data ?? []).map((x) => x.guia as string), perfil: rol ? perfilDe(rol, acceso.atiende) : null };
 }
 
-/** El perfil de quien está usando la app, para que sepa hasta dónde llega. */
-export async function miPerfil(): Promise<Perfil | null> {
+export async function miAyuda(): Promise<MiAyuda> {
   const s = await getSessionState();
-  const rol = s?.profile?.clinic_id ? s.profile.roleCode : null;
-  return s && rol ? perfilDe(rol, (await s.supabase.rpc("atiende_pacientes")).data === true) : null;
+  if (!s) redirect("/login");
+  return cargarAyuda(s);
 }

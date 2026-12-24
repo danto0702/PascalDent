@@ -46,7 +46,7 @@ export function SeccionMotivos({ motivos }: { motivos: Motivo[] }) {
         {motivos.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2">
             <Punto color={m.color} />
-            <span className={cn("min-w-0 flex-1 text-base font-semibold", !m.activo && "text-tinta-suave")}>{m.nombre}</span>
+            <span className={cn("min-w-32 flex-1 text-base font-semibold", !m.activo && "text-tinta-suave")}>{m.nombre}</span>
             <span className="datos text-base text-tinta">{m.duracion_min} min</span>
             {m.activo ? <Badge tone="exito">Activo</Badge> : <Badge>Inactivo</Badge>}
             <Button variant="fantasma" onClick={() => abrir(m)} aria-label={`Editar ${m.nombre}`}><Pencil aria-hidden="true" className="size-5" />Editar</Button>
@@ -95,7 +95,7 @@ export function SeccionProfesionales({ profesionales, cuentas }: { profesionales
         {profesionales.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2">
             <Punto color={p.color} />
-            <span className="min-w-0 flex-1">
+            <span className="min-w-40 flex-1">
               <span className={cn("block truncate text-base font-semibold", !p.activo && "text-tinta-suave")}>{p.nombre}</span>
               <span className="block truncate text-sm text-tinta-suave">{[p.especialidad, p.profile_id ? `Usuario: ${nombreCuenta(p.profile_id) ?? "vinculado"}` : "Sin usuario vinculado"].filter(Boolean).join(" · ")}</span>
             </span>

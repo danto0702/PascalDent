@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuiaView } from "@/components/ayuda/guia-view";
-import { misGuias } from "@/lib/ayuda/acceso.server";
+import { miAyuda } from "@/lib/ayuda/acceso.server";
 import { GUIAS } from "@/lib/ayuda/guias";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function GuiaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const guia = (await misGuias()).find((g) => g.id === id);
+  const guia = (await miAyuda()).guias.find((g) => g.id === id);
   if (!guia) notFound();
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 lg:p-8">

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { Asistente } from "@/components/ayuda/asistente";
 import { BottomNav, EnlaceAyuda, SignOutButton, TopNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
@@ -85,7 +86,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </SignOutButton>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-20 lg:pb-0 print:max-w-none print:pb-0">
+      <div className="mx-auto w-full max-w-[1440px] flex-1 pb-36 lg:pb-24 print:max-w-none print:pb-0">
         {shell.enPausa ? (
           <main className="mx-auto max-w-xl px-4 py-12">
             <h1 className="mb-4 text-3xl font-bold text-marino-900">Tu acceso está en pausa</h1>
@@ -110,6 +111,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
       </div>
       <div className="print:hidden"><BottomNav modules={modules} /></div>
+      {shell.enPausa ? null : <Asistente />}
     </div>
   );
 }

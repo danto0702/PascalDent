@@ -48,6 +48,25 @@ const T = {
   "caja-conteo": ["recepcion", async (p) => { await p.goto(`${U}/caja`); await p.click("button:has-text('Cerrar caja')"); await p.fill("#ci-v", "420000"); }, (p) => p.locator("#ci-v")],
   "caja-verificar": ["duena", (p) => p.goto(`${U}/caja?pestana=verificar`), (p) => p.locator("main button:has-text('llegó'), main button:has-text('Verificar'), main button:has-text('erific')").last()],
   reportes: ["duena", (p) => p.goto(`${U}/reportes`), (p) => p.locator("main dl").first()],
+  "logotipo-subir": ["duena", (p) => p.goto(`${U}/configuracion/clinica`), (p) => p.locator("label:has-text('logotipo')").first()],
+  "logotipo-vista": ["duena", async (p) => { await p.goto(`${U}/configuracion/clinica`); await p.setInputFiles("input[type=file]", "scripts/demo/logo-ejemplo.svg"); await p.getByLabel("Ciudad").fill("Cúcuta"); await p.getByLabel(/^Correo/).fill("citas@ejemplo.test"); await p.getByLabel(/^Frase/).fill("Gracias por confiar en nosotros"); }, (p) => p.locator("section[aria-label='Así se verá']")],
+  "profesional-agregar": ["duena", (p) => p.goto(`${U}/configuracion/agenda`), (p) => p.locator("button:has-text('Agregar profesional')")],
+  horario: ["duena", (p) => p.goto(`${U}/configuracion/agenda`), (p) => p.locator("button:has-text('Guardar horario')")],
+  "servicio-nuevo": ["duena", (p) => p.goto(`${U}/configuracion/servicios`), (p) => p.locator("button:has-text('Nuevo servicio')")],
+  "servicio-datos": ["duena", async (p) => { await p.goto(`${U}/configuracion/servicios`); await p.click("button:has-text('Nuevo servicio')"); await p.getByLabel(/Nombre del servicio/).fill("Blanqueamiento dental"); await p.fill("#sv-precio", "450000"); }, (p) => p.locator("#sv-precio")],
+  "qr-agregar": ["duena", (p) => p.goto(`${U}/configuracion/cuentas`), (p) => p.locator("button:has-text('Agregar cuenta o QR')")],
+  "qr-datos": ["duena", async (p) => { await p.goto(`${U}/configuracion/cuentas`); await p.click("button:has-text('Agregar cuenta o QR')"); await p.getByLabel("Nombre para tu equipo").fill("QR de recepción"); }, (p) => p.getByLabel("Nombre para tu equipo")],
+  "importar-boton": ["recepcion", (p) => p.goto(`${U}/pacientes`), (p) => p.locator("a:has-text('Importar desde Excel')")],
+  "importar-archivo": ["recepcion", (p) => p.goto(`${U}/pacientes/importar`), (p) => p.locator("section:has-text('2. Sube tu archivo'), div:has(> h2:text-is('2. Sube tu archivo'))").last()],
+  "cita-reprogramar": ["recepcion", async (p) => { await p.goto(`${U}/agenda?fecha=${manana()}`); await p.click("text=Felipe Amaya Cruz"); }, (p) => p.locator("[role=dialog] button:has-text('Reprogramar')")],
+  "cita-mover": ["recepcion", async (p) => { await p.goto(`${U}/agenda?fecha=${manana()}`); await p.click("text=Felipe Amaya Cruz"); await p.click("[role=dialog] button:has-text('Reprogramar')"); }, (p) => p.locator("[role=dialog] input[type=time]")],
+  "cita-cancelar": ["recepcion", async (p) => { await p.goto(`${U}/agenda?fecha=${manana()}`); await p.click("text=Felipe Amaya Cruz"); await p.click("[role=dialog] button:has-text('Cancelar cita')"); await p.fill("[role=dialog] textarea", "El paciente está de viaje"); }, (p) => p.locator("[role=dialog] textarea")],
+  "receta-nueva": ["doctor", async (p) => { await ficha(1, "historia")(p); await p.click("#panel-historia button:text-is('Recetas')"); }, (p) => p.locator("button:has-text('Nueva receta')")],
+  "receta-datos": ["doctor", async (p) => { await ficha(1, "historia")(p); await p.click("#panel-historia button:text-is('Recetas')"); await p.click("button:has-text('Nueva receta')"); await p.locator("[id^=rx-med-]").first().fill("Acetaminofén 500 mg"); }, (p) => p.locator("[id^=rx-med-]").first()],
+  "cuotas-boton": ["recepcion", ficha(5, "cuenta"), (p) => p.locator("button:has-text('Armar cuotas')").first()],
+  "cuotas-datos": ["recepcion", async (p) => { await ficha(5, "cuenta")(p); await p.locator("button:has-text('Armar cuotas')").first().click(); }, (p) => p.getByLabel("Número de cuotas")],
+  "rips-nuevo": ["duena", (p) => p.goto(`${U}/rips`), (p) => p.locator("a:has-text('Nuevo RIPS')").first()],
+  "rips-factura": ["duena", (p) => p.goto(`${U}/rips/nuevo`), (p) => p.locator("button:has-text('Buscar atenciones del periodo')")],
 };
 const DISP = { m: { width: 390, height: 780, dsf: 2 }, d: { width: 1200, height: 750, dsf: 1.5 } };
 const SALIDA = "src/lib/ayuda/capturas.json";
@@ -58,7 +77,7 @@ const b = await chromium.launch({ env: { ...process.env, LANGUAGE: "es_CO", LANG
 await Promise.all(Object.entries(DISP).flatMap(([d, v]) => ["duena", "doctor", "recepcion"].map(async (quien) => {
   const mios = ids.filter((i) => T[i][0] === quien); if (!mios.length) return;
   const c = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dsf, locale: "es-CO", timezoneId: "America/Bogota", reducedMotion: "reduce" });
-  await c.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "nextjs-portal{display:none!important}*{caret-color:transparent!important}"; document.head.append(s); }));
+  await c.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "nextjs-portal,[data-flor]{display:none!important}*{caret-color:transparent!important}"; document.head.append(s); }));
   const p = await c.newPage(); p.setDefaultTimeout(12000);
   await p.goto(`${U}/login`); await p.waitForTimeout(1500); await p.fill("input[autocomplete=username]", quien); await p.fill("input[type=password]", "demo-demo"); await p.click("button[type=submit]"); await p.waitForURL(/inicio/);
   const cookies = p.locator("button:has-text('Entendido')"); if (await cookies.count()) await cookies.first().click();

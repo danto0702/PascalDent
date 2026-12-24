@@ -330,7 +330,7 @@ export function FormularioPaciente({ config, modo, paciente, rips, municipios }:
           </span>
         </label>
         {paciente?.consentimiento_datos && paciente.consentimiento_fecha ? (
-          <p className="mt-2 pl-9 text-sm text-tinta-suave">Autorizado el {new Date(paciente.consentimiento_fecha).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })}.</p>
+          <p className="mt-2 pl-9 text-sm text-tinta-suave">Autorizado el {new Date(paciente.consentimiento_fecha).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long", year: "numeric" })}.</p>
         ) : null}
       </div>
 
