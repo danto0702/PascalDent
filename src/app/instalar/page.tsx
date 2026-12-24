@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/logo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,8 +12,7 @@ export default function InstalarPage() {
     <div className="flex flex-1 flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 lg:px-8">
-          <Image src="/brand/logo-app.png" alt="" width={44} height={44} priority className="size-11 rounded-[10px]" />
-          <Link href="/" className="inline-flex min-h-11 flex-1 items-center text-xl font-bold text-white no-underline">PascalDent</Link>
+          <div className="flex flex-1"><Link href="/" className="inline-flex"><Logo placa className="h-10 sm:h-12" /></Link></div>
           <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">Entrar</Link>
         </div>
       </header>

@@ -30,7 +30,7 @@ Consultorios pequeños y medianos; recepción con atención simultánea al telé
 - Sin decidir: precios de los planes en COP y proveedor de facturación DIAN (fase 2).
 
 ## Brand Commitments
-- Nombre: PascalDent, "by PascalIA". Logo: public/brand/logo-app.png (muela blanca con órbita azul marino sobre amarillo).
+- Nombre: PascalDent, "by PascalIA". Logo: public/brand/logo.svg («Pascal» amarillo, «Dent» azul marino, arco y «by PascalIA»); sobre azul marino va en placa blanca (`Logo placa`). Ícono de la aplicación: fondo amarillo, «Pascal» blanco y «Dent» azul (`scripts/marca/iconos.mjs`).
 - Colores del logo: amarillo #FDC303, azul marino #023867, blanco.
 - Personalidad: cercana y serena; lenguaje sencillo en español de Colombia; el amarillo como acento, no como fondo dominante.
 

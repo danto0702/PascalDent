@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 import { EnlacesLegales } from "@/components/legal/enlaces";
 import { LEGAL } from "@/lib/legal/empresa";
@@ -10,8 +10,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
     <div className="flex flex-1 flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3">
-          <Image src="/brand/logo-app.png" alt="" width={48} height={48} className="size-12 rounded-xl" />
-          <Link href="/legal" className="inline-flex min-h-11 items-center text-xl font-bold text-white no-underline">PascalDent</Link>
+          <Link href="/legal" className="inline-flex"><Logo placa className="h-10 sm:h-12" /></Link>
           <Link href="/" className="ml-auto inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">Ir a la aplicación</Link>
         </div>
       </header>

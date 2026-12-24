@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/logo";
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,8 +36,7 @@ export function VentaView() {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-superficie focus:p-3">Saltar al contenido</a>
       <header className="superficie-marino bg-marino-900 text-white">
         <div className={`${ancho} flex items-center gap-1 py-3`}>
-          <Image src="/brand/logo-app.png" alt="" width={44} height={44} priority className="mr-2 size-11 rounded-[10px]" />
-          <span className="flex-1 text-xl font-bold">PascalDent</span>
+          <div className="flex flex-1"><Logo placa className="h-10 sm:h-12" /></div>
           <nav aria-label="Secciones" className="hidden items-center gap-1 md:flex">
             {[["#cobros", "Cobros"], ["#historia", "Historia clínica"], ["#agenda", "Agenda"], ["#descargar", "Descargar"]].map(([a, t]) => <a key={a} href={a} className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">{t}</a>)}
           </nav>

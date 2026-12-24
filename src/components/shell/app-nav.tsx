@@ -44,7 +44,7 @@ export function TopNav({ modules }: { modules: AppModule[] }) {
                 href={m.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-2 rounded-lg px-2 xl:px-3 text-base font-semibold text-white hover:bg-white/10",
+                  "relative flex min-h-11 items-center gap-2 rounded-lg px-1.5 text-base xl:px-3 font-semibold text-white hover:bg-white/10",
                   active && "bg-white/10",
                 )}
               >
@@ -85,7 +85,7 @@ export function EnlaceAyuda() {
   const pathname = usePathname();
   const dentro = pathname.startsWith("/ayuda");
   return (
-    <Link href={dentro ? "/ayuda" : `/ayuda?desde=${encodeURIComponent(pathname)}`} aria-current={dentro ? "page" : undefined} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-base font-semibold text-white no-underline hover:bg-white/10 lg:px-3">
+    <Link href={dentro ? "/ayuda" : `/ayuda?desde=${encodeURIComponent(pathname)}`} aria-current={dentro ? "page" : undefined} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-base font-semibold text-white no-underline hover:bg-white/10 max-[359px]:ml-auto xl:px-3">
       <CircleHelp aria-hidden="true" className="size-6 text-amarillo-300 lg:size-5" />
       Ayuda
     </Link>

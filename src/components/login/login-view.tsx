@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
@@ -72,7 +72,7 @@ export function LoginView() {
     <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
       {/* Panel de marca (escritorio) */}
       <aside className="superficie-marino relative hidden flex-col justify-between overflow-hidden bg-marino-900 px-12 py-12 text-white lg:flex lg:w-[46%] xl:px-16">
-        <Image src="/brand/logo-app.png" alt="PascalDent, by PascalIA" width={112} height={112} priority className="size-28 rounded-[22px] shadow-lg" />
+        <div className="self-start rounded-2xl bg-white px-6 py-5"><Logo className="h-20 xl:h-24" /></div>
         <div>
           <h2 className="max-w-md text-3xl font-bold">Qué bueno verte. Entra y mira cómo va el día.</h2>
           <p className="mt-3 max-w-md text-lg text-marino-100">Agenda, pacientes y caja en un solo lugar, sin complicaciones.</p>
@@ -91,8 +91,7 @@ export function LoginView() {
 
       {/* Móvil: logo compacto */}
       <header className="superficie-marino flex items-center gap-3 bg-marino-900 px-5 py-3 text-white lg:hidden">
-        <Image src="/brand/logo-app.png" alt="" width={48} height={48} priority className="size-12 rounded-xl" />
-        <span className="text-xl font-bold">PascalDent</span>
+        <Logo placa className="h-12" />
       </header>
 
       <main className="flex flex-1 items-start justify-center bg-hueso px-5 py-8 sm:px-8 lg:items-center lg:px-12">

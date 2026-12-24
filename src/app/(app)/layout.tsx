@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { Logo } from "@/components/brand/logo";
 import { Building2, LogOut } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -66,14 +66,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md print:hidden">
-        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-4 px-4 lg:px-6">
-          <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
-          <span className="hidden text-lg font-bold sm:inline lg:hidden xl:inline">PascalDent</span>
-          <div className="ml-2 flex-1">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-2 px-4 lg:px-6 xl:gap-4">
+          <Logo placa className="h-9 sm:h-10 lg:h-8 xl:h-10" />
+          <div className="flex-1 max-lg:hidden xl:ml-2">
             <TopNav modules={modules} />
           </div>
-          <div className="flex min-w-0 items-center gap-2 text-sm" title="Clínica activa">
-            <Building2 aria-hidden="true" className="size-5 shrink-0 text-amarillo-300" />
+          <div className="ml-auto flex min-w-0 items-center gap-2 text-sm max-[359px]:hidden lg:max-xl:hidden" title="Clínica activa">
+            <Building2 aria-hidden="true" className="size-5 shrink-0 text-amarillo-300 max-sm:hidden" />
             <span className="min-w-0 truncate font-semibold">
               <span className="sr-only">Clínica: </span>
               {shell.clinicName ?? (shell.isPlatformAdmin ? "Plataforma" : "Sin clínica")}

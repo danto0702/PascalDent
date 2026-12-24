@@ -77,10 +77,14 @@ const b = await chromium.launch({ env: { ...process.env, LANGUAGE: "es_CO", LANG
 await Promise.all(Object.entries(DISP).flatMap(([d, v]) => ["duena", "doctor", "recepcion"].map(async (quien) => {
   const mios = ids.filter((i) => T[i][0] === quien); if (!mios.length) return;
   const c = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dsf, locale: "es-CO", timezoneId: "America/Bogota", reducedMotion: "reduce" });
-  await c.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "nextjs-portal,[data-flor]{display:none!important}*{caret-color:transparent!important}"; document.head.append(s); }));
+  await c.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "nextjs-portal,[data-flor],section[aria-labelledby=pp-t]{display:none!important}*{caret-color:transparent!important}"; document.head.append(s); }));
+  // Sin la bienvenida ni el aviso de instalar: taparían la pantalla que se quiere mostrar.
+  await c.addInitScript((k) => { const leer = Storage.prototype.getItem; Storage.prototype.getItem = function (n) { return n.startsWith("pd-bienvenida-") ? "1" : n === k ? String(Date.now()) : leer.call(this, n); }; }, "pascaldent-instalar-despues");
   const p = await c.newPage(); p.setDefaultTimeout(12000);
   await p.goto(`${U}/login`); await p.waitForTimeout(1500); await p.fill("input[autocomplete=username]", quien); await p.fill("input[type=password]", "demo-demo"); await p.click("button[type=submit]"); await p.waitForURL(/inicio/);
   const cookies = p.locator("button:has-text('Entendido')"); if (await cookies.count()) await cookies.first().click();
+  // La agenda se abre en la hora actual: se fija la mañana para que siempre se vean las primeras citas.
+  if (quien === "recepcion") await p.clock.setFixedTime(new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })}T08:10:00-05:00`));
   for (const id of mios) try {
     await T[id][1](p); const z = T[id][2](p); await z.waitFor(); await p.waitForTimeout(500);
     await z.evaluate((e) => { const r = e.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 90) e.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(250);

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import { FdiGrid } from "@/components/brand/fdi-grid";
 
 /** Marco de las pantallas de cuenta (recuperar, restablecer): barra marino, tarjeta clara y la pieza FDI del paso. */
@@ -16,8 +16,7 @@ export function AuthCard({
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white shadow-md">
         <div className="mx-auto flex min-h-16 max-w-3xl items-center gap-3 px-4">
-          <Image src="/brand/logo-app.png" alt="" width={40} height={40} priority className="size-10 rounded-[10px]" />
-          <span className="text-lg font-bold">PascalDent</span>
+          <Logo placa className="h-10" />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-8 sm:py-12">

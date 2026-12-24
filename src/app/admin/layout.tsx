@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import { AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
 import { BottomNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES } from "@/lib/modules";
@@ -14,10 +14,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md">
         <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1 lg:px-6">
-          <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
-          <span className="text-lg font-bold">
-            PascalDent<span className="hidden font-normal text-marino-200 sm:max-md:inline xl:inline"> · Plataforma</span>
-          </span>
+          <Logo placa className="h-9 sm:h-10" />
+          <span className="hidden text-lg text-marino-200 sm:max-md:inline xl:inline">Plataforma</span>
           <div className="ml-2 hidden flex-1 md:block">
             <AdminNav />
           </div>
