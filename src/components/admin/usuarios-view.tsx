@@ -2,7 +2,7 @@
 
 import { Check, Copy, KeyRound, RefreshCw, UserCog, UserPlus, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { setUserProfile } from "@/app/admin/actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +63,10 @@ export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInic
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
+  const aviso = useRef<HTMLDivElement>(null);
+  // El aviso trae la contraseña y sale arriba: se lleva a la persona hasta él.
+  useEffect(() => { if (notice) aviso.current?.scrollIntoView({ block: "start" }); }, [notice]);
+
   const clinicName = (id: string | null) => clinics.find((c) => c.id === id)?.name ?? "—";
   const roleName = (id: string | null) => roles.find((r) => r.id === id)?.name ?? "—";
   const rolTexto = (u: UserRow) => `${roleName(u.role_id)}${u.atiende && puedeAtender(roles.find((r) => r.id === u.role_id)?.code) ? " · atiende pacientes" : ""}`;
@@ -117,14 +121,14 @@ export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInic
     router.refresh();
   }
 
-  async function reset(u: UserRow) {
-    const pw = generatePassword();
+  async function reset(u: UserRow, pw: string): Promise<string | null> {
     setRowBusy(u.user_id);
     setNotice(null);
     const res = await callUsuarios({ action: "restablecer", userId: u.user_id, password: pw });
     setRowBusy(null);
-    if (!res.ok) return setNotice({ tone: "peligro", text: res.error });
-    setNotice({ tone: "exito", text: `Contraseña restablecida para ${u.full_name ?? u.username ?? "el usuario"}. Entrégasela; no se vuelve a mostrar.`, credentials: { username: u.username ?? "", password: pw } });
+    if (!res.ok) return res.error;
+    setNotice({ tone: "exito", text: `Contraseña cambiada para ${u.full_name ?? u.username ?? "el usuario"}. Entrégasela; no se vuelve a mostrar.`, credentials: { username: u.username ?? "", password: pw } });
+    return null;
   }
 
   async function deactivate(u: UserRow) {
@@ -142,6 +146,7 @@ export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInic
       <h1 className="text-3xl font-bold text-marino-900">Usuarios</h1>
       <p className="mt-1 text-tinta-suave" data-datos="">{users.length} {users.length === 1 ? "usuario" : "usuarios"}. Tú creas las cuentas y entregas el usuario y la contraseña.</p>
 
+      <div ref={aviso} className="scroll-mt-32">
       {notice ? (
         <Alert tone={notice.tone} className="mt-5">
           <p>{notice.text}</p>
@@ -161,50 +166,27 @@ export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInic
           ) : null}
         </Alert>
       ) : null}
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <section aria-label="Lista de usuarios">
           {users.length === 0 ? (
             <p className="rounded-lg border border-dashed border-linea-fuerte bg-superficie p-8 text-center text-tinta-suave">Aún no hay usuarios. Crea el primero con el formulario.</p>
           ) : (
-            <>
-              <div className="hidden overflow-hidden rounded-lg border border-linea bg-superficie md:block">
-                <table className="w-full text-left text-base">
-                  <caption className="sr-only">Usuarios de la plataforma</caption>
-                  <thead className="bg-superficie-2 text-sm text-tinta-suave">
-                    <tr>
-                      {["Nombre", "Usuario", "Clínica", "Rol"].map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}
-                      <th scope="col" className="px-4 py-3 font-semibold"><span className="sr-only">Acciones</span></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-linea">
-                    {users.map((u) => (
-                      <tr key={u.user_id}>
-                        <td className="px-4 py-3 font-semibold text-tinta">{u.full_name ?? "—"}</td>
-                        <td className="px-4 py-3" data-datos="">{u.username ?? <span className="text-tinta-suave">—</span>}</td>
-                        <td className="px-4 py-3">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : clinicName(u.clinic_id)}</td>
-                        <td className="px-4 py-3">{u.is_platform_admin ? "—" : rolTexto(u)}</td>
-                        <td className="px-4 py-3"><div className="min-w-[19rem]">
-                          <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onRol={u.is_platform_admin || !u.clinic_id ? undefined : () => { setNotice(null); setCambiando(u); }} onReset={reset} onDeactivate={deactivate} /></div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <ul className="grid gap-3 md:hidden">
-                {users.map((u) => (
-                  <li key={u.user_id} className="rounded-lg border border-linea bg-superficie p-4">
-                    <p className="text-lg font-bold text-tinta">{u.full_name ?? "—"}</p>
-                    <p className="text-sm text-tinta-suave" data-datos="">{u.username ?? "Sin usuario"}</p>
-                    <p className="mt-2 text-base">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : `${clinicName(u.clinic_id)} · ${rolTexto(u)}`}</p>
-                    <div className="mt-2">
-                      <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onRol={u.is_platform_admin || !u.clinic_id ? undefined : () => { setNotice(null); setCambiando(u); }} onReset={reset} onDeactivate={deactivate} />
+            <ul className="grid gap-3">
+              {users.map((u) => (
+                <li key={u.user_id} className="grid gap-3 rounded-lg border border-linea bg-superficie p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
+                    <div className="min-w-0">
+                      <p className="text-lg font-bold break-words text-tinta">{u.full_name ?? "—"}{u.user_id === currentUserId ? <span className="font-normal text-tinta-suave"> (tú)</span> : null}</p>
+                      <p className="text-base break-all text-tinta-suave" data-datos="">{u.username ?? "Sin usuario"}</p>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            </>
+                    <p className="text-base sm:text-right">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : <><span className="block">{clinicName(u.clinic_id)}</span><span className="block text-tinta-suave">{rolTexto(u)}</span></>}</p>
+                  </div>
+                  <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onRol={u.is_platform_admin || !u.clinic_id ? undefined : () => { setNotice(null); setCambiando(u); }} onReset={reset} onDeactivate={deactivate} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
@@ -269,10 +251,39 @@ export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInic
   );
 }
 
-function RowActions({ u, self, busy, confirming, setConfirming, onRol, onReset, onDeactivate }: { u: UserRow; self: boolean; busy: boolean; confirming: boolean; setConfirming: (id: string | null) => void; onRol?: () => void; onReset: (u: UserRow) => void; onDeactivate: (u: UserRow) => void }) {
+function RowActions({ u, self, busy, confirming, setConfirming, onRol, onReset, onDeactivate }: { u: UserRow; self: boolean; busy: boolean; confirming: boolean; setConfirming: (id: string | null) => void; onRol?: () => void; onReset: (u: UserRow, clave: string) => Promise<string | null>; onDeactivate: (u: UserRow) => void }) {
+  const id = useId();
+  const [clave, setClave] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (clave !== null) {
+    const guardar = async (e: React.FormEvent) => {
+      e.preventDefault();
+      const mal = validatePassword(clave);
+      if (mal) return setError(mal);
+      const r = await onReset(u, clave);
+      setError(r);
+      if (!r) setClave(null);
+    };
+    return (
+      <form onSubmit={(e) => void guardar(e)} noValidate className="grid gap-3 rounded-lg border border-marino-300 bg-marino-50 p-3">
+        <div>
+          <Label htmlFor={id}>Contraseña nueva para {u.full_name ?? u.username}</Label>
+          <div className="flex flex-wrap gap-2">
+            <Input id={id} value={clave} type="text" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} className="w-full max-w-72 font-mono" onChange={(e) => { setClave(e.target.value); setError(null); }} invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} disabled={busy} />
+            <Button variant="secundario" onClick={() => { setClave(generatePassword()); setError(null); }} disabled={busy}><RefreshCw aria-hidden="true" className="size-5" />Generar</Button>
+          </div>
+          <FieldError id={`${id}-e`}>{error}</FieldError>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={busy} loadingText="Guardando…">Guardar contraseña</Button>
+          <Button variant="fantasma" onClick={() => { setClave(null); setError(null); }} disabled={busy}>Cancelar</Button>
+        </div>
+      </form>
+    );
+  }
   if (confirming) {
     return (
-      <div className="flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Confirmar desactivación">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirmar desactivación">
         <span className="text-sm font-semibold">¿Desactivar?</span>
         <Button variant="peligro" loading={busy} loadingText="Desactivando…" onClick={() => onDeactivate(u)}>Sí, desactivar</Button>
         <Button variant="fantasma" onClick={() => setConfirming(null)} disabled={busy}>Cancelar</Button>
@@ -280,10 +291,10 @@ function RowActions({ u, self, busy, confirming, setConfirming, onRol, onReset, 
     );
   }
   return (
-    <div className="flex flex-wrap justify-end gap-x-2 gap-y-1">
+    <div className="flex flex-wrap gap-2">
+      <Button variant="secundario" className="whitespace-nowrap" onClick={() => setClave("")} disabled={busy}><KeyRound aria-hidden="true" className="size-5" />Cambiar contraseña</Button>
       {onRol ? <Button variant="secundario" className="whitespace-nowrap" onClick={onRol} disabled={busy}><UserCog aria-hidden="true" className="size-5" />Cambiar rol</Button> : null}
       {!self ? <Button variant="fantasma" className="whitespace-nowrap" onClick={() => setConfirming(u.user_id)} disabled={busy}><UserX aria-hidden="true" className="size-5" />Desactivar</Button> : null}
-      <Button variant="secundario" className="whitespace-nowrap" loading={busy} loadingText="Restableciendo…" onClick={() => onReset(u)}><KeyRound aria-hidden="true" className="size-5" />Restablecer contraseña</Button>
     </div>
   );
 }

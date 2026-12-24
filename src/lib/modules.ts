@@ -28,7 +28,7 @@ export const ADMIN_MODULES: readonly AppModule[] = [
   { href: "/admin/suscripciones", label: "Cobros", icon: "suscripciones" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "usuarios" },
   { href: "/admin/planes", label: "Planes", icon: "planes" },
-  { href: "/admin/cups", label: "Catálogo CUPS", icon: "cups" },
+  { href: "/admin/cups", label: "CUPS", icon: "cups" },
 ];
 
 /** Dónde empieza cada persona: el super administrador sin clínica en la consola, el resto en su inicio. */

@@ -16,13 +16,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1 lg:px-6">
           <Image src="/brand/logo-app.png" alt="PascalDent" width={40} height={40} priority className="size-10 rounded-[10px]" />
           <span className="text-lg font-bold">
-            PascalDent<span className="hidden font-normal text-marino-200 sm:inline"> · Plataforma</span>
+            PascalDent<span className="hidden font-normal text-marino-200 sm:max-md:inline xl:inline"> · Plataforma</span>
           </span>
           <div className="ml-2 hidden flex-1 md:block">
             <AdminNav />
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden max-w-60 truncate text-sm text-marino-100 md:inline" title="Super administrador">
+            <span className="hidden max-w-60 truncate text-sm text-marino-100 xl:inline" title="Super administrador">
               {profile?.full_name ?? user.email}
             </span>
             <span className="hidden md:inline"><AdminSignOut /></span>

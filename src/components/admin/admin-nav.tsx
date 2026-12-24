@@ -7,37 +7,28 @@ import { ICONS, SignOutButton } from "@/components/shell/app-nav";
 import { cn } from "@/lib/cn";
 import { ADMIN_MODULES } from "@/lib/modules";
 
+const ENLACES = [
+  ...ADMIN_MODULES.map(({ href, label, icon }) => ({ href, label, Icon: ICONS[icon] })),
+  { href: "/admin/cie10", label: "CIE-10", Icon: Stethoscope },
+  { href: "/admin/rips", label: "RIPS", Icon: TableProperties },
+  { href: "/admin/dudas", label: "Dudas", Icon: MessageCircleQuestion },
+];
+
+/** En pantallas medianas van sin ícono, para que quepan en una sola línea. */
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Consola de la plataforma" className="hidden flex-wrap items-stretch gap-1 md:flex">
-      {ADMIN_MODULES.map(({ href, label, icon }) => {
-        const Icon = ICONS[icon];
+    <nav aria-label="Consola de la plataforma" className="hidden flex-wrap items-stretch gap-x-0.5 md:flex">
+      {ENLACES.map(({ href, label, Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", active && "bg-white/10")}>
-            <Icon aria-hidden="true" className="size-5" />
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap text-white hover:bg-white/10", active && "bg-white/10")}>
+            <Icon aria-hidden="true" className="hidden size-5 min-[1440px]:block" />
             {label}
-            {active ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
+            {active ? <span aria-hidden="true" className="absolute inset-x-2.5 bottom-0 h-1 rounded-full bg-amarillo-400" /> : null}
           </Link>
         );
       })}
-      {/* El catálogo CIE-10 vive junto al de CUPS; su enlace va aquí y en la página de CUPS. */}
-      <Link href="/admin/cie10" aria-current={pathname.startsWith("/admin/cie10") ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", pathname.startsWith("/admin/cie10") && "bg-white/10")}>
-        <Stethoscope aria-hidden="true" className="size-5" />
-        CIE-10
-        {pathname.startsWith("/admin/cie10") ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
-      </Link>
-      <Link href="/admin/rips" aria-current={pathname.startsWith("/admin/rips") ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", pathname.startsWith("/admin/rips") && "bg-white/10")}>
-        <TableProperties aria-hidden="true" className="size-5" />
-        Tablas RIPS
-        {pathname.startsWith("/admin/rips") ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
-      </Link>
-      <Link href="/admin/dudas" aria-current={pathname.startsWith("/admin/dudas") ? "page" : undefined} className={cn("relative flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-base font-semibold text-white hover:bg-white/10", pathname.startsWith("/admin/dudas") && "bg-white/10")}>
-        <MessageCircleQuestion aria-hidden="true" className="size-5" />
-        Dudas
-        {pathname.startsWith("/admin/dudas") ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-1 rounded-full bg-amarillo-400" /> : null}
-      </Link>
     </nav>
   );
 }
