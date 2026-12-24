@@ -1,6 +1,6 @@
 import { lineasMembrete, type Membrete } from "@/lib/membrete/membrete";
 import { createHash } from "node:crypto";
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, setWordSpacing, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
 /**
  * Consentimiento como PDF firmado con PascalSign. Replica el método de Pascal Sign (pascalia.lat/PascalSign): se parte de un
@@ -47,7 +47,8 @@ export interface DatosConsentimientoPdf {
 export interface FirmaParaPdf {
   rol: RolFirma;
   png: Uint8Array;
-  metodo: MetodoFirma;
+  /** «predefinida» = guardada antes en Configuración; solo para la clínica en los presupuestos. */
+  metodo: MetodoFirma | "predefinida";
   /** Identificador único de la firma (uuid); aparece en la hoja de evidencia. */
   id: string;
   nombre: string;
@@ -91,15 +92,25 @@ export function aWinAnsi(t: string | null | undefined): string {
 }
 
 function envolver(texto: string, font: PDFFont, size: number, ancho: number): string[] {
-  const salida: string[] = [];
+  return lineas(texto, font, size, ancho).map((l) => l.t);
+}
+
+/** Parte el texto en líneas. `extra` = lo que se agrega a cada espacio para justificar; 0 en la última línea de cada párrafo. */
+function lineas(texto: string, font: PDFFont, size: number, ancho: number): Array<{ t: string; extra: number }> {
+  const salida: Array<{ t: string; extra: number }> = [];
+  const llena = (t: string) => {
+    const huecos = t.split(" ").length - 1;
+    const extra = huecos ? (ancho - font.widthOfTextAtSize(t, size)) / huecos : 0;
+    salida.push({ t, extra: extra > 0 && extra < size * 1.2 ? extra : 0 });
+  };
   for (const parrafo of aWinAnsi(texto).split("\n")) {
-    if (!parrafo.trim()) { salida.push(""); continue; }
+    if (!parrafo.trim()) { salida.push({ t: "", extra: 0 }); continue; }
     let linea = "";
     for (const palabra of parrafo.split(/\s+/).filter(Boolean)) {
       const prueba = linea ? `${linea} ${palabra}` : palabra;
-      if (linea && font.widthOfTextAtSize(prueba, size) > ancho) { salida.push(linea); linea = palabra; } else linea = prueba;
+      if (linea && font.widthOfTextAtSize(prueba, size) > ancho) { llena(linea); linea = palabra; } else linea = prueba;
     }
-    if (linea) salida.push(linea);
+    if (linea) salida.push({ t: linea, extra: 0 });
   }
   return salida;
 }
@@ -142,9 +153,13 @@ export async function construirPdfBase(d: DatosConsentimientoPdf, instante: Date
 
   const TAM = 10.5;
   const interlinea = TAM * 1.5;
-  for (const l of envolver(d.texto, helv, TAM, ANCHO_TEXTO)) {
+  for (const l of lineas(d.texto, helv, TAM, ANCHO_TEXTO)) {
     if (y + interlinea > H - MARGEN - 24) nuevaPagina();
-    if (l) texto(l, TAM, helv);
+    if (l.t) {
+      page.pushOperators(setWordSpacing(l.extra));
+      texto(l.t, TAM, helv);
+      page.pushOperators(setWordSpacing(0));
+    }
     y += interlinea;
   }
 
@@ -206,7 +221,7 @@ export async function firmarPdf(base: PdfBase, d: DatosConsentimientoPdf, firmas
     const k = Math.min(w / img.width, areaH / img.height);
     const iw = img.width * k, ih = img.height * k;
     page.drawImage(img, { x: x + (w - iw) / 2, y: H - (y + (areaH - ih) / 2 + ih), width: iw, height: ih });
-    const sub = aWinAnsi(`Firmado electronicamente por ${f.nombre} - ${instante.toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" })}`);
+    const sub = aWinAnsi(f.metodo === "predefinida" ? `Firma guardada de ${f.nombre}` : `Firmado electronicamente por ${f.nombre} - ${instante.toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" })}`);
     let s = Math.max(4, subH * 0.8);
     while (s > 3.5 && mono.widthOfTextAtSize(sub, s) > w) s -= 0.25;
     page.drawText(sub, { x, y: H - (y + h - subH * 0.25), size: s, font: mono, color: rgb(0.35, 0.35, 0.4) });
@@ -217,7 +232,12 @@ export async function firmarPdf(base: PdfBase, d: DatosConsentimientoPdf, firmas
   let y = 740;
   const t = (s: string, size: number, font: PDFFont, color = TINTA, x = MARGEN) => page.drawText(aWinAnsi(s), { x, y, size, font, color });
   const par = (s: string, size: number, font: PDFFont, color: ReturnType<typeof rgb>) => {
-    for (const l of envolver(s, font, size, 500)) { t(l, size, font, color); y -= size * 1.4; }
+    for (const l of lineas(s, font, size, 500)) {
+      page.pushOperators(setWordSpacing(l.extra));
+      t(l.t, size, font, color);
+      page.pushOperators(setWordSpacing(0));
+      y -= size * 1.4;
+    }
   };
   page.drawRectangle({ x: MARGEN, y: 762, width: 500, height: 4, color: rgb(1, 0.76, 0.03) });
   t("Hoja de evidencia de firma electrónica", 18, bold); y -= 22;
@@ -249,6 +269,7 @@ export async function firmarPdf(base: PdfBase, d: DatosConsentimientoPdf, firmas
     y -= 11;
     const extra = f.rol === "paciente"
       ? `${d.firmante.tipo === "representante" ? `Representante del paciente (${d.firmante.parentesco ?? ""})` : "Paciente"} - Documento ${d.firmante.documento}`
+      : f.metodo === "predefinida" ? `${d.rotuloProfesional ?? "Por la clínica"} - Firma guardada antes en PascalDent por la clínica o el profesional`
       : `Profesional${d.profesionalRegistro ? ` - Registro ${d.profesionalRegistro}` : ""}`;
     page.drawText(aWinAnsi(extra).slice(0, 150), { x: cols[0], y, size: 7, font: helv, color: SUAVE });
     y -= 17;

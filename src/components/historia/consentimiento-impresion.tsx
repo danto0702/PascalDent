@@ -53,7 +53,7 @@ export function ConsentimientoImpresion({ clinica, paciente, c, firmaPaciente, f
       <DatosPacienteImpresion paciente={paciente} />
       {c.firma_origen !== "lienzo" ? <p className="mt-3"><SelloPascalSign texto={c.firma_origen === "pascalsign_remoto" ? "Firmado con PascalSign a distancia" : "Firmado con PascalSign"} /></p> : null}
 
-      <section aria-label="Texto firmado" className="mt-5 whitespace-pre-line text-lg leading-relaxed">{c.texto_snapshot}</section>
+      <section aria-label="Texto firmado" className="mt-5 justificado whitespace-pre-line text-lg leading-relaxed">{c.texto_snapshot}</section>
 
       {c.firma_origen === "pascalsign_remoto" ? (
         <section aria-label="Firma a distancia" className="mt-8 break-inside-avoid rounded-md border-2 border-amarillo-500 bg-amarillo-50 p-4 text-base">

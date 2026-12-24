@@ -84,7 +84,7 @@ export function ReciboImpresion({ recibo, formato = "media" }: { recibo: Recibo;
         {d.favor_despues > 0 || d.favor_antes > 0 ? <p className="datos flex justify-between"><span>Saldo a favor después</span><span>{formatoCop(d.favor_despues)}</span></p> : null}
       </section>
 
-      {d.nota ? <p className="mt-2 text-sm"><span className="font-semibold">Nota: </span>{d.nota}</p> : null}
+      {d.nota ? <p className="justificado mt-2 text-sm"><span className="font-semibold">Nota: </span>{d.nota}</p> : null}
       {d.cajero ? <p className="mt-3 text-sm text-tinta-suave">Recibido por {d.cajero}</p> : null}
       <PieMembrete m={m} className="mt-3"><p className="text-center font-semibold text-tinta">{TEXTO_NO_FACTURA}</p></PieMembrete>
     </article>

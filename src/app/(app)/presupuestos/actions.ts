@@ -14,6 +14,8 @@ import {
   cargarConvenioPaciente, cargarConvenios, cargarNombreClinica, cargarPlan, cargarPlanesPaciente, cargarProfesionales, cargarServicios, cargarTratamientosOdontograma,
   contextoPresupuestos, type ContextoPresupuestos,
 } from "@/lib/presupuestos/data.server";
+import { elegirFirma } from "@/lib/presupuestos/firmas";
+import { bajarFirma, cargarFirmas } from "@/lib/presupuestos/firmas.server";
 import { tituloPlan, textoAceptacion } from "@/lib/presupuestos/resumen";
 import type { EstadoPlan, Resultado } from "@/lib/presupuestos/tipos";
 
@@ -256,20 +258,25 @@ export async function aceptarPresupuesto(patientId: string, planId: string, entr
     if (!png.ok) return { ok: false, error: png.error };
     const metodo: MetodoFirma = (METODOS as readonly unknown[]).includes(entrada.metodo) ? (entrada.metodo as MetodoFirma) : "dibujada";
     const membrete = await cargarMembrete(ctx.supabase, ctx.clinicId);
+    const { modo, firmas } = await cargarFirmas(ctx);
+    const elegida = elegirFirma(modo, firmas, plan.professional_id);
+    const guardada = await bajarFirma(ctx, elegida);
+    if (elegida && !guardada) return { ok: false, error: "No pudimos cargar la firma guardada de la clínica. Revisa tu conexión e inténtalo de nuevo." };
     const documento = `${TIPO_DOCUMENTO_LABEL[paciente.tipo_documento]} ${documentoLegible(paciente.numero_documento)}`;
     const datosPdf: DatosConsentimientoPdf = {
       clinica: membrete.clinica, membrete, titulo: `Aceptación del ${tituloPlan(plan).toLowerCase()}`, version: plan.version, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documento,
-      firmante: firmante.datos, profesionalNombre: plan.profesional_nombre, profesionalRegistro: null,
-      texto: textoAceptacion({ clinica: membrete.clinica, paciente: firmante.datos.tipo === "paciente" ? firmante.datos.nombre : nombreCompleto(paciente), documento: firmante.datos.tipo === "paciente" ? `documento ${firmante.datos.documento}` : documento, plan, items: plan.items }),
+      firmante: firmante.datos, profesionalNombre: guardada?.nombre ?? plan.profesional_nombre, profesionalRegistro: null,
+      texto: textoAceptacion({ clinica: membrete.clinica, paciente: firmante.datos.tipo === "paciente" ? firmante.datos.nombre : nombreCompleto(paciente), documento: firmante.datos.tipo === "paciente" ? firmante.datos.documento : documento, plan, items: plan.items }),
       nombreArchivo: `presupuesto-${plan.numero}-v${plan.version}-${paciente.numero_documento}.pdf`,
-      tipoDocumento: "Aceptación de presupuesto", rotuloProfesional: "Profesional responsable",
+      tipoDocumento: "Aceptación de presupuesto", rotuloProfesional: guardada ? (guardada.cargo ?? (guardada.professional_id ? "Profesional responsable" : "Por la clínica")) : "Profesional responsable",
     };
     const instante = new Date();
     let pdf;
     let original;
     try {
       original = await construirPdfBase(datosPdf, instante);
-      pdf = await firmarPdf(original, datosPdf, [{ rol: "paciente", png: png.bytes, metodo, id: randomUUID(), nombre: firmante.datos.nombre }], instante);
+      pdf = await firmarPdf(original, datosPdf, [{ rol: "paciente", png: png.bytes, metodo, id: randomUUID(), nombre: firmante.datos.nombre },
+        ...(guardada ? [{ rol: "profesional" as const, png: guardada.png, metodo: "predefinida" as const, id: guardada.id, nombre: guardada.nombre }] : [])], instante);
     } catch {
       return { ok: false, error: "No pudimos generar el PDF de la aceptación. Revisa que la firma sea una imagen válida e inténtalo de nuevo." };
     }

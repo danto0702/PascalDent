@@ -19,7 +19,7 @@ export const MIN_PUNTOS_FIRMA = 12;
 const TINTA = "#1e3a8a"; // el azul de tinta de PascalSign
 
 /** Recorta el canvas al trazo (con un margen de 6 px), como hace PascalSign antes de incrustar la firma en el PDF. */
-function recortar(canvas: HTMLCanvasElement): string | null {
+export function recortar(canvas: HTMLCanvasElement): string | null {
   const { width, height } = canvas;
   const d = canvas.getContext("2d")?.getImageData(0, 0, width, height).data;
   if (!d) return null;

@@ -23,7 +23,7 @@ export function PieMembrete({ m, className, children }: { m: Membrete; className
   return (
     <footer className={cn("border-t border-linea-fuerte pt-2 text-xs text-tinta-suave break-inside-avoid", className)}>
       {m.pie ? <p className="mb-1 text-center text-sm text-tinta">{m.pie}</p> : null}
-      {children}
+      {children ? <div className="justificado">{children}</div> : null}
     </footer>
   );
 }

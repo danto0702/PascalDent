@@ -30,18 +30,18 @@ export function RecetaImpresion({ clinica, paciente, receta, impresoEn }: { clin
               ))}
               {i.cantidad ? <div className="col-span-2 sm:col-span-4"><dt className="inline text-sm font-semibold text-tinta-suave">Cantidad total: </dt><dd className="inline font-semibold">{i.cantidad}</dd></div> : null}
             </dl>
-            {i.indicaciones ? <p className="mt-0.5 pl-6"><span className="font-semibold">Indicaciones: </span>{i.indicaciones}</p> : null}
+            {i.indicaciones ? <p className="justificado mt-0.5 pl-6"><span className="font-semibold">Indicaciones: </span>{i.indicaciones}</p> : null}
           </li>
         ))}
       </ol>
-      {receta.indicaciones_generales ? <p className="mt-4 whitespace-pre-line rounded-md border border-linea px-3 py-2 text-base"><span className="font-semibold">Indicaciones generales: </span>{receta.indicaciones_generales}</p> : null}
+      {receta.indicaciones_generales ? <p className="justificado mt-4 whitespace-pre-line rounded-md border border-linea px-3 py-2 text-base"><span className="font-semibold">Indicaciones generales: </span>{receta.indicaciones_generales}</p> : null}
 
       <div className="mt-16 w-72 break-inside-avoid border-t-2 border-tinta pt-1 text-base">
         <p className="font-bold">{receta.profesional_nombre ?? "Profesional"}</p>
         <p>Odontólogo(a){receta.profesional_registro ? <> · Registro profesional <span className="datos">{receta.profesional_registro}</span></> : <span className="text-tinta-suave"> · (sin registro profesional en el sistema)</span>}</p>
       </div>
       <PieMembrete m={clinica} className="mt-8">
-        Documento generado desde PascalDent el {impresoEn}. Receta N.º {receta.consecutivo}: no se edita; si hay un error se anula y se emite otra.
+        Documento generado desde PascalDent el {impresoEn.replace(/\.$/, "")}. Receta N.º {receta.consecutivo}: no se edita; si hay un error se anula y se emite otra.
       </PieMembrete>
     </article>
   );

@@ -21,7 +21,7 @@ export function AceptarPlan({ patientId, plan, paciente, onDatos, onCerrar }: { 
   const [firma, setFirma] = useState<FirmaCapturada | null>(null);
   const [otro, setOtro] = useState(false);
   const [nombre, setNombre] = useState(paciente.nombre);
-  const [documento, setDocumento] = useState(paciente.documento.replace(/^\S+\s/, ""));
+  const [documento, setDocumento] = useState(paciente.documento.replace(/^.*\s/, ""));
   const [parentesco, setParentesco] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +49,7 @@ export function AceptarPlan({ patientId, plan, paciente, onDatos, onCerrar }: { 
         <p className="mb-2 text-base font-semibold text-tinta">Firma del paciente (opcional)</p>
         <FirmaPascalSign etiqueta={`Firma de ${nombre || "quien acepta"}`} onChange={setFirma} nombreSugerido={nombre} disabled={guardando} />
       </div>
-      <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={otro} onChange={(e) => { setOtro(e.target.checked); setNombre(e.target.checked ? "" : paciente.nombre); setDocumento(e.target.checked ? "" : paciente.documento.replace(/^\S+\s/, "")); }} />Firma otra persona en nombre del paciente (por ejemplo, el padre o la madre de un menor)</label>
+      <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={otro} onChange={(e) => { setOtro(e.target.checked); setNombre(e.target.checked ? "" : paciente.nombre); setDocumento(e.target.checked ? "" : paciente.documento.replace(/^.*\s/, "")); }} />Firma otra persona en nombre del paciente (por ejemplo, el padre o la madre de un menor)</label>
       {otro ? (
         <div className="grid gap-3 md:grid-cols-3">
           <div><Label htmlFor="ac-nombre">Nombre completo de quien firma</Label><Input id="ac-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} /></div>

@@ -175,6 +175,21 @@ a:not([class]):hover,
   }
 }
 
+/* Una cuadrícula sin columnas declaradas crece con su contenido y se sale en el celular. Con esto, su única columna nunca pasa del ancho disponible;
+   las que declaran columnas («grid-cols-…») mandan igual. */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Texto corrido de los documentos que se imprimen. Con guiones, para que no queden huecos entre palabras. */
+.justificado {
+  text-align: justify;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
 /* Impresión de la historia clínica: papel blanco, sin sombras, con márgenes del navegador. */
 @media print {
   @page {

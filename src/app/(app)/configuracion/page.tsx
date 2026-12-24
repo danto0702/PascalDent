@@ -1,5 +1,5 @@
 import { EnlacesLegales } from "@/components/legal/enlaces";
-import { BadgeCheck, Building2, CalendarDays, ChevronRight, FileCheck2, Handshake, QrCode, ReceiptText } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, ChevronRight, FileCheck2, Handshake, PenLine, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
 import { contextoCobros } from "@/lib/cobros/data.server";
@@ -31,7 +31,8 @@ export default async function ConfiguracionPage() {
   const convenios = servicios && !!pre?.acceso.convenios;
   const cuentas = !!cobros?.acceso.puedeConfigurarCuentas;
   const rips = !!ctxRips?.admin;
-  const hayOpciones = (agenda && esAdmin) || servicios || convenios || cuentas || rips || esAdmin;
+  const firma = !!pre?.acceso.puedeLeer && (esAdmin || !!(await pre.supabase.from("professionals").select("id").eq("profile_id", pre.userId).eq("activo", true).limit(1).maybeSingle()).data);
+  const hayOpciones = firma || (agenda && esAdmin) || servicios || convenios || cuentas || rips || esAdmin;
   return (
     <main className="mx-auto grid max-w-3xl gap-5 p-4 lg:p-8">
       <header>
@@ -39,6 +40,7 @@ export default async function ConfiguracionPage() {
         <p className="mt-1 text-base text-tinta-suave">Ajusta cómo trabaja tu clínica. Cada módulo se configura por separado.</p>
       </header>
       {esAdmin ? <Tarjeta href="/configuracion/clinica" icono={Building2} titulo="Datos y logotipo">Tu logotipo, NIT, dirección y contacto. Salen en todo lo que imprimes.</Tarjeta> : null}
+      {firma ? <Tarjeta href="/configuracion/firmas" icono={PenLine} titulo="Firma para presupuestos">Guárdala una vez y sale sola en cada presupuesto.</Tarjeta> : null}
       {agenda && esAdmin ? (
         <Tarjeta href="/configuracion/agenda" icono={CalendarDays} titulo="Agenda">Duración de las citas, horarios, motivos, profesionales, sobrecupo y mensaje de WhatsApp.</Tarjeta>
       ) : null}

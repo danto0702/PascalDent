@@ -10,9 +10,9 @@ export function EncabezadoImpresion({ clinica, titulo, derecha }: { clinica: Mem
   return (
     <>
       <EncabezadoMembrete m={clinica} />
-      <div className="mt-3 flex items-start justify-between gap-6">
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-1 print:flex-nowrap">
         <h1 className="text-xl font-bold text-marino-900">{titulo}</h1>
-        {derecha ? <div className="datos shrink-0 text-right text-sm text-tinta-suave">{derecha}</div> : null}
+        {derecha ? <div className="datos text-sm sm:shrink-0 sm:text-right print:shrink-0 print:text-right text-tinta-suave">{derecha}</div> : null}
       </div>
     </>
   );

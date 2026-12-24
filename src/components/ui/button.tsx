@@ -38,7 +38,9 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 text-base font-semibold transition-colors",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg py-2 text-base font-semibold transition-colors",
+        // Un relleno propio («px-0») reemplaza al de la base; juntos se contradicen.
+        !/(^|\s)px-/.test(className ?? "") && "px-5",
         "disabled:cursor-not-allowed disabled:border-linea disabled:bg-superficie-2 disabled:text-tinta-suave disabled:shadow-none",
         buttonVariants[variant],
         block && "w-full",

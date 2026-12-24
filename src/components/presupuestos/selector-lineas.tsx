@@ -188,7 +188,7 @@ export function SelectorLineas({ servicios, convenio, precios, lineas, onChange,
                   <div>
                     <label htmlFor={`${id}-t`} className="mb-1.5 block text-sm font-semibold text-tinta">Descuento</label>
                     <div className="flex gap-2">
-                      <Select id={`${id}-t`} className="w-36 shrink-0" value={l.descTipo} disabled={bloqueaDescuento} onChange={(e) => set(l.clave, { descTipo: e.target.value as Linea["descTipo"], descValor: "" })}>
+                      <Select id={`${id}-t`} className="w-44 shrink-0" value={l.descTipo} disabled={bloqueaDescuento} onChange={(e) => set(l.clave, { descTipo: e.target.value as Linea["descTipo"], descValor: "" })}>
                         <option value="">Ninguno</option><option value="porcentaje">Porcentaje (%)</option><option value="valor">Valor ($)</option>
                       </Select>
                       {l.descTipo ? <Input aria-label={`Valor del descuento de ${l.servicio.nombre}`} inputMode="decimal" className="datos min-w-0" placeholder={l.descTipo === "porcentaje" ? "10" : "5000"} value={l.descValor} onChange={(e) => set(l.clave, { descValor: e.target.value })} /> : null}

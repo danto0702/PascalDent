@@ -67,7 +67,7 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
 
           <Titulo>Entradas del odontograma (cronológicas)</Titulo>
           {lista.length ? (
-            <table className="mt-3 w-full text-left text-sm">
+            <div className="overflow-x-auto print:overflow-visible"><table className="mt-3 w-full text-left text-sm">
               <thead><tr className="border-b border-linea-fuerte"><th scope="col" className="py-1 pr-2">Fecha</th><th scope="col" className="pr-2">Diente</th><th scope="col" className="pr-2">Registro</th><th scope="col" className="pr-2">CUPS</th><th scope="col">Autor</th></tr></thead>
               <tbody className="divide-y divide-linea">
                 {lista.map((e) => (
@@ -78,14 +78,14 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
                       <span className={e.anulada ? "line-through" : undefined}>{e.estado === "anulacion" ? "Anulación de " : ""}{nombres.get(e.condition_code) ?? e.condition_code} · {TIPO_LABEL[e.tipo]}</span>
                       {e.anulada ? <b> (anulada)</b> : null}
                       {e.motivo ? <><br />Motivo: {e.motivo}</> : null}
-                      {notasDe("odontogram_entries", e.id).map((n) => <span key={n.id} className="block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
+                      {notasDe("odontogram_entries", e.id).map((n) => <span key={n.id} className="justificado block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
                     </td>
                     <td className="pr-2">{e.cups_codigo ? <><span className="datos font-semibold">{e.cups_codigo}</span>{datos.cupsDescripciones[e.cups_codigo] ? <><br />{datos.cupsDescripciones[e.cups_codigo]}</> : null}</> : "—"}</td>
                     <td>{e.autor ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           ) : (
             <p className="mt-3 text-base text-tinta-suave">Sin entradas.</p>
           )}
@@ -101,13 +101,13 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
                 <section key={e.id} className="break-inside-avoid text-base">
                   <p className="font-bold"><span className="datos">{fechaHora(e.created_at)}</span> · {e.profesional_nombre ?? "Usuario"}{e.profesional_registro ? <span className="datos font-normal"> · Reg. {e.profesional_registro}</span> : null}</p>
                   {e.formato === "soap"
-                    ? ([["S", e.subjetivo], ["O", e.objetivo], ["A", e.analisis], ["P", e.plan_manejo]] as const).filter(([, v]) => v).map(([k, v]) => <p key={k} className="whitespace-pre-line"><b>{k}:</b> {v}</p>)
-                    : <p className="whitespace-pre-line">{e.nota_libre}</p>}
-                  {e.diagnosticos.length ? <p className="mt-1"><b>Diagnósticos:</b> {e.diagnosticos.map((d) => `${d.cie10_codigo ? `${formatoCie10(d.cie10_codigo)} ` : ""}${d.descripcion}${d.tipo === "principal" ? " (principal)" : ""}`).join("; ")}</p> : null}
+                    ? ([["S", e.subjetivo], ["O", e.objetivo], ["A", e.analisis], ["P", e.plan_manejo]] as const).filter(([, v]) => v).map(([k, v]) => <p key={k} className="justificado whitespace-pre-line"><b>{k}:</b> {v}</p>)
+                    : <p className="justificado whitespace-pre-line">{e.nota_libre}</p>}
+                  {e.diagnosticos.length ? <p className="justificado mt-1"><b>Diagnósticos:</b> {e.diagnosticos.map((d) => `${d.cie10_codigo ? `${formatoCie10(d.cie10_codigo)} ` : ""}${d.descripcion}${d.tipo === "principal" ? " (principal)" : ""}`).join("; ")}</p> : null}
                   {e.procedimientos.length ? (
-                    <p className="mt-1"><b>Procedimientos:</b> {e.procedimientos.map((p) => `${p.cups_codigo ? `CUPS ${p.cups_codigo} · ` : ""}${p.descripcion}${p.diente ? ` (diente ${p.diente})` : ""}${p.cantidad > 1 ? ` x${p.cantidad}` : ""}`).join("; ")}</p>
+                    <p className="justificado mt-1"><b>Procedimientos:</b> {e.procedimientos.map((p) => `${p.cups_codigo ? `CUPS ${p.cups_codigo} · ` : ""}${p.descripcion}${p.diente ? ` (diente ${p.diente})` : ""}${p.cantidad > 1 ? ` x${p.cantidad}` : ""}`).join("; ")}</p>
                   ) : null}
-                  {notasDe("clinical_evolutions", e.id).map((n) => <span key={n.id} className="block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
+                  {notasDe("clinical_evolutions", e.id).map((n) => <span key={n.id} className="justificado block italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</span>)}
                 </section>
               ))}
             </div>

@@ -60,7 +60,7 @@ function EditarItem({ item, onGuardar, onCancelar, ocupado }: { item: ItemPlan; 
       <div><Label htmlFor={`ei-s-${item.id}`}>Superficie</Label>
         <Select id={`ei-s-${item.id}`} value={sup} disabled={!diente} onChange={(e) => setSup(e.target.value)}><option value="">Diente completo</option>{Object.entries(LETRAS_SUPERFICIE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
       <div><Label htmlFor={`ei-t-${item.id}`}>Descuento</Label>
-        <div className="flex gap-2"><Select id={`ei-t-${item.id}`} className="w-36 shrink-0" value={tipo} onChange={(e) => { setTipo(e.target.value as typeof tipo); setValor(""); }}><option value="">Ninguno</option><option value="porcentaje">Porcentaje (%)</option><option value="valor">Valor ($)</option></Select>
+        <div className="flex gap-2"><Select id={`ei-t-${item.id}`} className="w-44 shrink-0" value={tipo} onChange={(e) => { setTipo(e.target.value as typeof tipo); setValor(""); }}><option value="">Ninguno</option><option value="porcentaje">Porcentaje (%)</option><option value="valor">Valor ($)</option></Select>
           {tipo ? <Input aria-label="Valor del descuento" inputMode="decimal" className="datos min-w-0" value={valor} onChange={(e) => setValor(e.target.value)} /> : null}</div></div>
       {error ? <p role="alert" className="text-base font-semibold text-peligro sm:col-span-2 lg:col-span-4">{error}</p> : null}
       <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><Button onClick={guardar} loading={ocupado}>Guardar cambios</Button><Button variant="fantasma" onClick={onCancelar}>Cancelar</Button></div>

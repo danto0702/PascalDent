@@ -192,7 +192,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     setPlantillaId(activas[0]?.id ?? "");
     setQuien("paciente");
     setNombre(datos.datosConsentimiento?.paciente ?? "");
-    setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^\S+\s/, ""));
+    setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^.*\s/, ""));
     setParentesco("");
     setFirma(null); setFirmaProf(null); setConProfesional(false);
     setVia("clinica"); setCorreo(datos.contactoPaciente?.email ?? ""); setMensajeEnvio(""); setEnlaceNuevo(null);
@@ -200,7 +200,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
   }
   function cambiaQuien(q: "paciente" | "representante") {
     setQuien(q);
-    if (q === "paciente") { setNombre(datos.datosConsentimiento?.paciente ?? ""); setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^\S+\s/, "")); }
+    if (q === "paciente") { setNombre(datos.datosConsentimiento?.paciente ?? ""); setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^.*\s/, "")); }
     else { setNombre(""); setDocumento(""); }
   }
 
