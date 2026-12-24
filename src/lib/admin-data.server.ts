@@ -12,6 +12,8 @@ export interface PlanRow {
   base_price_cop: number | null;
   included_professionals: number;
   extra_professional_price_cop: number | null;
+  /** Los planes retirados se conservan por las clínicas y pagos que los nombran. */
+  en_venta: boolean;
 }
 export interface ClinicRow {
   id: string;
@@ -31,7 +33,7 @@ export function safeSearch(q: string | undefined): string {
 
 export async function loadPlans(db: Db): Promise<(PlanRow & { features: string[] })[]> {
   const [{ data: plans }, { data: pf }] = await Promise.all([
-    db.from("plans").select("id, code, name, description, base_price_cop, included_professionals, extra_professional_price_cop").order("base_price_cop", { ascending: true, nullsFirst: true }).order("name"),
+    db.from("plans").select("id, code, name, description, base_price_cop, included_professionals, extra_professional_price_cop, en_venta").order("base_price_cop", { ascending: true, nullsFirst: true }).order("name"),
     db.from("plan_features").select("plan_id, feature_code"),
   ]);
   const order = ["basico", "pro", "premium"];
@@ -70,7 +72,7 @@ export async function loadClinicFeatureInput(db: Db, clinicId: string): Promise<
   if (!clinic) return null;
   const [catalog, { data: plan }, { data: pf }, { data: mode }, { data: mf }, { data: cf }] = await Promise.all([
     loadCatalog(db),
-    db.from("plans").select("id, code, name, description, base_price_cop, included_professionals, extra_professional_price_cop").eq("id", clinic.plan_id).maybeSingle(),
+    db.from("plans").select("id, code, name, description, base_price_cop, included_professionals, extra_professional_price_cop, en_venta").eq("id", clinic.plan_id).maybeSingle(),
     db.from("plan_features").select("feature_code").eq("plan_id", clinic.plan_id),
     db.from("ui_modes").select("code, name").eq("code", clinic.ui_mode_code).maybeSingle(),
     db.from("ui_mode_features").select("feature_code").eq("mode_code", clinic.ui_mode_code),

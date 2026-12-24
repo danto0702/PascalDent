@@ -9,14 +9,15 @@ export const metadata = { title: "Planes" };
 
 export default async function PlanesPage() {
   const { supabase } = await requirePlatformAdmin();
-  const [plans, catalog] = await Promise.all([loadPlans(supabase), loadCatalog(supabase)]);
+  const [todos, catalog] = await Promise.all([loadPlans(supabase), loadCatalog(supabase)]);
+  const plans = todos.filter((p) => p.en_venta);
   const groups = groupByModule(catalog);
   return (
     <div>
       <h1 className="text-3xl font-bold text-marino-900">Planes</h1>
-      <p className="mt-1 max-w-3xl text-tinta-suave">Precio base con 1 profesional incluido y valor por cada profesional adicional, en pesos colombianos (COP). Las funciones de cada plan se ven abajo.</p>
+      <p className="mt-1 max-w-3xl text-tinta-suave">Precio base con 1 profesional incluido y valor por cada profesional adicional, en pesos colombianos (COP). Solo cuentan los profesionales que atienden. Las funciones de cada plan se ven abajo.</p>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {plans.map((p) => (
           <section key={p.id} aria-labelledby={`plan-${p.code}`} className="rounded-lg border border-linea bg-superficie p-5">
             <h2 id={`plan-${p.code}`} className="text-2xl font-bold text-marino-900">{p.name}</h2>

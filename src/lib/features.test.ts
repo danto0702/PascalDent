@@ -23,9 +23,9 @@ const dependsOn: Record<string, string[]> = {
   sucursales: [],
   recordatorios: ["agenda"],
 };
-const basico = ["agenda", "pacientes", "historia_clinica", "odontograma", "evoluciones", "recetas", "consentimientos", "caja", "recordatorios"];
+const basico = ["agenda", "pacientes", "historia_clinica", "odontograma", "evoluciones", "recetas", "consentimientos", "presupuestos", "caja", "recordatorios"];
 const pro = FEATURE_CODES.filter((c) => c !== "rips" && c !== "sucursales");
-const simple = ["agenda", "pacientes", "historia_clinica", "odontograma", "evoluciones", "recetas", "caja"];
+const simple = basico;
 
 const ctx = (over: Partial<FeatureContext> = {}): FeatureContext => ({
   dependsOn,
@@ -57,9 +57,10 @@ describe("el plan limita", () => {
     expect(resolveFeature(c, "agenda")).toBe(true);
   });
 
-  it("el plan básico no incluye presupuestos ni cobros flexibles", () => {
-    const c = ctx({ planFeatures: basico, clinicOverrides: { presupuestos: true, cobros_flexibles: true } });
-    expect(resolveFeature(c, "presupuestos")).toBe(false);
+  it("el plan básico incluye presupuestos, pero no convenios ni cobros flexibles", () => {
+    const c = ctx({ planFeatures: basico, clinicOverrides: { convenios: true, cobros_flexibles: true } });
+    expect(resolveFeature(c, "presupuestos")).toBe(true);
+    expect(resolveFeature(c, "convenios")).toBe(false);
     expect(resolveFeature(c, "cobros_flexibles")).toBe(false);
   });
 
@@ -120,18 +121,18 @@ describe("modos de interfaz", () => {
   it("el modo simple oculta lo que no incluye", () => {
     const c = ctx({ uiModeFeatures: simple });
     expect(resolveFeature(c, "agenda")).toBe(true);
-    expect(resolveFeature(c, "consentimientos")).toBe(false);
+    expect(resolveFeature(c, "convenios")).toBe(false);
     expect(resolveFeature(c, "cobros_flexibles")).toBe(false);
   });
 
   it("una fila explícita de clínica gana al modo", () => {
-    const c = ctx({ uiModeFeatures: simple, clinicOverrides: { consentimientos: true } });
-    expect(resolveFeature(c, "consentimientos")).toBe(true);
+    const c = ctx({ uiModeFeatures: simple, clinicOverrides: { convenios: true } });
+    expect(resolveFeature(c, "convenios")).toBe(true);
   });
 
   it("el modo nunca supera al plan", () => {
     const c = ctx({ planFeatures: basico, uiModeFeatures: FEATURE_CODES });
-    expect(resolveFeature(c, "presupuestos")).toBe(false);
+    expect(resolveFeature(c, "convenios")).toBe(false);
   });
 
   it("usuario y rol pueden sobrescribir el modo", () => {

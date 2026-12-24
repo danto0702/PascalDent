@@ -48,11 +48,11 @@ select pg_temp.check('clínica apaga caja (dueño sin override)', not pg_temp.fe
 insert into pascaldent.roles (clinic_id, code, name) values (:'c', 'cajero_extra', 'Cajero extra');
 -- Modo simple: sin fila de clínica, manda el modo.
 update pascaldent.clinics set ui_mode_code = 'simple' where id = :'c';
-select pg_temp.check('modo simple oculta consentimientos', not pg_temp.fe(:'c', :'owner', 'consentimientos'));
+select pg_temp.check('modo simple oculta convenios', not pg_temp.fe(:'c', :'owner', 'convenios'));
 select pg_temp.check('modo simple mantiene pacientes', pg_temp.fe(:'c', :'owner', 'pacientes'));
 select pg_temp.check('fila explícita de clínica gana al modo (rips sigue fuera por plan)', not pg_temp.fe(:'c', :'owner', 'rips'));
-insert into pascaldent.clinic_features values (:'c', 'consentimientos', true);
-select pg_temp.check('clínica enciende consentimientos pese al modo simple', pg_temp.fe(:'c', :'owner', 'consentimientos'));
+insert into pascaldent.clinic_features values (:'c', 'convenios', true);
+select pg_temp.check('clínica enciende convenios pese al modo simple', pg_temp.fe(:'c', :'owner', 'convenios'));
 -- Dependencia transitiva: cobros_flexibles → caja (apagada) → falso.
 insert into pascaldent.clinic_features values (:'c', 'cobros_flexibles', true);
 select pg_temp.check('depends_on: cobros_flexibles cae si caja está apagada', not pg_temp.fe(:'c', :'owner', 'cobros_flexibles'));

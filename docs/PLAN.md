@@ -13,7 +13,7 @@ Referencia funcional: Dentalink (198 pantallazos revisados). Diferenciadores: **
 | País | Colombia: COP, RIPS, CUPS, CIE-10/11, Ley 1581, Res. 1995/1999 |
 | Pagos | Wompi + QR/transferencia directa a la cuenta de cada clínica (configurable) |
 | WhatsApp MVP | Enlaces wa.me con plantillas (API de Meta en fase 2) |
-| Suscripción | Planes Básico/Pro/Premium: precio base con 1 profesional + cobro por profesional adicional |
+| Suscripción | Planes Básico y Completo: precio base con 1 profesional + cobro por profesional adicional |
 | Migración | No se migra desde Dentalink; solo importación de pacientes desde Excel |
 | Sin conexión | MVP en línea; la PWA guarda en caché agenda y fichas para consulta (solo lectura) |
 
