@@ -12,7 +12,7 @@ import { responder, type Respuesta } from "@/lib/ayuda/buscar";
 import { sugeridas, type Pregunta } from "@/lib/ayuda/preguntas";
 import { EVENTO_PREGUNTAR } from "@/lib/ayuda/senalar";
 import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
-import { Flor } from "./flor";
+import { Flor, PrecargarPoses, type Pose } from "./flor";
 import { RespuestaAyuda } from "./respuesta";
 import { Senalador } from "./senalador";
 
@@ -92,6 +92,9 @@ export function Asistente() {
   }, [mensajes.length, anotada]);
 
 
+  const ultimo = mensajes.at(-1);
+  // La cara acompaña lo que pasa: piensa mientras carga o mientras la persona escribe; no inventa esperas.
+  const pose: Pose = (!datos && !error) || texto.trim() ? "piensa" : error || ultimo?.r.tipo === "nada" ? "nose" : ultimo?.util === "si" ? "celebra" : !ultimo || ultimo.r.tipo === "charla" ? "saluda" : "normal";
   const siguiente = guias.find((g) => !g.hecha);
   const ideas = datos ? sugeridas(pathname, datos.acceso) : [];
 
@@ -108,15 +111,16 @@ export function Asistente() {
               </div>
             ) : null}
             <button ref={boton} type="button" onClick={abrir} aria-label="Preguntar a Pascalia cómo se hace algo" title="Pregúntale a Pascalia" className="superficie-marino flex size-15 shrink-0 items-center justify-center rounded-full border-2 border-white bg-marino-900 shadow-lg hover:bg-marino-700 lg:size-16">
-              <Flor className="size-13 lg:size-14" />
+              <Flor pose={saludo ? "saluda" : "normal"} className="size-13 lg:size-14" />
             </button>
           </div>
         ) : (
           <>
             <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => cerrar()} className="fixed inset-0 z-[54] bg-marino-950/40 lg:hidden" />
             <section role="dialog" aria-label="Pascalia, asistente de PascalDent" className="fixed inset-x-0 bottom-0 z-[55] flex h-[86dvh] flex-col overflow-hidden rounded-t-[10px] border border-linea-fuerte bg-hueso shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-[min(42rem,calc(100dvh-7rem))] lg:w-[26rem] lg:rounded-lg">
-              <header className="superficie-marino flex items-center gap-3 bg-marino-900 py-2.5 pr-2 pl-3.5 text-white">
-                <Flor vuelta={mensajes.length} className="size-14 shrink-0" />
+              <header className="superficie-marino flex items-center gap-3 bg-marino-900 py-2 pr-2 pl-3 text-white">
+                <PrecargarPoses />
+                <Flor pose={pose} vuelta={mensajes.length} className="size-16 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <h2 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-xl leading-tight font-bold">Pascalia</h2>
                   <p className="text-base text-marino-100">Tu asistente en PascalDent</p>

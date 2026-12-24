@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import type { Guia } from "@/lib/ayuda/guias";
 import { mostrar } from "@/lib/ayuda/senalar";
 import { Captura } from "./captura";
+import { Flor } from "./flor";
 
 /** Una guía paso a paso. En computador se ven todos los pasos; en celular, uno a la vez. */
 export function GuiaView({ guia }: { guia: Guia }) {
@@ -42,6 +43,12 @@ export function GuiaView({ guia }: { guia: Guia }) {
           <span className="datos flex-1 text-center text-base text-tinta-suave lg:hidden">{i + 1} de {total}</span>
           {ultimo ? <Button onClick={() => mostrar(guia.ir)}>Hacerlo ahora</Button> : <Button onClick={() => setI(i + 1)}>Siguiente<ArrowRight aria-hidden="true" className="size-5" /></Button>}
         </div>
+        {ultimo ? (
+          <div role="status" className="superficie-marino flex items-center gap-3 rounded-lg bg-marino-900 py-2 pr-4 pl-2 text-white">
+            <Flor pose="celebra" className="size-20 shrink-0" />
+            <p className="text-base"><strong className="block text-lg">¡Muy bien, terminaste!</strong>Ya sabes cómo se hace.</p>
+          </div>
+        ) : null}
       </div>
       <figure>
         <Captura id={paso.captura} tipo="d" alt={`Pantalla de PascalDent: ${paso.titulo}`} className="max-lg:hidden" />
