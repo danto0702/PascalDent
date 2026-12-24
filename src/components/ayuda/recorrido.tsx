@@ -49,7 +49,7 @@ export function Recorrido({ volver }: { /** Quien ya es usuario vuelve a la apli
   return (
     <div className="superficie-marino flex min-h-dvh flex-col bg-marino-900 text-white">
       <header className="flex items-center gap-3 px-4 py-3 lg:px-10">
-        <div className="flex flex-1"><Logo placa className="h-10 sm:h-12" /></div>
+        <div className="flex flex-1"><Logo blanco className="h-9 sm:h-11" /></div>
         <button type="button" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold hover:bg-white/10 lg:flex"><Maximize aria-hidden="true" className="size-5" />Pantalla completa</button>
         <Link href={volver ?? "/login"} className="flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">{volver ? "Salir" : "Entrar"}</Link>
       </header>

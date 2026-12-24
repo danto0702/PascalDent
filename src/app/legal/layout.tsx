@@ -10,7 +10,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
     <div className="flex flex-1 flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3">
-          <Link href="/legal" className="inline-flex"><Logo placa className="h-10 sm:h-12" /></Link>
+          <Link href="/legal" className="inline-flex min-h-11 items-center"><Logo blanco className="h-9 sm:h-11" /></Link>
           <Link href="/" className="ml-auto inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">Ir a la aplicación</Link>
         </div>
       </header>

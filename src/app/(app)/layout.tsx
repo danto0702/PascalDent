@@ -67,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md print:hidden">
         <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-2 px-4 lg:px-6 xl:gap-4">
-          <Logo placa className="h-9 sm:h-10 lg:h-8 xl:h-10" />
+          <Logo blanco className="h-8 sm:h-9 lg:h-7 xl:h-9" />
           <div className="flex-1 max-lg:hidden xl:ml-2">
             <TopNav modules={modules} />
           </div>

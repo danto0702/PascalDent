@@ -16,7 +16,7 @@ export function AuthCard({
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white shadow-md">
         <div className="mx-auto flex min-h-16 max-w-3xl items-center gap-3 px-4">
-          <Logo placa className="h-10" />
+          <Logo blanco className="h-10" />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-8 sm:py-12">

@@ -12,7 +12,7 @@ export default function InstalarPage() {
     <div className="flex flex-1 flex-col bg-hueso">
       <header className="superficie-marino bg-marino-900 text-white">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 lg:px-8">
-          <div className="flex flex-1"><Link href="/" className="inline-flex"><Logo placa className="h-10 sm:h-12" /></Link></div>
+          <div className="flex flex-1"><Link href="/" className="inline-flex min-h-11 items-center"><Logo blanco className="h-9 sm:h-11" /></Link></div>
           <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-base font-semibold text-white no-underline hover:bg-white/10">Entrar</Link>
         </div>
       </header>
