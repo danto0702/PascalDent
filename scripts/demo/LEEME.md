@@ -10,6 +10,6 @@ Levanta PascalDent completo con una clínica **ficticia**, sin tocar la base rea
 
 `puerta.mjs` no tiene seguridad: solo escucha en este equipo y nunca debe publicarse. Las guías están en `src/lib/ayuda/guias.ts`; si cambia una pantalla, se corrige el texto y se repite el paso 5.
 
-## Clínica de ejemplo en la base real
+## Clínica de demostración en la base real
 
-La clínica «Clínica de ejemplo» (`clinica-de-ejemplo`) existe en producción solo para demostraciones. Sus tres usuarios (dueño, profesional y recepción) se crean desde la consola del super administrador; después se corre `clinica-ejemplo.sql` una sola vez. El archivo se detiene si la clínica ya tiene pacientes y no escribe en ninguna otra. Nunca se registran ahí personas reales.
+Es la «Clínica Jean Carlos Lobo» (`jc-lobo`), confirmada por el dueño del producto como clínica de ejemplo. `clinica-ejemplo.sql` le suma los datos inventados usando los usuarios `demo.duena`, `demo.doctor` y `demo.recepcion`, que se crean desde la consola. Corre una sola vez y no cambia lo que ya haya. Nunca se registran ahí personas reales.
