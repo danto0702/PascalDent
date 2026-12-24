@@ -6,7 +6,7 @@ import { createServer, request } from "node:http";
 const PUERTO = 54321, REST = 54322, CLAVE = "clave-local-de-demostracion-sin-valor-real-000";
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 const firmar = (c) => { const t = `${b64({ alg: "HS256", typ: "JWT" })}.${b64(c)}`; return `${t}.${createHmac("sha256", CLAVE).update(t).digest("base64url")}`; };
-const ID = { duena: "de000000-0000-4000-8000-000000000001", doctor: "de000000-0000-4000-8000-000000000002", recepcion: "de000000-0000-4000-8000-000000000003" };
+const ID = { duena: "de000000-0000-4000-8000-000000000001", doctor: "de000000-0000-4000-8000-000000000002", recepcion: "de000000-0000-4000-8000-000000000003", auxiliar: "de000000-0000-4000-8000-000000000004", administra: "de000000-0000-4000-8000-000000000005", plataforma: "de000000-0000-4000-8000-000000000009" };
 const usuario = (id) => ({ id, aud: "authenticated", role: "authenticated", email: `${Object.keys(ID).find((k) => ID[k] === id)}@usuarios.pascaldent.pascalia.lat`, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
 const archivos = new Map();
 const json = (res, s, o) => { res.writeHead(s, { "content-type": "application/json" }); res.end(o === undefined ? undefined : JSON.stringify(o)); };

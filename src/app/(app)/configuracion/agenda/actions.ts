@@ -9,7 +9,8 @@ import type { ResultadoAgenda } from "@/lib/agenda/tipos";
 
 const SIN_SESION = "Tu sesión terminó o tu cuenta no pertenece a una clínica. Vuelve a entrar.";
 
-function mapear(error: { code?: string; message?: string }): { ok: false; error: string; errores?: Record<string, string> } {
+function mapear(error: { code?: string; message?: string; hint?: string | null }): { ok: false; error: string; errores?: Record<string, string> } {
+  if (error.hint === "solo_dueno_atiende") return { ok: false, error: "Solo el dueño decide si un administrador atiende pacientes, porque eso le abre la historia clínica.", errores: { profile_id: "Pídeselo al dueño." } };
   if (error.code === "42501") return { ok: false, error: "Solo el dueño o un administrador de la clínica puede cambiar la configuración de la agenda." };
   if (error.code === "23505") return { ok: false, error: "Ya existe uno con ese nombre.", errores: { nombre: "Ya existe uno con ese nombre." } };
   if (error.code === "23514") return { ok: false, error: "Revisa los valores: alguno no es válido." };

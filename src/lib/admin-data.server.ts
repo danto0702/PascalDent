@@ -98,15 +98,19 @@ export interface UserRow {
   is_platform_admin: boolean;
   clinic_id: string | null;
   role_id: string | null;
+  /** Tiene un profesional activo en la agenda. */
+  atiende: boolean;
 }
 export interface RoleRow { id: string; clinic_id: string | null; code: string; name: string }
 
 /** Perfiles, clínicas y roles para /admin/usuarios (el super administrador ve todo por RLS). */
-export async function loadUsersData(db: Db): Promise<{ users: UserRow[]; clinics: { id: string; name: string }[]; roles: RoleRow[] }> {
-  const [{ data: users }, { data: clinics }, { data: roles }] = await Promise.all([
+export async function loadUsersData(db: Db): Promise<{ users: UserRow[]; clinics: { id: string; name: string; nivel: number | null }[]; roles: RoleRow[] }> {
+  const [{ data: users }, { data: clinics }, { data: roles }, { data: atienden }] = await Promise.all([
     db.from("profiles").select("user_id, full_name, username, is_platform_admin, clinic_id, role_id").order("created_at", { ascending: false }).limit(500),
-    db.from("clinics").select("id, name").order("name"),
+    db.from("clinics").select("id, name, nivel").order("name"),
     db.from("roles").select("id, clinic_id, code, name").order("name"),
+    db.rpc("usuarios_que_atienden"),
   ]);
-  return { users: (users ?? []) as UserRow[], clinics: (clinics ?? []) as { id: string; name: string }[], roles: (roles ?? []) as RoleRow[] };
+  const atiende = new Set((atienden ?? []) as string[]);
+  return { users: ((users ?? []) as Omit<UserRow, "atiende">[]).map((u) => ({ ...u, atiende: atiende.has(u.user_id) })), clinics: (clinics ?? []) as { id: string; name: string; nivel: number | null }[], roles: (roles ?? []) as RoleRow[] };
 }

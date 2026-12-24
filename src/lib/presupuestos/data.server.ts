@@ -27,10 +27,11 @@ export async function contextoPresupuestos(): Promise<ContextoPresupuestos | nul
     }),
   );
   const rol = s.profile?.roleCode ?? null;
+  const atiende = rol === "admin" && (await s.supabase.rpc("atiende_pacientes")).data === true;
   return {
     supabase: s.supabase, userId: s.user.id, clinicId, rol,
     acceso: calcularAccesoPresupuestos(rol, { presupuestos: pre, convenios: con }),
-    historia: calcularAcceso(rol, { historia_clinica: his, odontograma: odo }),
+    historia: calcularAcceso(rol, { historia_clinica: his, odontograma: odo }, atiende),
   };
 }
 

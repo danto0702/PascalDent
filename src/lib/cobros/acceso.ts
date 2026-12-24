@@ -1,6 +1,6 @@
 /** Roles (espejo de can_collect / can_view_account / is_clinic_admin en la migración 20261222000002_cobros.sql). La base vuelve a exigirlos. */
-export const ROLES_COBRAR = ["owner", "admin", "recepcion", "caja"] as const;
-export const ROLES_VER_CUENTA = ["owner", "admin", "profesional", "recepcion", "caja"] as const;
+export const ROLES_COBRAR = ["owner", "admin", "recepcion", "auxiliar", "caja"] as const;
+export const ROLES_VER_CUENTA = ["owner", "admin", "profesional", "recepcion", "auxiliar", "caja"] as const;
 export const ROLES_ANULAR = ["owner", "admin"] as const;
 export const ROLES_REPORTE = ["owner", "admin", "caja"] as const;
 export const ROLES_VER_TODAS_LAS_CAJAS = ["owner", "admin", "caja"] as const;

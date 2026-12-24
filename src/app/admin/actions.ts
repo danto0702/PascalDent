@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClinicSchema, fieldErrorsOf, resetFeatureSchema, setFeatureSchema, updateClinicSchema, updatePlanPricesSchema, type ActionResult } from "@/lib/admin-schemas";
+import { createClinicSchema, fieldErrorsOf, resetFeatureSchema, setFeatureSchema, updateClinicSchema, updatePlanPricesSchema, userProfileSchema, type ActionResult } from "@/lib/admin-schemas";
 import { getSessionState } from "@/lib/auth.server";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -31,35 +31,51 @@ async function audit(ctx: Ctx, row: { clinic_id: string | null; action: string; 
 export async function createClinic(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const ctx = await adminContext();
   if ("error" in ctx) return { ok: false, error: ctx.error };
-  const parsed = createClinicSchema.safeParse({ name: form.get("name") ?? "", slug: form.get("slug") ?? "", planId: form.get("planId") ?? "", mode: form.get("mode") ?? "" });
+  const parsed = createClinicSchema.safeParse({ name: form.get("name") ?? "", slug: form.get("slug") ?? "", planId: form.get("planId") ?? "", mode: form.get("mode") ?? "", nivel: form.get("nivel") ?? "" });
   if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fieldErrors: fieldErrorsOf(parsed.error) };
-  const { name, slug, planId, mode } = parsed.data;
-  const { data, error } = await ctx.db.from("clinics").insert({ name, slug, plan_id: planId, ui_mode_code: mode }).select("id").single();
+  const { name, slug, planId, mode, nivel } = parsed.data;
+  const { data, error } = await ctx.db.from("clinics").insert({ name, slug, plan_id: planId, ui_mode_code: mode, nivel }).select("id").single();
   if (error || !data) {
     if (error?.code === "23505") return { ok: false, error: "Revisa los campos marcados.", fieldErrors: { slug: "Ese identificador ya lo usa otra clínica. Prueba con otro." } };
     if (error?.code === "23503") return { ok: false, error: "Revisa los campos marcados.", fieldErrors: { planId: "El plan elegido ya no existe. Actualiza la página." } };
     return failed("No pudimos crear la clínica. Inténtalo de nuevo.", error?.code);
   }
-  await audit(ctx, { clinic_id: data.id, action: "clinica.crear", table_name: "clinics", record_id: data.id, new_data: { name, slug, plan_id: planId, ui_mode_code: mode } });
+  await audit(ctx, { clinic_id: data.id, action: "clinica.crear", table_name: "clinics", record_id: data.id, new_data: { name, slug, plan_id: planId, ui_mode_code: mode, nivel } });
   revalidatePath("/admin/clinicas");
-  redirect(`/admin/clinicas/${data.id}`);
+  redirect(`/admin/usuarios?clinica=${data.id}`);
 }
 
 export async function updateClinic(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const ctx = await adminContext();
   if ("error" in ctx) return { ok: false, error: ctx.error };
-  const parsed = updateClinicSchema.safeParse({ id: form.get("id") ?? "", planId: form.get("planId") ?? "", mode: form.get("mode") ?? "", status: form.get("status") ?? "" });
+  const parsed = updateClinicSchema.safeParse({ id: form.get("id") ?? "", planId: form.get("planId") ?? "", mode: form.get("mode") ?? "", nivel: form.get("nivel") ?? "", status: form.get("status") ?? "" });
   if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fieldErrors: fieldErrorsOf(parsed.error) };
-  const { id, planId, mode, status } = parsed.data;
-  const { data: old } = await ctx.db.from("clinics").select("plan_id, ui_mode_code, status").eq("id", id).maybeSingle();
+  const { id, planId, mode, status, nivel } = parsed.data;
+  const { data: old } = await ctx.db.from("clinics").select("plan_id, ui_mode_code, status, nivel").eq("id", id).maybeSingle();
   if (!old) return { ok: false, error: "No encontramos la clínica. Puede que ya no exista." };
-  const { data, error } = await ctx.db.from("clinics").update({ plan_id: planId, ui_mode_code: mode, status }).eq("id", id).select("id");
+  const { data, error } = await ctx.db.from("clinics").update({ plan_id: planId, ui_mode_code: mode, status, nivel }).eq("id", id).select("id");
   if (error) return failed("No pudimos guardar los cambios. Inténtalo de nuevo.", error.code);
   if (!data?.length) return failed("La base de datos no aplicó el cambio (permiso). Vuelve a ingresar e inténtalo.");
-  const warn = await audit(ctx, { clinic_id: id, action: "clinica.editar", table_name: "clinics", record_id: id, old_data: old, new_data: { plan_id: planId, ui_mode_code: mode, status } });
+  const warn = await audit(ctx, { clinic_id: id, action: "clinica.editar", table_name: "clinics", record_id: id, old_data: old, new_data: { plan_id: planId, ui_mode_code: mode, status, nivel } });
   revalidatePath("/admin/clinicas");
   revalidatePath(`/admin/clinicas/${id}`);
   return { ok: true, message: `Cambios guardados.${warn ?? ""}` };
+}
+
+/** Rol y «también atiende pacientes» de un usuario. La función de la base lo hace todo de una vez y lo deja en la auditoría. */
+export async function setUserProfile(input: { userId: string; roleId: string; atiende: boolean }): Promise<ActionResult<{ citasFuturas: number }>> {
+  const ctx = await adminContext();
+  if ("error" in ctx) return { ok: false, error: ctx.error };
+  const parsed = userProfileSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Elige un rol." };
+  const { data, error } = await ctx.db.rpc("set_user_profile", { p_user: parsed.data.userId, p_role: parsed.data.roleId, p_atiende: parsed.data.atiende });
+  if (error) {
+    if (error.hint === "ultimo_dueno") return { ok: false, error: "Es el único dueño de la clínica. Primero ponle el rol de Dueño a otra persona." };
+    if (error.hint === "no_existe" || error.hint === "rol_no_existe") return { ok: false, error: "Ese usuario o ese rol ya no existe. Actualiza la página." };
+    return error.code === "42501" ? { ok: false, error: "La base de datos rechazó el cambio por permisos. Vuelve a ingresar e inténtalo de nuevo." } : { ok: false, error: "No pudimos guardar el rol. Inténtalo de nuevo." };
+  }
+  revalidatePath("/admin/usuarios");
+  return { ok: true, message: "Rol guardado.", data: { citasFuturas: Number((data as { citas_futuras?: number } | null)?.citas_futuras ?? 0) } };
 }
 
 export async function setClinicFeature(input: { clinicId: string; code: string; enabled: boolean }): Promise<ActionResult> {

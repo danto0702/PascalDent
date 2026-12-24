@@ -2,7 +2,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { UserRequest } from "@/lib/usuarios";
 
-export type UsuariosResult = { ok: true; username?: string } | { ok: false; error: string; field?: string };
+export type UsuariosResult = { ok: true; username?: string; userId?: string } | { ok: false; error: string; field?: string };
 
 /** Llama a la Edge Function pascaldent-usuarios con la sesión actual (supabase-js agrega el token). */
 export async function callUsuarios(body: UserRequest): Promise<UsuariosResult> {
@@ -17,7 +17,8 @@ export async function callUsuarios(body: UserRequest): Promise<UsuariosResult> {
       }
       return { ok: false, error: "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo." };
     }
-    return { ok: true, username: (data as { username?: string } | null)?.username };
+    const d = data as { username?: string; userId?: string } | null;
+    return { ok: true, username: d?.username, userId: d?.userId };
   } catch {
     return { ok: false, error: "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo." };
   }

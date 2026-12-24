@@ -9,12 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { CLINIC_STATUSES, MODE_LABEL, STATUS_LABEL, slugify, UI_MODES, type ActionResult } from "@/lib/admin-schemas";
+import { NIVELES, nivelDe } from "@/lib/perfiles";
 import { conRespuesta } from "@/lib/respuesta";
 
 interface Props {
   variant: "crear" | "editar";
   plans: { id: string; name: string }[];
-  initial?: { id: string; name: string; slug: string; planId: string; mode: string; status: string };
+  initial?: { id: string; name: string; slug: string; planId: string; mode: string; status: string; nivel: number | null };
 }
 
 export function ClinicForm({ variant, plans, initial }: Props) {
@@ -23,6 +24,10 @@ export function ClinicForm({ variant, plans, initial }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(false);
+  const [nivel, setNivel] = useState<number | null>(variant === "crear" ? 1 : (initial?.nivel ?? null));
+  const [modo, setModo] = useState(initial?.mode ?? "simple");
+  const [modoTocado, setModoTocado] = useState(false);
+  const sugerido = nivelDe(nivel)?.modo;
   const fe = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   const err = (k: string) => (fe as Record<string, string>)[k];
 
@@ -45,6 +50,23 @@ export function ClinicForm({ variant, plans, initial }: Props) {
           </div>
         </>
       ) : null}
+      <fieldset>
+        <legend className="text-lg font-bold text-marino-900">¿Cómo es tu consultorio?</legend>
+        <p className="mb-2 text-base text-tinta-suave">Nos sirve para proponerte el modo y los usuarios. No cambia el precio ni bloquea nada.</p>
+        <div className="divide-y divide-linea overflow-hidden rounded-lg border border-linea-fuerte bg-superficie">
+          {NIVELES.map((n) => (
+            <label key={n.id} className={`flex min-h-14 cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-amarillo-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-marino-900 ${nivel === n.id ? "bg-amarillo-50" : ""}`}>
+              <input type="radio" name="nivel" value={n.id} checked={nivel === n.id} onChange={() => { setNivel(n.id); if (variant === "crear" && !modoTocado) setModo(n.modo); }} className="mt-1 size-5 shrink-0 accent-marino-900" />
+              <span className="min-w-0">
+                <span className="block text-base font-bold text-marino-900">{n.nombre}</span>
+                <span className="block text-base text-tinta-suave">{n.descripcion}</span>
+                {nivel === n.id ? <span className="mt-1 block text-base text-tinta">Usuarios sugeridos: {n.usuarios.map((u) => u.nota).join(", ")}.</span> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+        <FieldError>{err("nivel")}</FieldError>
+      </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor={ids.plan}>Plan</Label>
@@ -56,9 +78,10 @@ export function ClinicForm({ variant, plans, initial }: Props) {
         </div>
         <div>
           <Label htmlFor={ids.mode}>Modo de interfaz</Label>
-          <Select id={ids.mode} name="mode" defaultValue={initial?.mode ?? "simple"} invalid={Boolean(err("mode"))}>
+          <Select id={ids.mode} name="mode" value={modo} onChange={(e) => { setModo(e.target.value); setModoTocado(true); }} aria-describedby={sugerido && sugerido !== modo ? `${ids.mode}-h` : undefined} invalid={Boolean(err("mode"))}>
             {UI_MODES.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
           </Select>
+          {sugerido && sugerido !== modo ? <p id={`${ids.mode}-h`} className="mt-1.5 text-sm text-tinta-suave">Para este consultorio sugerimos el modo {MODE_LABEL[sugerido]}.</p> : null}
           <FieldError>{err("mode")}</FieldError>
         </div>
       </div>

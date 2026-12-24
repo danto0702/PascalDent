@@ -10,7 +10,7 @@ export default async function NuevaClinica() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-3xl font-bold text-marino-900">Nueva clínica</h1>
-      <p className="mt-1 mb-6 text-tinta-suave">Las clínicas nuevas empiezan en modo Simple. Puedes cambiarlo aquí o después.</p>
+      <p className="mt-1 mb-6 text-tinta-suave">Cuéntanos cómo es y te proponemos el modo y los usuarios. Todo se puede cambiar después.</p>
       <ClinicForm variant="crear" plans={plans.map((p) => ({ id: p.id, name: p.name }))} />
     </div>
   );

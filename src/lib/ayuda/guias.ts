@@ -23,7 +23,7 @@ export interface Guia {
 
 export const GUIAS: readonly Guia[] = [
   {
-    id: "agendar", titulo: "Agendar una cita", resumen: "Busca al paciente, elige la hora y listo.", roles: ["recepcion", "asistente", "profesional"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda", "/inicio"],
+    id: "agendar", titulo: "Agendar una cita", resumen: "Busca al paciente, elige la hora y listo.", roles: ["recepcion", "asistente", "profesional", "auxiliar"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda", "/inicio"],
     pasos: [
       { titulo: "Toca «Nueva cita»", texto: "Está arriba en la Agenda. También puedes tocar un espacio libre del día: la hora queda puesta.", captura: "agenda" },
       { titulo: "Busca al paciente", texto: "Escribe su nombre, cédula o celular y tócalo en la lista. Si es nuevo, usa «Crear paciente nuevo».", captura: "cita-paciente" },
@@ -31,21 +31,21 @@ export const GUIAS: readonly Guia[] = [
     ],
   },
   {
-    id: "recibir", titulo: "Marcar que el paciente llegó", resumen: "El odontólogo ve en la agenda quién está en la sala.", roles: ["recepcion", "asistente", "profesional"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda"],
+    id: "recibir", titulo: "Marcar que el paciente llegó", resumen: "El odontólogo ve en la agenda quién está en la sala.", roles: ["recepcion", "asistente", "profesional", "auxiliar"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda"],
     pasos: [
       { titulo: "Toca la cita", texto: "Busca al paciente en la agenda de hoy y toca su cita.", captura: "cita-abrir" },
       { titulo: "Toca «Llegó»", texto: "La cita cambia a «En sala». Si no vino, toca «No asistió».", captura: "cita-llego" },
     ],
   },
   {
-    id: "recordar", titulo: "Recordar una cita por WhatsApp", resumen: "El mensaje ya sale escrito.", roles: ["recepcion", "asistente"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda"],
+    id: "recordar", titulo: "Recordar una cita por WhatsApp", resumen: "El mensaje ya sale escrito.", roles: ["recepcion", "asistente", "auxiliar"], feature: "agenda", ruta: "/agenda", pantallas: ["/agenda"],
     pasos: [
       { titulo: "Abre la cita de mañana", texto: "En la Agenda pasa al día siguiente y toca la cita. En Inicio también ves cuántas faltan por confirmar.", captura: "cita-abrir" },
       { titulo: "Toca «Recordar por WhatsApp»", texto: "Se abre WhatsApp con el mensaje escrito. Revísalo y envíalo. Cuando el paciente responda, toca «Confirmar».", captura: "cita-whatsapp" },
     ],
   },
   {
-    id: "paciente", titulo: "Registrar un paciente", resumen: "Con cuatro datos basta para empezar.", roles: ["recepcion", "asistente", "profesional"], feature: "pacientes", ruta: "/pacientes/nuevo", pantallas: ["/pacientes"],
+    id: "paciente", titulo: "Registrar un paciente", resumen: "Con cuatro datos basta para empezar.", roles: ["recepcion", "asistente", "profesional", "auxiliar"], feature: "pacientes", ruta: "/pacientes/nuevo", pantallas: ["/pacientes"],
     pasos: [
       { titulo: "Toca «Nuevo paciente»", texto: "Antes, búscalo por cédula: quizá ya está registrado. Si tienes la lista en Excel, usa «Importar desde Excel».", captura: "paciente-nuevo" },
       { titulo: "Llena lo obligatorio", texto: "Los campos con asterisco: documento, nombres, apellidos y celular. Lo demás lo puedes completar después. Al final, toca guardar.", captura: "paciente-datos" },
@@ -62,7 +62,7 @@ export const GUIAS: readonly Guia[] = [
     ],
   },
   {
-    id: "presupuesto", titulo: "Hacer un presupuesto y que lo acepten", resumen: "El paciente firma en tu pantalla.", roles: ["profesional", "recepcion"], feature: "presupuestos", ruta: "/pacientes", pantallas: ["/presupuestos", "/pacientes/"],
+    id: "presupuesto", titulo: "Hacer un presupuesto y que lo acepten", resumen: "El paciente firma en tu pantalla.", roles: ["profesional", "recepcion", "auxiliar"], feature: "presupuestos", ruta: "/pacientes", pantallas: ["/presupuestos", "/pacientes/"],
     pasos: [
       { titulo: "Agrega los servicios", texto: "En la ficha del paciente entra a «Presupuestos» y toca «Nuevo presupuesto». Busca cada servicio y tócalo: el precio sale solo.", captura: "presupuesto-servicio" },
       { titulo: "Toca «Aceptar con el paciente»", texto: "Muéstrale los servicios y el total. También puedes compartir el resumen por WhatsApp.", captura: "presupuesto-aceptar" },
@@ -70,7 +70,7 @@ export const GUIAS: readonly Guia[] = [
     ],
   },
   {
-    id: "abono", titulo: "Recibir un abono", resumen: "Cada pago deja su recibo.", roles: ["recepcion", "caja"], feature: "caja", ruta: "/caja", pantallas: ["/caja", "/pacientes/"],
+    id: "abono", titulo: "Recibir un abono", resumen: "Cada pago deja su recibo.", roles: ["recepcion", "caja", "auxiliar"], feature: "caja", ruta: "/caja", pantallas: ["/caja", "/pacientes/"],
     pasos: [
       { titulo: "Abre la cuenta del paciente", texto: "Primero abre tu caja del día. Luego, en la ficha del paciente, entra a «Cuenta» y toca «Recibir abono».", captura: "cuenta" },
       { titulo: "Escribe cuánto paga", texto: "Puede ser una parte. Elige cómo paga: efectivo, tarjeta, transferencia, Nequi u otro.", captura: "abono-medios" },
@@ -79,14 +79,14 @@ export const GUIAS: readonly Guia[] = [
     ],
   },
   {
-    id: "consentimiento", titulo: "Hacer firmar un consentimiento", resumen: "En el teléfono de recepción o del odontólogo.", roles: ["recepcion", "profesional"], feature: "consentimientos", ruta: "/pacientes", pantallas: ["/pacientes/"],
+    id: "consentimiento", titulo: "Hacer firmar un consentimiento", resumen: "En el teléfono de recepción o del odontólogo.", roles: ["recepcion", "profesional", "auxiliar"], feature: "consentimientos", ruta: "/pacientes", pantallas: ["/pacientes/"],
     pasos: [
       { titulo: "Entra a «Consentimientos»", texto: "En recepción es una pestaña de la ficha del paciente. El odontólogo lo encuentra dentro de «Historia».", captura: "consentimiento-boton" },
       { titulo: "El paciente lee y firma", texto: "Elige el consentimiento y el profesional. Pídele al paciente que lea el texto y firme con el dedo.", captura: "consentimiento-firma" },
     ],
   },
   {
-    id: "cerrar-caja", titulo: "Cerrar la caja", resumen: "Cuenta el efectivo y PascalDent te dice si cuadra.", roles: ["recepcion", "caja"], feature: "caja", ruta: "/caja", pantallas: ["/caja"],
+    id: "cerrar-caja", titulo: "Cerrar la caja", resumen: "Cuenta el efectivo y PascalDent te dice si cuadra.", roles: ["recepcion", "caja", "auxiliar"], feature: "caja", ruta: "/caja", pantallas: ["/caja"],
     pasos: [
       { titulo: "Toca «Cerrar caja»", texto: "Al terminar el turno, entra a Caja. Arriba ves cuánto efectivo debería haber.", captura: "caja-cerrar" },
       { titulo: "Escribe lo que contaste", texto: "Si sobra o falta dinero, verás la diferencia y tendrás que explicarla antes de cerrar.", captura: "caja-conteo" },
@@ -105,8 +105,8 @@ export const GUIAS: readonly Guia[] = [
 const esAdmin = (rol: string | null) => rol === "owner" || rol === "admin";
 
 /** Guías que esta persona puede usar: por su rol y por las funciones encendidas. */
-export function guiasPara(rol: string | null, activas: Readonly<Record<string, boolean>>): Guia[] {
-  return GUIAS.filter((g) => activas[g.feature] === true && (esAdmin(rol) || (rol !== null && g.roles.includes(rol))));
+export function guiasPara(rol: string | null, activas: Readonly<Record<string, boolean>>, atiende = false): Guia[] {
+  return GUIAS.filter((g) => activas[g.feature] === true && (g.id !== "historia" || rol !== "admin" || atiende) && (esAdmin(rol) || (rol !== null && g.roles.includes(rol))));
 }
 
 /** Primero las de la pantalla de donde viene la persona. «/pacientes/» es una ficha; «/pacientes», la lista. */

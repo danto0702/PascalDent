@@ -162,6 +162,8 @@ export interface DatosHistoria {
   contactoPaciente: { email: string | null; telefono: string | null } | null;
   /** El servicio de firma a distancia de PascalSign está configurado en el servidor. */
   firmaRemota: boolean;
+  /** Consulta aquí, pero hace firmar en la pestaña «Consentimientos» de la ficha (auxiliar integral). */
+  firmaAparte: boolean;
   /** Envíos a firmar por PascalSign (más recientes primero). */
   enviosFirma: EnvioFirma[];
 }

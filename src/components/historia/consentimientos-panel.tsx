@@ -248,7 +248,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
         <h2 className="text-xl font-bold text-marino-900">Consentimientos informados</h2>
         {datos.puedeEscribir && !abierto ? <Button className="ml-auto" onClick={abrir} disabled={!activas.length}><FileSignature aria-hidden="true" className="size-5" />Firmar un consentimiento</Button> : null}
       </div>
-      {!datos.puedeEscribir ? <Alert tone="info">Tu rol puede consultar los consentimientos, pero no hacerlos firmar.</Alert> : null}
+      {!datos.puedeEscribir ? <Alert tone="info">{datos.firmaAparte ? "Aquí consultas los consentimientos. Para hacer firmar uno nuevo, usa la pestaña «Consentimientos»." : "Tu rol puede consultar los consentimientos, pero no hacerlos firmar."}</Alert> : null}
       {nuevo ? (
         <Alert tone="exito" title="Consentimiento firmado y guardado">
           <div className="mt-2 flex flex-wrap items-center gap-2">

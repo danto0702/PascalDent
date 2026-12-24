@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Copy, KeyRound, RefreshCw, UserPlus, UserX } from "lucide-react";
+import { Check, Copy, KeyRound, RefreshCw, UserCog, UserPlus, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
+import { setUserProfile } from "@/app/admin/actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,16 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { faltantes, nivelDe, puedeAtender, type Sugerido } from "@/lib/perfiles";
+import { conRespuesta } from "@/lib/respuesta";
 import { callUsuarios } from "@/lib/usuarios-client";
 import { generatePassword, usernameToEmail, validatePassword, validateUsername } from "@/lib/usuarios";
+import { CambiarPerfil } from "./cambiar-perfil";
+import { ElegirPerfil } from "./elegir-perfil";
 
-interface UserRow { user_id: string; full_name: string | null; username: string | null; is_platform_admin: boolean; clinic_id: string | null; role_id: string | null }
-interface RoleRow { id: string; clinic_id: string | null; name: string }
-interface Props { users: UserRow[]; clinics: { id: string; name: string }[]; roles: RoleRow[]; currentUserId: string }
+interface UserRow { user_id: string; full_name: string | null; username: string | null; is_platform_admin: boolean; clinic_id: string | null; role_id: string | null; atiende: boolean }
+interface RoleRow { id: string; clinic_id: string | null; code: string; name: string }
+interface Props { users: UserRow[]; clinics: { id: string; name: string; nivel: number | null }[]; roles: RoleRow[]; currentUserId: string; clinicaInicial?: string }
 
 type Notice = { tone: "exito" | "peligro"; text: string; credentials?: { username: string; password: string } };
 
@@ -41,15 +46,17 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
+export function UsuariosView({ users, clinics, roles, currentUserId, clinicaInicial = "" }: Props) {
   const router = useRouter();
-  const ids = { name: useId(), user: useId(), pass: useId(), clinic: useId(), role: useId() };
+  const ids = { name: useId(), user: useId(), pass: useId(), clinic: useId() };
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [clinicId, setClinicId] = useState("");
-  const [roleId, setRoleId] = useState("");
+  const [clinicId, setClinicId] = useState(clinicaInicial);
+  const [perfil, setPerfil] = useState({ roleId: "", atiende: false });
+  const { roleId, atiende } = perfil;
+  const [cambiando, setCambiando] = useState<UserRow | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -58,7 +65,14 @@ export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
 
   const clinicName = (id: string | null) => clinics.find((c) => c.id === id)?.name ?? "—";
   const roleName = (id: string | null) => roles.find((r) => r.id === id)?.name ?? "—";
+  const rolTexto = (u: UserRow) => `${roleName(u.role_id)}${u.atiende && puedeAtender(roles.find((r) => r.id === u.role_id)?.code) ? " · atiende pacientes" : ""}`;
   const roleOptions = useMemo(() => roles.filter((r) => r.clinic_id === null || r.clinic_id === clinicId), [roles, clinicId]);
+  const nivel = nivelDe(clinics.find((c) => c.id === clinicId)?.nivel);
+  const porCrear = faltantes(nivel, users.filter((u) => u.clinic_id === clinicId).map((u) => roles.find((r) => r.id === u.role_id)?.code ?? ""));
+  const usarSugerido = (s: Sugerido) => {
+    const r = roles.find((x) => x.code === s.rol && x.clinic_id === null);
+    if (r) setPerfil({ roleId: r.id, atiende: s.atiende && puedeAtender(s.rol) });
+  };
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -81,19 +95,25 @@ export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
         ? { action: "crear", fullName: name, username: user, password, isPlatformAdmin: true, clinicId: null, roleId: null }
         : { action: "crear", fullName: name, username: user, password, isPlatformAdmin: false, clinicId, roleId },
     );
+    // El profesional, y quien «también atiende», quedan de una vez en la agenda.
+    const codigo = roles.find((r) => r.id === roleId)?.code;
+    let sinAgenda = "";
+    if (res.ok && !isAdmin && (codigo === "profesional" || atiende)) {
+      const r = res.userId ? await conRespuesta(setUserProfile({ userId: res.userId, roleId, atiende: true })) : null;
+      if (!r?.ok) sinAgenda = " No pudimos ponerlo en la agenda: usa «Cambiar rol» en su fila para volver a intentarlo.";
+    }
     setBusy(false);
     if (!res.ok) {
       if (res.field) setErrors({ [res.field]: res.error });
       setNotice({ tone: "peligro", text: res.error });
       return;
     }
-    setNotice({ tone: "exito", text: `Usuario creado. Entrega estos datos a la persona; la contraseña no se vuelve a mostrar.`, credentials: { username: user, password } });
+    setNotice({ tone: "exito", text: `Usuario creado. Entrega estos datos a la persona; la contraseña no se vuelve a mostrar.${sinAgenda}`, credentials: { username: user, password } });
     setFullName("");
     setUsername("");
     setPassword("");
     setIsAdmin(false);
-    setClinicId("");
-    setRoleId("");
+    setPerfil({ roleId: "", atiende: false });
     router.refresh();
   }
 
@@ -163,9 +183,9 @@ export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
                         <td className="px-4 py-3 font-semibold text-tinta">{u.full_name ?? "—"}</td>
                         <td className="px-4 py-3" data-datos="">{u.username ?? <span className="text-tinta-suave">—</span>}</td>
                         <td className="px-4 py-3">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : clinicName(u.clinic_id)}</td>
-                        <td className="px-4 py-3">{u.is_platform_admin ? "—" : roleName(u.role_id)}</td>
-                        <td className="px-4 py-3">
-                          <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onReset={reset} onDeactivate={deactivate} />
+                        <td className="px-4 py-3">{u.is_platform_admin ? "—" : rolTexto(u)}</td>
+                        <td className="px-4 py-3"><div className="min-w-[19rem]">
+                          <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onRol={u.is_platform_admin || !u.clinic_id ? undefined : () => { setNotice(null); setCambiando(u); }} onReset={reset} onDeactivate={deactivate} /></div>
                         </td>
                       </tr>
                     ))}
@@ -177,9 +197,9 @@ export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
                   <li key={u.user_id} className="rounded-lg border border-linea bg-superficie p-4">
                     <p className="text-lg font-bold text-tinta">{u.full_name ?? "—"}</p>
                     <p className="text-sm text-tinta-suave" data-datos="">{u.username ?? "Sin usuario"}</p>
-                    <p className="mt-2 text-base">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : `${clinicName(u.clinic_id)} · ${roleName(u.role_id)}`}</p>
+                    <p className="mt-2 text-base">{u.is_platform_admin ? <Badge tone="marino">Super administrador</Badge> : `${clinicName(u.clinic_id)} · ${rolTexto(u)}`}</p>
                     <div className="mt-2">
-                      <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onReset={reset} onDeactivate={deactivate} />
+                      <RowActions u={u} self={u.user_id === currentUserId} busy={rowBusy === u.user_id} confirming={confirming === u.user_id} setConfirming={setConfirming} onRol={u.is_platform_admin || !u.clinic_id ? undefined : () => { setNotice(null); setCambiando(u); }} onReset={reset} onDeactivate={deactivate} />
                     </div>
                   </li>
                 ))}
@@ -219,31 +239,37 @@ export function UsuariosView({ users, clinics, roles, currentUserId }: Props) {
               <>
                 <div>
                   <Label htmlFor={ids.clinic}>Clínica</Label>
-                  <Select id={ids.clinic} value={clinicId} onChange={(e) => { setClinicId(e.target.value); setRoleId(""); }} invalid={Boolean(errors.clinicId)} aria-describedby={errors.clinicId ? `${ids.clinic}-e` : undefined} disabled={busy}>
+                  <Select id={ids.clinic} value={clinicId} onChange={(e) => { setClinicId(e.target.value); setPerfil({ roleId: "", atiende: false }); }} invalid={Boolean(errors.clinicId)} aria-describedby={errors.clinicId ? `${ids.clinic}-e` : undefined} disabled={busy}>
                     <option value="">Elige una clínica…</option>
                     {clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
                   <FieldError id={`${ids.clinic}-e`}>{errors.clinicId}</FieldError>
                 </div>
-                <div>
-                  <Label htmlFor={ids.role}>Rol</Label>
-                  <Select id={ids.role} value={roleId} onChange={(e) => setRoleId(e.target.value)} invalid={Boolean(errors.roleId)} aria-describedby={errors.roleId ? `${ids.role}-e` : undefined} disabled={busy || !clinicId}>
-                    <option value="">{clinicId ? "Elige un rol…" : "Primero elige la clínica"}</option>
-                    {roleOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                  </Select>
-                  <FieldError id={`${ids.role}-e`}>{errors.roleId}</FieldError>
-                </div>
+                {nivel && porCrear.length ? (
+                  <div className="rounded-lg border border-linea bg-superficie-2 p-3">
+                    <p className="text-base text-tinta"><strong>{nivel.nombre}.</strong> Te sugerimos crear:</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {porCrear.map((x) => <Button key={x.rol} variant="secundario" onClick={() => usarSugerido(x)} disabled={busy}>{x.nota}</Button>)}
+                    </div>
+                  </div>
+                ) : null}
+                {clinicId ? <ElegirPerfil roles={roleOptions} roleId={roleId} atiende={atiende} onCambio={setPerfil} error={errors.roleId} disabled={busy} /> : <p className="text-base text-tinta-suave">Al elegir la clínica verás los roles y qué puede hacer cada uno.</p>}
               </>
             ) : null}
             <Button type="submit" block loading={busy} loadingText="Creando…" className="min-h-12 text-lg">Crear usuario</Button>
           </form>
         </section>
       </div>
+      {cambiando ? (
+        <CambiarPerfil key={cambiando.user_id} usuario={{ ...cambiando, nombre: cambiando.full_name ?? cambiando.username ?? "este usuario" }} clinica={clinicName(cambiando.clinic_id)}
+          roles={roles.filter((r) => r.clinic_id === null || r.clinic_id === cambiando.clinic_id)} onCerrar={() => setCambiando(null)}
+          onGuardado={(text) => { setCambiando(null); setNotice({ tone: "exito", text }); router.refresh(); window.scrollTo({ top: 0 }); }} />
+      ) : null}
     </div>
   );
 }
 
-function RowActions({ u, self, busy, confirming, setConfirming, onReset, onDeactivate }: { u: UserRow; self: boolean; busy: boolean; confirming: boolean; setConfirming: (id: string | null) => void; onReset: (u: UserRow) => void; onDeactivate: (u: UserRow) => void }) {
+function RowActions({ u, self, busy, confirming, setConfirming, onRol, onReset, onDeactivate }: { u: UserRow; self: boolean; busy: boolean; confirming: boolean; setConfirming: (id: string | null) => void; onRol?: () => void; onReset: (u: UserRow) => void; onDeactivate: (u: UserRow) => void }) {
   if (confirming) {
     return (
       <div className="flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Confirmar desactivación">
@@ -255,8 +281,9 @@ function RowActions({ u, self, busy, confirming, setConfirming, onReset, onDeact
   }
   return (
     <div className="flex flex-wrap justify-end gap-x-2 gap-y-1">
-      <Button variant="secundario" className="whitespace-nowrap" loading={busy} loadingText="Restableciendo…" onClick={() => onReset(u)}><KeyRound aria-hidden="true" className="size-5" />Restablecer contraseña</Button>
+      {onRol ? <Button variant="secundario" className="whitespace-nowrap" onClick={onRol} disabled={busy}><UserCog aria-hidden="true" className="size-5" />Cambiar rol</Button> : null}
       {!self ? <Button variant="fantasma" className="whitespace-nowrap" onClick={() => setConfirming(u.user_id)} disabled={busy}><UserX aria-hidden="true" className="size-5" />Desactivar</Button> : null}
+      <Button variant="secundario" className="whitespace-nowrap" loading={busy} loadingText="Restableciendo…" onClick={() => onReset(u)}><KeyRound aria-hidden="true" className="size-5" />Restablecer contraseña</Button>
     </div>
   );
 }

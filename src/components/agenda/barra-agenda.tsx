@@ -38,6 +38,8 @@ export function BarraAgenda({ estado, hoy, profesionales, sillones, seleccion, o
   const opciones = estado.vista === "semana" || estado.modo === "profesional"
     ? profesionales.filter((p) => p.activo).map((p) => ({ id: p.id, nombre: p.nombre }))
     : sillones.filter((s) => s.activa).map((s) => ({ id: s.id, nombre: s.name }));
+  // Con un solo profesional y un solo sillón no hay nada que comparar: se oculta el cambio de columnas.
+  const variasColumnas = profesionales.filter((p) => p.activo).length > 1 || sillones.filter((s) => s.activa).length > 1 || estado.modo === "sillon";
   // En el computador la vista Día muestra todas las columnas; el selector solo hace falta en el celular y en la semana.
   const selectorSoloMovil = estado.vista === "dia";
 
@@ -74,7 +76,7 @@ export function BarraAgenda({ estado, hoy, profesionales, sillones, seleccion, o
           <Segmento activo={estado.vista === "dia"} href={ir({ vista: "dia", col: null })}>Día</Segmento>
           <Segmento activo={estado.vista === "semana"} href={ir({ vista: "semana", col: estado.modo === "profesional" ? estado.col : null })}>Semana</Segmento>
         </div>
-        {estado.vista === "dia" ? (
+        {estado.vista === "dia" && variasColumnas ? (
           <div role="group" aria-label="Columnas" className="flex gap-1 rounded-lg border border-linea-fuerte bg-superficie p-1">
             <Segmento activo={estado.modo === "profesional"} href={ir({ modo: "profesional", col: null })}>Por profesional</Segmento>
             <Segmento activo={estado.modo === "sillon"} href={ir({ modo: "sillon", col: null })}>Por sillón</Segmento>

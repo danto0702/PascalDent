@@ -5,7 +5,7 @@ const TODO = { caja: true, presupuestos: true, cobros_flexibles: true, reportes:
 
 describe("acceso a cobros", () => {
   it("cobran dueño, administrador, recepción y caja", () => {
-    for (const rol of ["owner", "admin", "recepcion", "caja"]) expect(calcularAccesoCobros(rol, TODO).puedeCobrar).toBe(true);
+    for (const rol of ["owner", "admin", "recepcion", "auxiliar", "caja"]) expect(calcularAccesoCobros(rol, TODO).puedeCobrar).toBe(true);
   });
   it("el profesional ve el estado de cuenta pero no cobra", () => {
     const a = calcularAccesoCobros("profesional", { ...TODO, caja: false });
@@ -48,7 +48,7 @@ describe("acceso a cuentas, QR y verificación (F3-3a)", () => {
   });
   it("solo owner, admin y caja confirman que el dinero llegó; la recepción no", () => {
     for (const rol of ["owner", "admin", "caja"]) expect(calcularAccesoCobros(rol, f).puedeVerificar).toBe(true);
-    for (const rol of ["recepcion", "profesional", "asistente"]) expect(calcularAccesoCobros(rol, f).puedeVerificar).toBe(false);
+    for (const rol of ["recepcion", "auxiliar", "profesional", "asistente"]) expect(calcularAccesoCobros(rol, f).puedeVerificar).toBe(false);
     expect(calcularAccesoCobros("caja", { ...f, caja: false }).puedeVerificar).toBe(false);
   });
   it("solo owner y admin configuran cuentas, y con pago_qr", () => {

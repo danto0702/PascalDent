@@ -44,8 +44,8 @@ export function transicionPosible(de: EstadoPlan, a: EstadoPlan): boolean {
 }
 
 /** Roles (espejo de can_read_budgets / can_write_budgets / can_execute_budgets). */
-export const ROLES_LEER_PRESUPUESTOS = ["owner", "admin", "profesional", "recepcion", "caja"] as const;
-export const ROLES_CREAR_PRESUPUESTOS = ["owner", "admin", "profesional", "recepcion"] as const;
+export const ROLES_LEER_PRESUPUESTOS = ["owner", "admin", "profesional", "recepcion", "auxiliar", "caja"] as const;
+export const ROLES_CREAR_PRESUPUESTOS = ["owner", "admin", "profesional", "recepcion", "auxiliar"] as const;
 export const ROLES_EJECUTAR_PRESUPUESTOS = ["owner", "admin", "profesional"] as const;
 export const ROLES_CATALOGO = ["owner", "admin"] as const;
 

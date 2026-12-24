@@ -32,10 +32,11 @@ export async function contextoHistoria(): Promise<ContextoHistoria | null> {
     }),
   );
   const rol = s.profile?.roleCode ?? null;
+  const atiende = rol === "admin" && (await s.supabase.rpc("atiende_pacientes")).data === true;
   return {
     supabase: s.supabase, userId: s.user.id, clinicId, rol,
-    acceso: calcularAcceso(rol, { historia_clinica: h, odontograma: o }),
-    modulos: calcularModulos(rol, { historia_clinica: h, evoluciones: ev, recetas: rx, consentimientos: co }),
+    acceso: calcularAcceso(rol, { historia_clinica: h, odontograma: o }, atiende),
+    modulos: calcularModulos(rol, { historia_clinica: h, evoluciones: ev, recetas: rx, consentimientos: co }, atiende),
   };
 }
 
@@ -44,7 +45,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   const { supabase } = ctx;
   const { data: rec } = await supabase.from("clinical_records").select("id").eq("patient_id", patientId).maybeSingle();
   const recordId = (rec?.id as string | undefined) ?? null;
-  const vacio: DatosHistoria = { recordId, versiones: [], entradas: [], notas: [], condiciones: [], cupsConDatos: false, puedeEscribir: ctx.acceso.puedeEscribir, odontograma: ctx.acceso.odontograma,
+  const vacio: DatosHistoria = { recordId, versiones: [], entradas: [], notas: [], condiciones: [], cupsConDatos: false, puedeEscribir: ctx.acceso.puedeEscribir, firmaAparte: ctx.rol === "auxiliar", odontograma: ctx.acceso.odontograma,
     modulos: ctx.modulos, evoluciones: [], recetas: [], consentimientos: [], plantillas: [], cie10ConDatos: false,
     puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null, contactoPaciente: null,
     firmaRemota: ctx.modulos.consentimientos && firmaRemotaDisponible(), enviosFirma: [] };

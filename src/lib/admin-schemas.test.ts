@@ -21,6 +21,12 @@ describe("createClinicSchema", () => {
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.name).toBe("Clínica Norte");
   });
+  it("el nivel es opcional y va de 1 a 4", () => {
+    const con = (nivel: unknown) => createClinicSchema.safeParse({ name: "Norte", slug: "norte", planId: id, mode: "simple", nivel });
+    expect(con("").data?.nivel).toBeNull();
+    expect(con("2").data?.nivel).toBe(2);
+    for (const malo of ["0", "5", "1.5", "x"]) expect(con(malo).success, malo).toBe(false);
+  });
   it("devuelve mensajes claros por campo", () => {
     const r = createClinicSchema.safeParse({ name: "", slug: "Mala Slug", planId: "", mode: "x" });
     expect(r.success).toBe(false);

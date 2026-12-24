@@ -15,6 +15,9 @@ describe("guías", () => {
   it("cada quien ve lo suyo y nada que esté apagado", () => {
     expect(guiasPara("caja", todo).map((g) => g.id)).toEqual(["abono", "cerrar-caja"]);
     expect(guiasPara("recepcion", todo).map((g) => g.id)).not.toContain("historia");
+    expect(guiasPara("auxiliar", todo).map((g) => g.id)).toEqual(guiasPara("recepcion", todo).map((g) => g.id));
+    expect(guiasPara("admin", todo).map((g) => g.id)).not.toContain("historia");
+    expect(guiasPara("admin", todo, true)).toHaveLength(GUIAS.length);
     expect(guiasPara("owner", todo)).toHaveLength(GUIAS.length);
     expect(guiasPara("owner", { ...todo, caja: false }).map((g) => g.id)).not.toContain("abono");
     expect(guiasPara(null, todo)).toEqual([]);

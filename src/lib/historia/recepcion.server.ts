@@ -5,7 +5,7 @@ import { obtenerPaciente, type Supabase } from "@/lib/pacientes/data.server";
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import { soloFecha } from "./formato";
 
-/** Recepción hace firmar consentimientos sin ver la historia. La base decide (can_reception_sign) y lo repite en cada consulta. */
+/** Recepción, el auxiliar integral y el administrador que no atiende hacen firmar consentimientos: eligen al profesional. La base decide (can_reception_sign) y lo repite en cada consulta. */
 export interface ContextoRecepcion {
   supabase: Supabase;
   userId: string;
@@ -34,7 +34,7 @@ export interface DatosRecepcion {
 export async function contextoFirmaRecepcion(): Promise<ContextoRecepcion | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
-  if (!s || !clinicId || s.profile?.roleCode !== "recepcion") return null;
+  if (!s || !clinicId || !["recepcion", "auxiliar", "admin"].includes(s.profile?.roleCode ?? "")) return null;
   const { data } = await s.supabase.rpc("can_reception_sign");
   return data === true ? { supabase: s.supabase, userId: s.user.id, clinicId } : null;
 }
@@ -45,7 +45,7 @@ export async function cargarConsentimientosRecepcion(ctx: ContextoRecepcion, pat
     ctx.supabase.from("consent_templates").select("id, titulo, cuerpo, revision_legal_pendiente").eq("activo", true).order("titulo"),
     ctx.supabase.from("professionals").select("id, nombre").eq("activo", true).order("nombre"),
     ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
-    ctx.supabase.from("patient_consents").select("id, template_titulo, firmante_nombre, profesional_nombre, firmado_en").eq("patient_id", patientId).order("firmado_en", { ascending: false }).limit(50),
+    ctx.supabase.from("patient_consents").select("id, template_titulo, firmante_nombre, profesional_nombre, firmado_en").eq("patient_id", patientId).eq("created_by", ctx.userId).order("firmado_en", { ascending: false }).limit(50),
     ctx.supabase.from("consent_voids").select("consent_id").eq("patient_id", patientId),
   ]);
   if (!paciente) return null;

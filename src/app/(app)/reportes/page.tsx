@@ -9,7 +9,7 @@ export default async function ReportesPage() {
   const ctx = await contextoCobros();
   if (!ctx) redirect("/login");
   if (!ctx.acceso.puedeReporte) {
-    if (ctx.rol === "recepcion" || ctx.rol === "profesional" || ctx.rol === "asistente") {
+    if (ctx.rol === "recepcion" || ctx.rol === "profesional" || ctx.rol === "asistente" || ctx.rol === "auxiliar") {
       return <EstadoMarca compacto titulo="Los reportes son de la administración" href="/inicio" accion="Volver al inicio">El reporte de recaudo lo ven el dueño, los administradores y caja.</EstadoMarca>;
     }
     notFound();
