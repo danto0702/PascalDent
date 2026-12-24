@@ -20,7 +20,7 @@ type Mensaje = { n: number; yo: string; r: Respuesta; anotada?: boolean; util?: 
 const SALUDO = "pd-flor-saludo";
 const opcion = "flex min-h-11 w-full items-center gap-2 rounded-lg border border-marino-300 bg-superficie px-3.5 py-2 text-left text-base font-semibold text-marino-900 hover:bg-amarillo-50";
 
-/** Flor, la asistente de PascalIA: siempre a la mano. Responde con textos revisados; nada de lo escrito sale a otro servicio. */
+/** Pascalia, la asistente de PascalDent: siempre a la mano. Responde con textos revisados; nada de lo escrito sale a otro servicio. */
 export function Asistente() {
   const pathname = usePathname();
   const [abierta, setAbierta] = useState(false);
@@ -103,28 +103,28 @@ export function Asistente() {
           <div className="flor-boton fixed right-3 bottom-20 z-30 flex items-end gap-2 lg:right-6 lg:bottom-6">
             {saludo ? (
               <div role="status" className="mb-3 flex max-w-64 items-start rounded-lg border border-linea-fuerte bg-superficie py-2 pl-3.5 shadow-lg">
-                <p className="py-1.5 text-base text-tinta"><strong className="text-marino-900">Hola, soy Flor.</strong> Pregúntame cómo se hace algo.</p>
+                <p className="py-1.5 text-base text-tinta"><strong className="text-marino-900">Hola, soy Pascalia.</strong> Pregúntame cómo se hace algo.</p>
                 <button type="button" onClick={saludada} aria-label="Cerrar el saludo" className="-mt-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave hover:bg-marino-50"><X aria-hidden="true" className="size-5" /></button>
               </div>
             ) : null}
-            <button ref={boton} type="button" onClick={abrir} aria-label="Preguntar a Flor cómo se hace algo" title="Pregúntale a Flor" className="superficie-marino flex size-15 shrink-0 items-center justify-center rounded-full border-2 border-white bg-marino-900 shadow-lg hover:bg-marino-700 lg:size-16">
+            <button ref={boton} type="button" onClick={abrir} aria-label="Preguntar a Pascalia cómo se hace algo" title="Pregúntale a Pascalia" className="superficie-marino flex size-15 shrink-0 items-center justify-center rounded-full border-2 border-white bg-marino-900 shadow-lg hover:bg-marino-700 lg:size-16">
               <Flor className="size-12 lg:size-13" />
             </button>
           </div>
         ) : (
           <>
             <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => cerrar()} className="fixed inset-0 z-[54] bg-marino-950/40 lg:hidden" />
-            <section role="dialog" aria-label="Flor, asistente de PascalDent" className="fixed inset-x-0 bottom-0 z-[55] flex h-[86dvh] flex-col overflow-hidden rounded-t-[10px] border border-linea-fuerte bg-hueso shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-[min(42rem,calc(100dvh-7rem))] lg:w-[26rem] lg:rounded-lg">
+            <section role="dialog" aria-label="Pascalia, asistente de PascalDent" className="fixed inset-x-0 bottom-0 z-[55] flex h-[86dvh] flex-col overflow-hidden rounded-t-[10px] border border-linea-fuerte bg-hueso shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-[min(42rem,calc(100dvh-7rem))] lg:w-[26rem] lg:rounded-lg">
               <header className="superficie-marino flex items-center gap-3 bg-marino-900 py-2.5 pr-2 pl-3.5 text-white">
                 <Flor vuelta={mensajes.length} className="size-13 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <h2 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-xl leading-tight font-bold">Flor</h2>
-                  <p className="text-base text-marino-100">Asistente de PascalIA</p>
+                  <h2 ref={titulo} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }} className="text-xl leading-tight font-bold">Pascalia</h2>
+                  <p className="text-base text-marino-100">Tu asistente en PascalDent</p>
                 </div>
-                <button type="button" onClick={() => cerrar()} aria-label="Cerrar a Flor" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"><X aria-hidden="true" className="size-6" /></button>
+                <button type="button" onClick={() => cerrar()} aria-label="Cerrar a Pascalia" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"><X aria-hidden="true" className="size-6" /></button>
               </header>
 
-              <div ref={lista} role="log" aria-label="Conversación con Flor" className="grid flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-4 text-base text-tinta">
+              <div ref={lista} role="log" aria-label="Conversación con Pascalia" className="grid flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-4 text-base text-tinta">
                 {mensajes.length === 0 ? <p className="text-lg text-marino-900">Hola. ¿Qué quieres hacer? Te explico cómo y te señalo dónde tocar.</p> : null}
                 {error ? <div className="grid justify-items-start gap-2"><p>{error}</p><Button variant="secundario" onClick={() => void cargar()}>Intentar de nuevo</Button></div> : null}
                 {!datos && !error ? <p className="flex items-center gap-2 text-tinta-suave"><Spinner />Un momento…</p> : null}

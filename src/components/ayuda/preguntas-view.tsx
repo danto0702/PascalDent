@@ -43,8 +43,8 @@ export function BuscadorAyuda({ children, ...p }: Props & { children: React.Reac
       <p aria-live="polite" className="sr-only">{t.length > 2 ? `${hallazgos.length} respuestas` : ""}</p>
       {t.length <= 2 ? children : hallazgos.length ? <Lista preguntas={hallazgos} {...p} /> : (
         <div className="grid justify-items-start gap-3">
-          <p className="text-lg text-tinta">No encontramos «{t}». Prueba con otras palabras o pregúntale a Flor: si no sabe, lo deja anotado para el equipo de PascalDent.</p>
-          <Button onClick={() => preguntarAFlor(t)}>Preguntarle a Flor</Button>
+          <p className="text-lg text-tinta">No encontramos «{t}». Prueba con otras palabras o pregúntale a Pascalia: si no sabe, lo deja anotado para el equipo de PascalDent.</p>
+          <Button onClick={() => preguntarAFlor(t)}>Preguntarle a Pascalia</Button>
         </div>
       )}
     </>

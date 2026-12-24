@@ -1,6 +1,6 @@
 import { PREGUNTAS, type Pregunta } from "./preguntas";
 
-/** Buscador de Flor: entiende la pregunta sin enviarla a ningún servicio. Si no está segura, ofrece opciones; si no sabe, lo dice. */
+/** Buscador de Pascalia: entiende la pregunta sin enviarla a ningún servicio. Si no está segura, ofrece opciones; si no sabe, lo dice. */
 
 const VACIAS = new Set("alguien darle dar a al algo ante aqui asi aun como con cual cuales cuando cuanto de del desde donde e el ella en entonces era es esa ese eso esta estan este esto estoy favor fue ha hacer haciendo hago han hay he la las le les lo los mas me mi mis muy necesito nos o para pero podria por porfa porque posible puede puedo pues que quien quiero quisiera se ser si sin sobre son soy su sus tambien te tengo tener tiene tu tus un una uno unos y ya yo pascaldent aplicacion app programa sistema software plataforma debo deberia hace saber ver".split(" "));
 
@@ -41,10 +41,10 @@ const VOCABULARIO = new Map<string, number>();
 for (const d of INDICE) for (const w of new Set([...d.frases.flat(), ...d.cuerpo])) VOCABULARIO.set(w, (VOCABULARIO.get(w) ?? 0) + 1);
 const peso = (w: string) => Math.log(1 + PREGUNTAS.length / (VOCABULARIO.get(w) ?? 0.8));
 
-/** Corrige errores de tecleo contra las palabras que Flor conoce. */
+/** Corrige errores de tecleo contra las palabras que Pascalia conoce. */
 const conocida = (w: string) => (VOCABULARIO.has(w) ? w : ([...VOCABULARIO.keys()].find((v) => casiIgual(v, w)) ?? w));
 
-/** cobertura = qué parte de lo escrito entendió Flor (0 a 1). */
+/** cobertura = qué parte de lo escrito entendió Pascalia (0 a 1). */
 export interface Resultado { q: Pregunta; puntaje: number; cobertura: number }
 
 export function buscar(texto: string): Resultado[] {
@@ -68,8 +68,8 @@ export type Respuesta =
   | { tipo: "charla"; texto: string }
   | { tipo: "nada" };
 
-const SALUDO = /^(hola+|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( flor)?$/;
-const GRACIAS = /^(muchas |mil )?(gracias|graciass*|ok|okey|listo|perfecto|vale|genial|excelente|super)( flor| gracias)?$/;
+const SALUDO = /^(hola+|buen[oa]s?( dias| tardes| noches)?|hey|que tal|saludos)( pascalia)?$/;
+const GRACIAS = /^(muchas |mil )?(gracias|graciass*|ok|okey|listo|perfecto|vale|genial|excelente|super)( pascalia| gracias)?$/;
 const QUIEN = /(quien eres|como te llamas|eres un robot|eres (una )?persona|que (puedes|sabes) hacer|en que (me )?ayudas)/;
 const CLINICO = /(que|cual|cuanta) (dosis|antibiotico|medicamento|analgesico|anestesia)|dosis de|(que|como) (le )?(receto|formulo|recetar|formular) (para|a|si|en)|como (se )?(trata|tratar|cura|curar|diagnostic)|que (tratamiento|diagnostico) (es|le|para|tiene)|contraindica|duele|dolor de|sintoma/;
 
@@ -77,7 +77,7 @@ export function responder(texto: string): Respuesta {
   const t = plano(texto).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
   if (SALUDO.test(t)) return { tipo: "charla", texto: "¡Hola! Cuéntame qué quieres hacer y te muestro cómo." };
   if (GRACIAS.test(t)) return { tipo: "charla", texto: "¡Con gusto! Aquí estoy para lo que necesites." };
-  if (QUIEN.test(t)) return { tipo: "charla", texto: "Soy Flor, la asistente de PascalIA dentro de PascalDent. Soy un programa, no una persona. Conozco cómo se usa la aplicación y puedo señalarte dónde tocar. No veo los datos de tus pacientes." };
+  if (QUIEN.test(t)) return { tipo: "charla", texto: "Soy Pascalia, la asistente de PascalDent. Soy un programa, no una persona. Conozco cómo se usa la aplicación y puedo señalarte dónde tocar. No veo los datos de tus pacientes." };
   if (CLINICO.test(t)) return { tipo: "charla", texto: "Eso es una decisión clínica y le corresponde al odontólogo. Yo solo te ayudo a usar PascalDent." };
   const r = buscar(texto);
   if (!r.length || r[0].puntaje < 0.32 || r[0].cobertura < 0.45) return { tipo: "nada" };

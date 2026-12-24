@@ -21,7 +21,7 @@ const REALES: Array<[string, string]> = [
   ["crear usuario para la secretaria", "usuarios"], ["cuando se vence mi plan", "suscripcion"], ["cerrar sesion", "salir"], ["instalar en el iphone", "instalar"], ["funciona sin internet", "sin-internet"],
 ];
 
-describe("Flor entiende", () => {
+describe("Pascalia entiende", () => {
   const fallas = REALES.filter(([t, id]) => { const r = responder(t); return !(r.tipo === "respuesta" && r.q.id === id); });
   it("casi siempre responde directo y nunca se aleja del tema", () => {
     // Lo que no responde directo, al menos lo ofrece entre las opciones.
@@ -37,7 +37,7 @@ describe("Flor entiende", () => {
     for (const t of ["que dosis de amoxicilina le doy a un niño", "que antibiotico receto para un absceso", "como se trata una pulpitis"]) expect(responder(t), t).toMatchObject({ tipo: "charla", texto: expect.stringContaining("odontólogo") });
   });
   it("saluda y se despide", () => {
-    for (const t of ["Hola", "buenos días", "gracias", "¿Quién eres?"]) expect(responder(t).tipo).toBe("charla");
+    for (const t of ["Hola", "buenos días", "gracias", "Hola Pascalia", "¿Quién eres?"]) expect(responder(t).tipo).toBe("charla");
   });
   it("tolera una letra mal", () => {
     expect(casiIgual("agend", "ajend")).toBe(true);

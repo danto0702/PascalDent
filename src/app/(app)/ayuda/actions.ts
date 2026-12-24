@@ -8,7 +8,7 @@ import { PREGUNTAS, type Acceso } from "@/lib/ayuda/preguntas";
 
 export interface DatosFlor { acceso: Acceso; guias: Array<{ id: string; titulo: string; hecha: boolean }> }
 
-/** Lo que Flor necesita saber de quien pregunta. Se pide al abrirla, para no hacer más lenta cada pantalla. */
+/** Lo que Pascalia necesita saber de quien pregunta. Se pide al abrirla, para no hacer más lenta cada pantalla. */
 export async function abrirFlor(): Promise<{ ok: true; datos: DatosFlor } | { ok: false; error: string }> {
   const s = await getSessionState();
   if (!s) return { ok: false, error: "Tu sesión terminó. Vuelve a entrar." };
@@ -23,7 +23,7 @@ export async function terminarGuia(id: string): Promise<{ ok: boolean }> {
   return { ok: !error };
 }
 
-/** Guarda lo que Flor no supo responder o no sirvió, para mejorar las respuestas. */
+/** Guarda lo que Pascalia no supo responder o no sirvió, para mejorar las respuestas. */
 export async function anotarDuda(d: { texto: string; pantalla: string; motivo: "sin_respuesta" | "no_sirvio"; respuesta?: string }): Promise<{ ok: boolean }> {
   const texto = limpiarDuda(String(d.texto ?? ""));
   const motivo = d.motivo === "no_sirvio" ? "no_sirvio" : "sin_respuesta";

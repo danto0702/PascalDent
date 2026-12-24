@@ -205,12 +205,12 @@ a:not([class]):hover,
   }
 }
 
-/* Flor: los pétalos dan un sexto de vuelta cuando responde (la figura queda igual). */
+/* Pascalia: los pétalos dan un sexto de vuelta cuando responde (la figura queda igual). */
 .flor-petalos {
   transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Al escribir en el celular, el teclado deja poco espacio: el botón de Flor se quita. */
+/* Al escribir en el celular, el teclado deja poco espacio: el botón de Pascalia se quita. */
 @media (max-width: 1023px) {
   body:has(:is(input, textarea, select):focus) .flor-boton {
     display: none;
