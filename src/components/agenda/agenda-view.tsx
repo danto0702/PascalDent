@@ -35,6 +35,8 @@ export interface DatosVista {
   motivos: Motivo[];
   horarios: TramoHorario[];
   esAdmin: boolean;
+  /** Quién puede ver y llenar la historia: su botón sale en la cita. */
+  historia: { lee: boolean; escribe: boolean };
   pacienteInicial: PacienteBusqueda | null;
 }
 
@@ -284,6 +286,7 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
           sedeId={sedeId}
           reglasPaciente={datos.reglasPaciente}
           recordatorios={datos.recordatorios}
+          historia={datos.historia}
           bloqueaEscape={dialogo !== null}
           onCerrar={() => setPanel(null)}
           onGuardar={guardar}

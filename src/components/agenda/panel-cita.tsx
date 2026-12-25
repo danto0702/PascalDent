@@ -1,7 +1,8 @@
 "use client";
 
-import { CalendarClock, MessageCircle, X } from "lucide-react";
+import { CalendarClock, ClipboardList, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import type { EntradaCita } from "@/app/(app)/agenda/actions";
 import { Alert } from "@/components/ui/alert";
@@ -36,6 +37,7 @@ interface Props {
   sedeId: string | null;
   reglasPaciente: Array<{ campo: string; visible: boolean; requerido: boolean }>;
   recordatorios: boolean;
+  historia: { lee: boolean; escribe: boolean };
   bloqueaEscape: boolean;
   onCerrar: () => void;
   onGuardar: (entrada: EntradaPanel, existente: Cita | null) => Promise<ResultadoAgenda>;
@@ -297,7 +299,10 @@ function DetalleCita(props: Props & { cita: Cita; onReprogramar: () => void }) {
   const sillon = sillones.find((s) => s.id === cita.chair_id);
   const razon = motivos.find((m) => m.id === cita.visit_reason_id);
   const dia = fechaEnZona(cita.inicio, config.timezone);
+  const router = useRouter();
+  const urlHistoria = `/pacientes/${cita.patient_id}?pestana=historia`;
   const acciones = accionesPara(cita.estado);
+  const etiqueta = (a: (typeof acciones)[number]) => (a.id === "atender" && props.historia.escribe ? "Atender y abrir historia" : a.etiqueta);
   const mensaje = mensajeRecordatorio({ plantilla: config.plantilla_whatsapp, paciente: cita.paciente.nombre, clinica: props.clinicaNombre, profesional: prof?.nombre ?? "tu profesional", inicio: cita.inicio, tz: config.timezone });
   const enlace = urlWhatsapp(cita.paciente.telefono, mensaje);
   const puedeRecordar = props.recordatorios && (cita.estado === "agendada" || cita.estado === "confirmada");
@@ -307,8 +312,9 @@ function DetalleCita(props: Props & { cita: Cita; onReprogramar: () => void }) {
     setError(null);
     empezar(async () => {
       const r = await props.onEstado(cita, destino);
-      if (!r.ok) setError(r.error);
-      else props.onCerrar();
+      if (!r.ok) return setError(r.error);
+      props.onCerrar();
+      if (accion === "atender" && props.historia.escribe) router.push(urlHistoria);
     });
   }
   function cancelar(e: React.FormEvent) {
@@ -359,9 +365,14 @@ function DetalleCita(props: Props & { cita: Cita; onReprogramar: () => void }) {
           {acciones.length ? (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Acciones rápidas">
               {acciones.map((a, i) => (
-                <Button key={a.id} variant={i === 0 ? "primario" : a.id === "cancelar" ? "secundario" : "secundario"} onClick={() => ir(a.id, a.destino)} disabled={trabajando}>{a.etiqueta}</Button>
+                <Button key={a.id} variant={i === 0 ? "primario" : a.id === "cancelar" ? "secundario" : "secundario"} onClick={() => ir(a.id, a.destino)} disabled={trabajando} className={etiqueta(a) === a.etiqueta ? undefined : "col-span-2"}>{etiqueta(a)}</Button>
               ))}
             </div>
+          ) : null}
+          {props.historia.lee ? (
+            <Link href={urlHistoria} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-marino-900 bg-superficie px-5 text-base font-semibold text-marino-900 no-underline hover:bg-marino-50">
+              <ClipboardList aria-hidden="true" className="size-5" />Abrir historia clínica
+            </Link>
           ) : null}
           {puedeRecordar ? (
             enlace ? (
