@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, UserPlus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react";
 import { buscarPacientesAgenda, crearPacienteRapido } from "@/app/(app)/agenda/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { CAMPO_LABEL, CAMPOS_CONFIG, resolverConfig, SEXO_LABEL, SEXOS, TIPO_DOCUMENTO_LABEL, TIPOS_DOCUMENTO, type CampoConfig } from "@/lib/pacientes/constantes";
 import type { PacienteBusqueda } from "@/lib/agenda/tipos";
+import { repartirNombre } from "@/lib/pacientes/buscar";
 import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 /** Campos obligatorios que el alta rápida sabe dibujar. El resto se completa en la ficha del paciente. */
@@ -26,14 +27,18 @@ const CAMPOS_RAPIDOS: Partial<Record<CampoConfig, { tipo: "text" | "tel" | "emai
   ocupacion: { tipo: "text", clave: "ocupacion" },
 };
 
+/** Para que «Agendar cita» guarde también al paciente que se está escribiendo. Sin alta abierta, `crear` no existe. */
+export interface AltaPaciente { crear: () => Promise<PacienteBusqueda | null> }
+
 interface Props {
+  alta: Ref<AltaPaciente>;
   paciente: PacienteBusqueda | null;
   onCambio: (p: PacienteBusqueda | null) => void;
   reglas: Array<{ campo: string; visible: boolean; requerido: boolean }>;
   error?: string;
 }
 
-export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
+export function BuscarPaciente({ alta, paciente, onCambio, reglas, error }: Props) {
   const id = useId();
   const [texto, setTexto] = useState("");
   const [items, setItems] = useState<PacienteBusqueda[] | null>(null);
@@ -49,8 +54,8 @@ export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
     setTexto(valor);
     setAviso(null);
     if (temporizador.current) clearTimeout(temporizador.current);
-    if (valor.trim().length < 2) return void setItems(null);
     const mia = ++secuencia.current;
+    if (valor.trim().length < 2) return void setItems(null);
     temporizador.current = setTimeout(() => {
       empezar(async () => {
         const r = await conRespuesta(buscarPacientesAgenda(valor), 25_000, SIN_CARGA);
@@ -79,7 +84,7 @@ export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
   }
 
   if (nuevo) {
-    return <PacienteRapido reglas={reglas} textoInicial={texto} onCancelar={() => setNuevo(false)} onCreado={(p) => { onCambio(p); setNuevo(false); }} />;
+    return <PacienteRapido alta={alta} reglas={reglas} textoInicial={texto} onCancelar={() => setNuevo(false)} onCreado={(p) => { onCambio(p); setNuevo(false); }} />;
   }
 
   return (
@@ -102,7 +107,8 @@ export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
               </button>
             </li>
           ))}
-          {items.length === 0 ? <li className="px-3.5 py-3 text-base text-tinta-suave">No encontramos a nadie con ese dato.</li> : null}
+          {items.length >= 8 ? <li className="px-3.5 py-3 text-base text-tinta-suave">Hay más pacientes parecidos. Escribe el apellido o la cédula para encontrarlo.</li> : null}
+          {items.length === 0 ? <li className="px-3.5 py-3 text-base text-tinta-suave">No encontramos a nadie con ese dato. Si es nuevo, créalo aquí abajo.</li> : null}
         </ul>
       ) : <p id={`${id}-ayuda`} className="mt-1.5 text-sm text-tinta-suave">Escribe al menos 2 letras o números.</p>}
       <Button variant="secundario" className="mt-3" onClick={() => setNuevo(true)}><UserPlus aria-hidden="true" className="size-5" />Crear paciente nuevo</Button>
@@ -110,32 +116,41 @@ export function BuscarPaciente({ paciente, onCambio, reglas, error }: Props) {
   );
 }
 
-function PacienteRapido({ reglas, textoInicial, onCancelar, onCreado }: { reglas: Props["reglas"]; textoInicial: string; onCancelar: () => void; onCreado: (p: PacienteBusqueda) => void }) {
+function PacienteRapido({ alta, reglas, textoInicial, onCancelar, onCreado }: { alta: Ref<AltaPaciente>; reglas: Props["reglas"]; textoInicial: string; onCancelar: () => void; onCreado: (p: PacienteBusqueda) => void }) {
   const id = useId();
   const config = resolverConfig(reglas);
   const requeridos = CAMPOS_CONFIG.filter((c) => config[c].visible && config[c].requerido);
   const dibujables = requeridos.filter((c) => c in CAMPOS_RAPIDOS);
   const pendientes = requeridos.filter((c) => !["documento", "nombres", "apellidos"].includes(c) && !(c in CAMPOS_RAPIDOS));
-  const soloNumeros = /^[0-9 ]+$/.test(textoInicial.trim());
-  const [v, setV] = useState<Record<string, string>>({ tipo_documento: "CC", ...(soloNumeros ? { numero_documento: textoInicial.trim().replace(/\s/g, "") } : {}) });
+  const soloNumeros = /^[0-9. ]+$/.test(textoInicial.trim());
+  const [v, setV] = useState<Record<string, string>>({ tipo_documento: "CC", ...(soloNumeros ? { numero_documento: textoInicial.replace(/\D/g, "") } : repartirNombre(textoInicial)) });
   const [autoriza, setAutoriza] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [guardando, empezar] = useTransition();
+  const [guardando, setGuardando] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
   const poner = (k: string) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }));
 
-  function enviar(e: React.FormEvent) {
-    e.preventDefault();
+  async function crear(): Promise<PacienteBusqueda | null> {
+    if (guardando) return null;
     setError(null);
-    empezar(async () => {
+    setErrores({});
+    setGuardando(true);
+    try {
       const r = await conRespuesta(crearPacienteRapido({ ...v, consentimiento_datos: autoriza }));
-      if (!r.ok) {
-        setErrores(r.errores ?? {});
-        return setError(r.error);
+      if (r.ok) {
+        onCreado(r.paciente);
+        return r.paciente;
       }
-      onCreado(r.paciente);
-    });
+      setErrores(r.errores ?? {});
+      setError(r.error);
+      caja.current?.scrollIntoView({ block: "start" });
+      return null;
+    } finally {
+      setGuardando(false);
+    }
   }
+  useImperativeHandle(alta, () => ({ crear }));
 
   const campo = (k: string, etiqueta: string, el: React.ReactNode) => (
     <div>
@@ -146,7 +161,19 @@ function PacienteRapido({ reglas, textoInicial, onCancelar, onCreado }: { reglas
   );
 
   return (
-    <form onSubmit={enviar} noValidate className="grid gap-3 rounded-lg border border-marino-900 bg-marino-50/50 p-3.5" aria-label="Crear paciente nuevo">
+    // No es un <form>: ya está dentro del formulario de la cita. Intro crea al paciente, sin agendar todavía.
+    <div
+      ref={caja}
+      role="group"
+      aria-label="Crear paciente nuevo"
+      data-alta-paciente=""
+      className="grid scroll-mt-4 gap-3 rounded-lg border border-marino-900 bg-marino-50/50 p-3.5"
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        void crear();
+      }}
+    >
       <p className="text-base font-bold text-marino-900">Paciente nuevo</p>
       <div className="grid grid-cols-[7.5rem_1fr] gap-2">
         <div>
@@ -176,11 +203,11 @@ function PacienteRapido({ reglas, textoInicial, onCancelar, onCreado }: { reglas
         <input type="checkbox" checked={autoriza} onChange={(e) => setAutoriza(e.target.checked)} className="mt-1 size-5 shrink-0 accent-marino-900" />
         El paciente autoriza el tratamiento de sus datos personales (Ley 1581 de 2012).
       </label>
-      {error ? <Alert tone="peligro">{error}</Alert> : null}
+      {error ? <Alert tone="peligro" title="El paciente no se ha guardado">{error}</Alert> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={guardando} loadingText="Creando…">Crear y usar</Button>
+        <Button variant="secundario" onClick={() => void crear()} loading={guardando} loadingText="Guardando…">Guardar paciente</Button>
         <Button variant="fantasma" onClick={onCancelar} disabled={guardando}>Volver a buscar</Button>
       </div>
-    </form>
+    </div>
   );
 }

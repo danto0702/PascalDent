@@ -1,5 +1,6 @@
 "use server";
 
+import { limpiarBusqueda } from "@/lib/pacientes/buscar";
 import { revalidatePath } from "next/cache";
 import { contextoAgenda } from "@/lib/agenda/data.server";
 import { erroresDe, esquemaCita } from "@/lib/agenda/esquemas";
@@ -105,7 +106,7 @@ export async function cambiarEstadoCita(id: string, estado: EstadoCita, motivo?:
 export async function buscarPacientesAgenda(q: string): Promise<ResultadoAgenda<{ items: PacienteBusqueda[] }>> {
   const ctx = await contextoAgenda();
   if (!ctx) return { ok: false, error: SIN_SESION };
-  const texto = String(q ?? "").trim().slice(0, 100);
+  const texto = limpiarBusqueda(String(q ?? ""));
   if (texto.length < 2) return { ok: true, items: [] };
   const { data, error } = await ctx.supabase.rpc("search_patients", { p_q: texto, p_estado: "activo", p_cursor_orden: null, p_cursor_id: null, p_limit: 8 });
   if (error) return { ok: false, error: "No pudimos buscar pacientes. Revisa que el módulo Pacientes esté activo." };

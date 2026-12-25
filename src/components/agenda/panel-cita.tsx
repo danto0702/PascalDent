@@ -17,7 +17,7 @@ import { estaEnHorario, tramosDelDia } from "@/lib/agenda/grilla";
 import { aInstante, diaSemanaISO, fechaEnZona, fechaLarga, hhmmAMinutos, horaCorta, horaLegible, minutosDelDia } from "@/lib/agenda/tiempo";
 import type { Cita, ConfigAgenda, EstadoCita, Motivo, PacienteBusqueda, Profesional, ResultadoAgenda, Sillon, TramoHorario } from "@/lib/agenda/tipos";
 import { mensajeRecordatorio, urlWhatsapp } from "@/lib/agenda/whatsapp";
-import { BuscarPaciente } from "./buscar-paciente";
+import { BuscarPaciente, type AltaPaciente } from "./buscar-paciente";
 
 export type ModoPanel =
   | { tipo: "nueva"; fecha: string; minutos: number | null; professionalId: string | null; chairId: string | null; paciente: PacienteBusqueda | null }
@@ -112,7 +112,7 @@ export function PanelCita(props: Props) {
 
   return (
     <div className="fixed inset-0 z-[60]" role="presentation">
-      <div className="absolute inset-0 bg-marino-950/40" onClick={onCerrar} aria-hidden="true" />
+      <div className="absolute inset-0 bg-marino-950/40" onClick={() => { if (!caja.current?.querySelector("[data-alta-paciente]")) onCerrar(); }} aria-hidden="true" />
       <div
         ref={caja}
         role="dialog"
@@ -154,6 +154,7 @@ function FormularioCita(props: Props & { existente: Cita | null; onListo: () => 
   const [error, setError] = useState<string | null>(null);
   // No se usa useTransition: el guardado puede esperar la respuesta del diálogo de sobrecupo y la transición bloquearía su actualización.
   const [guardando, setGuardando] = useState(false);
+  const alta = useRef<AltaPaciente>(null);
   const poner = <K extends keyof Valores>(k: K, valor: Valores[K]) => setV((x) => ({ ...x, [k]: valor }));
 
   const duracion = Number(v.duracion);
@@ -174,22 +175,28 @@ function FormularioCita(props: Props & { existente: Cita | null; onListo: () => 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     const err: Record<string, string> = {};
-    if (!v.paciente) err.paciente = "Elige o crea un paciente.";
+    if (!v.paciente && !alta.current) err.paciente = "Elige o crea un paciente.";
     if (!v.fecha) err.fecha = "Elige el día.";
     if (!v.hora || Number.isNaN(inicioMin)) err.hora = "Elige la hora.";
     if (!v.professionalId) err.professional = "Elige el profesional.";
     if (!Number.isInteger(duracion) || duracion < 5 || duracion > 480) err.duracion = "Escribe una duración entre 5 y 480 minutos.";
     setErrores(err);
     setError(null);
-    if (Object.keys(err).length) return;
+    if (Object.keys(err).length) {
+      const forma = e.currentTarget as HTMLElement;
+      return void requestAnimationFrame(() => forma.querySelector("[aria-invalid=true]")?.scrollIntoView({ block: "center" }));
+    }
     const inicio = aInstante(v.fecha, inicioMin, config.timezone);
     const fin = new Date(inicio.getTime() + duracion * 60000);
     setGuardando(true);
     void (async () => {
       try {
+        // Con el alta abierta, el paciente se guarda primero. Si algo le falta, el alta muestra qué corregir.
+        const paciente = v.paciente ?? (await alta.current?.crear());
+        if (!paciente) return;
         const r = await props.onGuardar(
           {
-            patient_id: v.paciente!.id, professional_id: v.professionalId, chair_id: v.chairId || null, visit_reason_id: v.motivoId || null,
+            patient_id: paciente.id, professional_id: v.professionalId, chair_id: v.chairId || null, visit_reason_id: v.motivoId || null,
             inicio: inicio.toISOString(), fin: fin.toISOString(), notas: v.notas.trim() || null,
           },
           existente,
@@ -212,7 +219,7 @@ function FormularioCita(props: Props & { existente: Cita | null; onListo: () => 
           <p className="text-base font-bold text-marino-900">{existente.paciente.nombre}</p>
         </div>
       ) : (
-        <BuscarPaciente paciente={v.paciente} onCambio={(p) => poner("paciente", p)} reglas={props.reglasPaciente} error={errores.paciente} />
+        <BuscarPaciente alta={alta} paciente={v.paciente} onCambio={(p) => poner("paciente", p)} reglas={props.reglasPaciente} error={errores.paciente} />
       )}
 
       <div>

@@ -66,7 +66,7 @@ export const GUIAS: readonly Guia[] = [
     id: "agendar", titulo: "Agendar una cita", resumen: "Busca al paciente, elige la hora y listo.", roles: ["recepcion", "asistente", "profesional", "auxiliar"], feature: "agenda", bloque: "El día a día", ir: { ruta: "/agenda", toca: "Nueva cita" }, pantallas: ["/agenda", "/inicio"],
     pasos: [
       { titulo: "Toca «Nueva cita»", texto: "Está arriba en la Agenda. También puedes tocar un espacio libre del día: la hora queda puesta.", captura: "agenda" },
-      { titulo: "Busca al paciente", texto: "Escribe su nombre, cédula o celular y tócalo en la lista. Si es nuevo, usa «Crear paciente nuevo».", captura: "cita-paciente" },
+      { titulo: "Busca al paciente", texto: "Escribe su nombre, cédula o celular y tócalo en la lista. Si es nuevo, usa «Crear paciente nuevo»: se guarda junto con la cita.", captura: "cita-paciente" },
       { titulo: "Elige la hora y guarda", texto: "Revisa el día, la duración y el profesional. Toca «Agendar cita». Si la hora está ocupada, PascalDent te avisa.", captura: "cita-hora" },
     ],
   },

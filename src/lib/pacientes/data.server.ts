@@ -1,3 +1,4 @@
+import { limpiarBusqueda } from "@/lib/pacientes/buscar";
 import "server-only";
 import { resolverConfig, type ConfigCampos } from "./constantes";
 import { createClient } from "@/lib/supabase/server";
@@ -41,7 +42,7 @@ export async function buscarPacientes(
   { q, estado, cursor, limite = TAMANO_PAGINA }: { q?: string; estado: FiltroEstado; cursor?: CursorPacientes | null; limite?: number },
 ): Promise<{ items: PacienteFila[]; siguiente: CursorPacientes | null; error?: string }> {
   const { data, error } = await supabase.rpc("search_patients", {
-    p_q: q?.trim() || null,
+    p_q: limpiarBusqueda(q ?? "") || null,
     p_estado: estado === "todos" ? null : estado,
     p_cursor_orden: cursor?.orden ?? null,
     p_cursor_id: cursor?.id ?? null,
