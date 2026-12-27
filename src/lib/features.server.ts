@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { FeatureCode } from "./features";
-import { createClient } from "./supabase/server";
+import { getSessionState } from "./auth.server";
 
 /** Resultado de evaluar una feature para el usuario actual. */
 export type FeatureCheck = "ok" | "denied" | "anonymous";
@@ -28,21 +28,12 @@ export async function checkFeature(
  * La decisión la toma la función SQL feature_enabled(), la misma que usa la base de datos.
  */
 export async function requireFeature(code: FeatureCode): Promise<"ok" | "denied"> {
-  const supabase = await createClient();
+  const s = await getSessionState();
+  if (s?.falla) throw new Error("La base de datos no respondió");
   const result = await checkFeature(code, {
-    getUser: async () => {
-      const { data } = await supabase.auth.getUser();
-      return data.user ? { id: data.user.id } : null;
-    },
-    getClinicId: async (userId) => {
-      const { data } = await supabase.from("profiles").select("clinic_id").eq("user_id", userId).maybeSingle();
-      return data?.clinic_id ?? null;
-    },
-    isEnabled: async (clinic, user, c) => {
-      const { data, error } = await supabase.rpc("feature_enabled", { clinic, user, code: c });
-      if (error) throw error;
-      return data === true;
-    },
+    getUser: async () => s?.user ?? null,
+    getClinicId: async () => s?.profile?.clinic_id ?? null,
+    isEnabled: async (_clinic, _user, c) => s?.activas[c] === true,
   });
   if (result === "anonymous") redirect("/login");
   return result === "denied" ? "denied" : "ok";

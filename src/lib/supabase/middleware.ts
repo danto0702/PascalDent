@@ -28,9 +28,10 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  // getUser() valida el token con el servidor y renueva las cookies si hace falta.
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  // getClaims() comprueba aquí mismo la firma del token (sin viaje) y renueva las cookies si venció. Si no puede, pregunta al servidor.
+  // Que la cuenta siga activa lo confirma getSessionState() con getUser() antes de mostrar o guardar algo.
+  const { data, error } = await supabase.auth.getClaims();
+  const user = data?.claims ?? (error ? (await supabase.auth.getUser()).data.user : null);
 
   if (!user) {
     if (isPublicPath(pathname)) return response;

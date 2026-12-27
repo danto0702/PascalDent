@@ -26,14 +26,9 @@ export async function contextoHistoria(): Promise<ContextoHistoria | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const [h, o, ev, rx, co] = await Promise.all(
-    ["historia_clinica", "odontograma", "evoluciones", "recetas", "consentimientos"].map(async (code) => {
-      const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code });
-      return data === true;
-    }),
-  );
+  const { historia_clinica: h = false, odontograma: o = false, evoluciones: ev = false, recetas: rx = false, consentimientos: co = false } = s.activas;
   const rol = s.profile?.roleCode ?? null;
-  const atiende = rol === "admin" && (await s.supabase.rpc("atiende_pacientes")).data === true;
+  const atiende = rol === "admin" && s.atiende;
   return {
     supabase: s.supabase, userId: s.user.id, clinicId, rol,
     acceso: calcularAcceso(rol, { historia_clinica: h, odontograma: o }, atiende),
@@ -55,7 +50,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     return { ...vacio, plantillas, textosEvolucion };
   }
 
-  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie, envios, textosEvolucion] = await Promise.all([
+  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie, envios, textosEvolucion, contacto] = await Promise.all([
     supabase.from("anamnesis_versions").select("*").eq("record_id", recordId).order("version", { ascending: false }),
     ctx.acceso.odontograma ? supabase.from("odontogram_entries").select("*").eq("record_id", recordId).order("seq", { ascending: false }).limit(5000) : Promise.resolve({ data: [] }),
     supabase.from("clinical_addenda").select("*").eq("record_id", recordId).order("created_at", { ascending: true }),
@@ -75,6 +70,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     ctx.modulos.evoluciones ? supabase.from("cie10_catalog").select("codigo", { count: "exact", head: true }).limit(1) : Promise.resolve({ count: 0 }),
     ctx.modulos.consentimientos ? supabase.from("consent_signature_requests").select("id, template_titulo, firmante_nombre, firmante_correo, estado, vence_en, consent_id, estado_revisado_en, created_at").eq("patient_id", patientId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
     cargarTextosEvolucion(ctx),
+    ctx.modulos.consentimientos ? datosParaConsentimiento(ctx, patientId) : null,
   ]);
   const versiones = (v.data ?? []) as VersionAnamnesis[];
   const entradas = ((e.data ?? []) as EntradaOdonto[]).map((x) => ({ ...x, seq: Number(x.seq) }));
@@ -85,18 +81,21 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   const rxVoidRows = (rxVoids.data ?? []) as Fila[];
   const consVoidRows = (consVoids.data ?? []) as Fila[];
   const ids = [...new Set([...versiones, ...entradas, ...notas].map((x) => x.created_by).filter((x): x is string => !!x).concat([...rxVoidRows, ...consVoidRows].map((x) => x.created_by as string | null).filter((x): x is string => !!x)))];
-  const nombres = new Map<string, string>();
-  if (ids.length) {
-    const { data: perfiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", ids);
-    for (const p of perfiles ?? []) nombres.set(p.user_id as string, (p.full_name as string | null) ?? "Usuario");
-  }
+  const procs = (proc.data ?? []) as Fila[];
+  // Descripción de cada código CUPS que aparece (para mostrar código + descripción, no solo el código).
+  const codigos = [...new Set([...entradas.map((x) => x.cups_codigo), ...procs.map((x) => x.cups_codigo as string | null)].filter((x): x is string => !!x))];
+  const [perfiles, descripciones] = await Promise.all([
+    ids.length ? supabase.from("profiles").select("user_id, full_name").in("user_id", ids) : { data: [] },
+    codigos.length ? supabase.from("cups_catalog").select("codigo, descripcion").in("codigo", codigos) : { data: [] },
+  ]);
+  const nombres = new Map((perfiles.data ?? []).map((p) => [p.user_id as string, (p.full_name as string | null) ?? "Usuario"]));
+  const cupsDescripciones: Record<string, string> = Object.fromEntries((descripciones.data ?? []).map((d) => [d.codigo as string, d.descripcion as string]));
   const autor = (id: string | null) => (id ? (nombres.get(id) ?? "Usuario") : null);
   const anulacionDe = (filas: Fila[], clave: string, id: string): Anulacion | null => {
     const v = filas.find((x) => x[clave] === id);
     return v ? { motivo: v.motivo as string, created_at: v.created_at as string, autor: autor((v.created_by as string | null) ?? null) } : null;
   };
   const dxs = (dx.data ?? []) as Fila[];
-  const procs = (proc.data ?? []) as Fila[];
   const evoluciones = ((evo.data ?? []) as Fila[]).map((x) => ({
     ...(x as unknown as Evolucion),
     seq: Number(x.seq),
@@ -110,15 +109,6 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     anulacion: anulacionDe(rxVoidRows, "prescription_id", x.id as string),
   }));
   const consentimientos = ((cons.data ?? []) as Fila[]).map((x) => ({ ...(x as unknown as Consentimiento), anulacion: anulacionDe(consVoidRows, "consent_id", x.id as string) }));
-
-  // Descripción de cada código CUPS que aparece (para mostrar código + descripción, no solo el código).
-  const codigos = [...new Set([...entradas.map((x) => x.cups_codigo), ...procs.map((x) => x.cups_codigo as string | null)].filter((x): x is string => !!x))];
-  const cupsDescripciones: Record<string, string> = {};
-  if (codigos.length) {
-    const { data: ds } = await supabase.from("cups_catalog").select("codigo, descripcion").in("codigo", codigos);
-    for (const d of ds ?? []) cupsDescripciones[d.codigo as string] = d.descripcion as string;
-  }
-  const contacto = ctx.modulos.consentimientos ? await datosParaConsentimiento(ctx, patientId) : null;
   return {
     ...vacio, datosConsentimiento: contacto?.plantilla ?? null, contactoPaciente: contacto ? { email: contacto.email, telefono: contacto.telefono } : null,
     versiones: versiones.map((x) => ({ ...x, autor: autor(x.created_by) })),

@@ -18,13 +18,21 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
   const { pestana, plan } = await searchParams;
   const ctx = await contextoPacientes();
   if (!ctx) redirect("/login");
-  const paciente = await obtenerPaciente(ctx.supabase, id);
+  // Todo a la vez: cada consulta espera solo lo que de verdad necesita. Si el paciente no existe, el resto se descarta.
+  const buscado = obtenerPaciente(ctx.supabase, id);
+  const [paciente, config, proximas, hist, pre, cob, firma, rips, municipios, cuenta] = await Promise.all([
+    buscado,
+    cargarConfigCampos(ctx.supabase),
+    proximasCitasDePaciente(ctx, id),
+    contextoHistoria(),
+    contextoPresupuestos(),
+    contextoCobros(),
+    contextoFirmaRecepcion(),
+    puedeLlenarRipsPaciente().then((si) => (si ? cargarListas(ctx.supabase, ["RIPSTipoUsuarioVersion2", "Pais"]) : null)),
+    buscado.then((p) => (p ? buscadorMunicipio(ctx.supabase, p.municipio_codigo) : null)),
+    contextoCobros().then((c) => (c?.acceso.puedeVer ? cargarCuenta(c, id) : null)),
+  ]);
   if (!paciente) notFound();
-  const [config, proximas, hist] = await Promise.all([cargarConfigCampos(ctx.supabase), proximasCitasDePaciente(ctx, id), contextoHistoria()]);
-  const [pre, cob, llenaRips, firma] = await Promise.all([contextoPresupuestos(), contextoCobros(), puedeLlenarRipsPaciente(ctx.supabase), contextoFirmaRecepcion()]);
-  const rips = llenaRips ? await cargarListas(ctx.supabase, ["RIPSTipoUsuarioVersion2", "Pais"]) : null;
-  const municipios = await buscadorMunicipio(ctx.supabase, paciente.municipio_codigo);
-  const cuenta = cob?.acceso.puedeVer ? await cargarCuenta(cob, id) : null;
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 lg:p-8">
       <Link href="/pacientes" className="inline-flex min-h-11 items-center gap-2 font-semibold text-marino-800 hover:underline"><ArrowLeft aria-hidden="true" className="size-5" />Pacientes</Link>

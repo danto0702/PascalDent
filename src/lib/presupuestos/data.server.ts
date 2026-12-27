@@ -20,14 +20,9 @@ export async function contextoPresupuestos(): Promise<ContextoPresupuestos | nul
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const [pre, con, his, odo] = await Promise.all(
-    ["presupuestos", "convenios", "historia_clinica", "odontograma"].map(async (code) => {
-      const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code });
-      return data === true;
-    }),
-  );
+  const { presupuestos: pre = false, convenios: con = false, historia_clinica: his = false, odontograma: odo = false } = s.activas;
   const rol = s.profile?.roleCode ?? null;
-  const atiende = rol === "admin" && (await s.supabase.rpc("atiende_pacientes")).data === true;
+  const atiende = rol === "admin" && s.atiende;
   return {
     supabase: s.supabase, userId: s.user.id, clinicId, rol,
     acceso: calcularAccesoPresupuestos(rol, { presupuestos: pre, convenios: con }),

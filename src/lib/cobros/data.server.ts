@@ -20,12 +20,7 @@ export async function contextoCobros(): Promise<ContextoCobros | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const [caja, presupuestos, flex, reportes, pagoQr] = await Promise.all(
-    ["caja", "presupuestos", "cobros_flexibles", "reportes", "pago_qr"].map(async (code) => {
-      const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code });
-      return data === true;
-    }),
-  );
+  const { caja = false, presupuestos = false, cobros_flexibles: flex = false, reportes = false, pago_qr: pagoQr = false } = s.activas;
   const rol = s.profile?.roleCode ?? null;
   return { supabase: s.supabase, userId: s.user.id, clinicId, rol, nombre: s.profile?.full_name ?? null, acceso: calcularAccesoCobros(rol, { caja, presupuestos, cobros_flexibles: flex, reportes, pago_qr: pagoQr }) };
 }

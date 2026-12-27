@@ -23,10 +23,8 @@ function Tarjeta({ href, icono: Icono, titulo, children }: { href: string; icono
 
 export default async function ConfiguracionPage() {
   const ctx = await contextoAgenda();
-  const [esAdmin, pre, cobros, ctxRips] = await Promise.all([ctx ? esAdminDeClinica(ctx.supabase) : false, contextoPresupuestos(), contextoCobros(), contextoRips()]);
-  const agenda = ctx
-    ? ((await ctx.supabase.rpc("feature_enabled", { clinic: ctx.clinicId, user: ctx.userId, code: "agenda" })).data === true)
-    : false;
+  const [esAdmin, pre, cobros, ctxRips] = await Promise.all([esAdminDeClinica(), contextoPresupuestos(), contextoCobros(), contextoRips()]);
+  const agenda = ctx?.activas.agenda === true;
   const servicios = !!pre?.acceso.puedeCatalogo;
   const convenios = servicios && !!pre?.acceso.convenios;
   const cuentas = !!cobros?.acceso.puedeConfigurarCuentas;

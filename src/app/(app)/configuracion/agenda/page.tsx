@@ -8,7 +8,7 @@ export const metadata = { title: "Configuración de la agenda" };
 export default async function ConfigAgendaPage() {
   const ctx = await contextoAgenda();
   if (!ctx) redirect("/login");
-  if (!(await esAdminDeClinica(ctx.supabase))) {
+  if (!(await esAdminDeClinica())) {
     return (
       <EstadoMarca compacto titulo="Solo para el dueño o el administrador" href="/agenda" accion="Ir a la agenda">
         Pídele a quien administra tu clínica que cambie la configuración de la agenda.

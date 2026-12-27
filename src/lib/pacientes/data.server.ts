@@ -1,7 +1,8 @@
 import { limpiarBusqueda } from "@/lib/pacientes/buscar";
 import "server-only";
 import { resolverConfig, type ConfigCampos } from "./constantes";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionState } from "@/lib/auth.server";
+import type { createClient } from "@/lib/supabase/server";
 import { TAMANO_PAGINA, type CursorPacientes, type FiltroEstado, type PacienteFila } from "./tipos";
 
 export type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -12,23 +13,16 @@ export interface ContextoPacientes {
   clinicId: string;
   /** Modo de interfaz de la clínica: simple, estandar o completo. */
   modo: string;
+  /** Funciones encendidas para esta persona. */
+  activas: Readonly<Record<string, boolean>>;
 }
 
 /** Sesión + clínica del usuario. null si no hay sesión o no pertenece a una clínica. La base aplica RLS y la feature en cada consulta. */
 export async function contextoPacientes(): Promise<ContextoPacientes | null> {
-  let supabase: Supabase;
-  try {
-    supabase = await createClient();
-  } catch {
-    return null;
-  }
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
-  const { data: perfil } = await supabase.from("profiles").select("clinic_id").eq("user_id", data.user.id).maybeSingle();
-  const clinicId = perfil?.clinic_id as string | null | undefined;
-  if (!clinicId) return null;
-  const { data: clinica } = await supabase.from("clinics").select("ui_mode_code").eq("id", clinicId).maybeSingle();
-  return { supabase, userId: data.user.id, clinicId, modo: (clinica?.ui_mode_code as string | undefined) ?? "simple" };
+  const s = await getSessionState();
+  const clinicId = s?.profile?.clinic_id;
+  if (!s || !clinicId) return null;
+  return { supabase: s.supabase, userId: s.user.id, clinicId, modo: s.clinica?.modo ?? "simple", activas: s.activas };
 }
 
 export async function cargarConfigCampos(supabase: Supabase): Promise<ConfigCampos> {

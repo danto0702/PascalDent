@@ -17,26 +17,26 @@ export async function contextoRips(): Promise<ContextoRips | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const { data } = await s.supabase.rpc("feature_enabled", { clinic: clinicId, user: s.user.id, code: "rips" });
-  if (data !== true) return null;
+  if (s.activas.rips !== true) return null;
   return { supabase: s.supabase, userId: s.user.id, clinicId, admin: s.profile?.roleCode === "owner" || s.profile?.roleCode === "admin" };
 }
 
 /** Permiso solo para los «Datos para RIPS» de la ficha: quien tiene la feature «rips» y también recepción (sin abrirle nada más). */
-export async function puedeLlenarRipsPaciente(supabase: Supabase): Promise<boolean> {
-  return (await supabase.rpc("can_fill_patient_rips")).data === true;
+export async function puedeLlenarRipsPaciente(): Promise<boolean> {
+  return (await getSessionState())?.llenaRips === true;
 }
 
 /** Códigos activos de varias tablas de referencia. Una tabla sin cargar vuelve con cargada = false y sin opciones. */
 export async function cargarListas(supabase: Supabase, tablas: readonly string[]): Promise<Record<string, ListaRef>> {
   const unicas = [...new Set(tablas)];
-  const { data } = await supabase.from("rips_ref_tables").select("code, nombre, cargada_en").in("code", unicas);
+  // Los valores se piden al tiempo que la lista de tablas: casi siempre están cargadas.
+  const tablasRef = supabase.from("rips_ref_tables").select("code, nombre, cargada_en").in("code", unicas).then((r) => r.data ?? []);
   const listas = await Promise.all(unicas.map(async (tabla): Promise<ListaRef> => {
-    const t = (data ?? []).find((x) => x.code === tabla);
+    const [filas, r] = await Promise.all([tablasRef, supabase.from("rips_ref_values").select("codigo, nombre, extra").eq("table_code", tabla).eq("activo", true).order("codigo").limit(1000)]);
+    const t = filas.find((x) => x.code === tabla);
     const cargada = !!t?.cargada_en;
     let opciones: Opcion[] = [];
     if (cargada) {
-      const r = await supabase.from("rips_ref_values").select("codigo, nombre, extra").eq("table_code", tabla).eq("activo", true).order("codigo").limit(1000);
       // Finalidad, causa, vía y modalidad dicen para qué sirve cada código: la pantalla ofrece solo los que aplican.
       opciones = ((r.data ?? []) as Array<{ codigo: string; nombre: string; extra: Record<string, string> | null }>).map((v) => ({
         codigo: v.codigo, nombre: v.nombre, usos: (["consulta", "procedimiento"] as UsoLista[]).filter((u) => sirvePara(v.extra, u)),

@@ -18,12 +18,8 @@ export async function cargarAyuda(s: SessionState): Promise<MiAyuda> {
     return { acceso: { rol: todo ? "owner" : null, atiende: false, activas: Object.fromEntries(codigos.map((c) => [c, todo])) }, guias: todo ? guiasPara("owner", Object.fromEntries(codigos.map((c) => [c, true]))) : [], hechas: (data ?? []).map((x) => x.guia as string), perfil: null };
   }
   const rol = s.profile?.roleCode ?? null;
-  const [funciones, atiende, hechas] = await Promise.all([
-    Promise.all(codigos.map(async (code) => [code, (await s.supabase.rpc("feature_enabled", { clinic, user: s.user.id, code })).data === true] as const)),
-    s.supabase.rpc("atiende_pacientes"),
-    avance,
-  ]);
-  const acceso: Acceso = { rol, atiende: atiende.data === true, activas: Object.fromEntries(funciones) };
+  const hechas = await avance;
+  const acceso: Acceso = { rol, atiende: s.atiende, activas: Object.fromEntries(codigos.map((c) => [c, s.activas[c] === true])) };
   return { acceso, guias: guiasPara(rol, acceso.activas, rol === "admin" && acceso.atiende), hechas: (hechas.data ?? []).map((x) => x.guia as string), perfil: rol ? perfilDe(rol, acceso.atiende) : null };
 }
 

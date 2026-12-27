@@ -16,12 +16,12 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
     if (s.profile?.is_platform_admin) redirect("/admin");
     return <main className="mx-auto max-w-3xl p-4 lg:p-8"><Alert tone="aviso" title="Tu cuenta no tiene clínica">Pídele al administrador de la plataforma que la asigne a tu clínica.</Alert></main>;
   }
-  const { data, error } = await s.supabase.rpc("home_summary");
+  const [{ data, error }, membrete] = await Promise.all([
+    s.supabase.rpc("home_summary"),
+    ["owner", "admin"].includes(s.profile.roleCode ?? "") ? s.supabase.from("clinic_letterhead").select("clinic_id", { count: "exact", head: true }) : null,
+  ]);
   const resumen = data as Resumen | null;
-  if (resumen?.pasos && ["owner", "admin"].includes(s.profile.roleCode ?? "")) {
-    const { count } = await s.supabase.from("clinic_letterhead").select("clinic_id", { count: "exact", head: true });
-    if (count !== null) resumen.pasos.membrete = count > 0;
-  }
+  if (resumen?.pasos && membrete && membrete.count !== null) resumen.pasos.membrete = membrete.count > 0;
   const ahora = new Date();
   const hora = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "2-digit", hourCycle: "h23" }).format(ahora));
   const nombre = nombreCorto(s.profile.full_name);

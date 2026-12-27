@@ -35,8 +35,7 @@ export async function contextoFirmaRecepcion(): Promise<ContextoRecepcion | null
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId || !["recepcion", "auxiliar", "admin"].includes(s.profile?.roleCode ?? "")) return null;
-  const { data } = await s.supabase.rpc("can_reception_sign");
-  return data === true ? { supabase: s.supabase, userId: s.user.id, clinicId } : null;
+  return s.firmaRecepcion ? { supabase: s.supabase, userId: s.user.id, clinicId } : null;
 }
 
 export async function cargarConsentimientosRecepcion(ctx: ContextoRecepcion, patientId: string): Promise<DatosRecepcion | null> {

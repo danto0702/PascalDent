@@ -8,55 +8,30 @@ import { Alert } from "@/components/ui/alert";
 import { FranjaBorradores, ProveedorBorradores } from "@/components/borrador/borradores";
 import { Asistente } from "@/components/ayuda/asistente";
 import { BottomNav, EnlaceAyuda, SignOutButton, TopNav } from "@/components/shell/app-nav";
-import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
-import { createClient } from "@/lib/supabase/server";
-import { avisoSuscripcion, type Suscripcion } from "@/lib/suscripciones";
+import { ADMIN_MODULES, visibleModules } from "@/lib/modules";
+import { getSessionState } from "@/lib/auth.server";
+import { avisoSuscripcion } from "@/lib/suscripciones";
 
-/** Carga sesión, clínica y módulos habilitados. Devuelve null si no hay sesión (o falta configuración). */
+/** Sesión, clínica y módulos habilitados. Devuelve null si no hay sesión (o falta configuración). */
 async function loadShell() {
-  let supabase;
-  try {
-    supabase = await createClient();
-  } catch {
-    return null; // faltan variables de entorno: /login muestra el aviso
-  }
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return null;
-
-  const { data: profile, error: sinLeer } = await supabase.from("profiles").select("clinic_id, full_name, is_platform_admin").eq("user_id", user.id).maybeSingle();
-  const clinicId = profile?.clinic_id ?? null;
+  const s = await getSessionState();
+  if (!s) return null;
+  const clinicId = s.profile?.clinic_id ?? null;
   // Las cuentas se comparten con otras aplicaciones: sin perfil con clínica (o de plataforma) no se entra a PascalDent.
-  if (!clinicId && profile?.is_platform_admin !== true) return sinLeer ? "sin_leer" : "sin_acceso";
-
-  let clinicName: string | null = null;
-  // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
-  let enPausa = false;
-  // Terminada la gracia la base no deja guardar nada (lo saben todos los roles, no solo el dueño).
-  let soloConsulta = false;
-  let aviso: ReturnType<typeof avisoSuscripcion> = null;
-  const enabled: Record<string, boolean> = {};
-  if (clinicId) {
-    const { data: clinic, error } = await supabase.from("clinics").select("name").eq("id", clinicId).maybeSingle();
-    enPausa = !clinic && !error;
-    clinicName = clinic?.name ?? null;
-    // feature_enabled() es la misma cascada que resolveFeature (plan, clínica, rol, usuario).
-    const codes = [...new Set(APP_MODULES.flatMap((m) => (m.feature ? [m.feature] : [])))];
-    const [suscripcion, consulta] = await Promise.all([
-      supabase.rpc("my_subscription"),
-      supabase.rpc("solo_consulta"),
-      ...codes.map(async (code) => {
-        const { data: ok } = await supabase.rpc("feature_enabled", { clinic: clinicId, user: user.id, code });
-        enabled[code] = ok === true;
-      }),
-    ]);
-    soloConsulta = consulta.data === true;
-    // La base solo responde al dueño o administrador; si falla, no se muestra aviso.
-    aviso = avisoSuscripcion(suscripcion.data as Suscripcion | null);
+  if (!clinicId && s.profile?.is_platform_admin !== true) return s.falla ? "sin_leer" : "sin_acceso";
+  return {
+    userId: s.user.id,
+    clinicName: s.clinica?.name ?? null,
+    isPlatformAdmin: s.profile?.is_platform_admin === true,
     // RIPS es solo para el dueño o un administrador.
-    if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
-  }
-  return { userId: user.id, userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso, soloConsulta };
+    enabled: { ...s.activas, rips: s.activas.rips === true && s.adminClinica },
+    // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
+    enPausa: clinicId !== null && s.clinica === null,
+    // La base solo responde al dueño o administrador; si falla, no se muestra aviso.
+    aviso: avisoSuscripcion(s.suscripcion),
+    // Terminada la gracia la base no deja guardar nada (lo saben todos los roles, no solo el dueño).
+    soloConsulta: clinicId !== null && s.soloConsulta,
+  };
 }
 
 /** Cuenta válida que no es de ninguna clínica: no ve el programa, solo cómo salir. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { getSessionState } from "@/lib/auth.server";
 import { contextoPacientes, type ContextoPacientes, type Supabase } from "@/lib/pacientes/data.server";
 import { aInstante, esFechaValida, fechaEnZona, lunesDe, sumarDias, ZONA_POR_DEFECTO } from "./tiempo";
 import type { ModoColumnas, VistaAgenda } from "./data.shared";
@@ -19,9 +20,8 @@ export const CONFIG_POR_DEFECTO: ConfigAgenda = {
 const hhmm = (t: string) => t.slice(0, 5);
 const nombreCompleto = (p: { nombres: string; apellidos: string }) => `${p.nombres} ${p.apellidos}`.replace(/\s+/g, " ").trim();
 
-export async function esAdminDeClinica(supabase: Supabase): Promise<boolean> {
-  const { data } = await supabase.rpc("is_clinic_admin");
-  return data === true;
+export async function esAdminDeClinica(): Promise<boolean> {
+  return (await getSessionState())?.adminClinica === true;
 }
 
 export async function cargarConfig(supabase: Supabase): Promise<ConfigAgenda> {
@@ -52,24 +52,13 @@ export async function cargarBloqueos(supabase: Supabase, desde: Date, hasta: Dat
   return (data ?? []) as Bloqueo[];
 }
 
-type FilaCita = Omit<Cita, "paciente">;
+type FilaCita = Omit<Cita, "paciente"> & { paciente: { nombres: string; apellidos: string; telefono_movil: string | null } | null };
 
 export async function cargarCitas(supabase: Supabase, desde: Date, hasta: Date): Promise<Cita[]> {
   const { data } = await supabase.from("appointments")
-    .select("id, branch_id, chair_id, professional_id, patient_id, visit_reason_id, inicio, fin, estado, notas, sobrecupo, motivo_cancelacion")
+    .select("id, branch_id, chair_id, professional_id, patient_id, visit_reason_id, inicio, fin, estado, notas, sobrecupo, motivo_cancelacion, paciente:patients(nombres, apellidos, telefono_movil)")
     .lt("inicio", hasta.toISOString()).gt("fin", desde.toISOString()).neq("estado", "reprogramada").order("inicio").limit(1000);
-  const filas = (data ?? []) as FilaCita[];
-  return conPacientes(supabase, filas);
-}
-
-async function conPacientes(supabase: Supabase, filas: FilaCita[]): Promise<Cita[]> {
-  const ids = [...new Set(filas.map((f) => f.patient_id))];
-  const mapa = new Map<string, { nombre: string; telefono: string | null }>();
-  if (ids.length) {
-    const { data } = await supabase.from("patients").select("id, nombres, apellidos, telefono_movil").in("id", ids);
-    for (const p of (data ?? []) as Array<{ id: string; nombres: string; apellidos: string; telefono_movil: string | null }>) mapa.set(p.id, { nombre: nombreCompleto(p), telefono: p.telefono_movil });
-  }
-  return filas.map((f) => ({ ...f, estado: f.estado as EstadoCita, paciente: mapa.get(f.patient_id) ?? { nombre: "Paciente", telefono: null } }));
+  return ((data ?? []) as unknown as FilaCita[]).map((f) => ({ ...f, estado: f.estado as EstadoCita, paciente: f.paciente ? { nombre: nombreCompleto(f.paciente), telefono: f.paciente.telefono_movil } : { nombre: "Paciente", telefono: null } }));
 }
 
 export interface CitaProxima {
@@ -85,18 +74,17 @@ export interface CitaProxima {
 export async function proximasCitasDePaciente(ctx: ContextoAgenda, patientId: string): Promise<{ citas: CitaProxima[]; timezone: string } | null> {
   const { supabase } = ctx;
   if (!/^[0-9a-f-]{36}$/i.test(patientId)) return null;
-  const { data: activa } = await supabase.rpc("feature_enabled", { clinic: ctx.clinicId, user: ctx.userId, code: "agenda" });
-  if (activa !== true) return null;
-  const { data, error } = await supabase.from("appointments")
-    .select("id, inicio, fin, estado, professional_id, visit_reason_id")
-    .eq("patient_id", patientId).gte("fin", new Date().toISOString()).in("estado", ["agendada", "confirmada", "en_sala", "en_atencion"]).order("inicio").limit(5);
-  if (error) return null;
-  const filas = (data ?? []) as Array<{ id: string; inicio: string; fin: string; estado: EstadoCita; professional_id: string; visit_reason_id: string | null }>;
-  const [prof, mot, cfg] = await Promise.all([
+  if (ctx.activas.agenda !== true) return null;
+  const [{ data, error }, prof, mot, cfg] = await Promise.all([
+    supabase.from("appointments")
+      .select("id, inicio, fin, estado, professional_id, visit_reason_id")
+      .eq("patient_id", patientId).gte("fin", new Date().toISOString()).in("estado", ["agendada", "confirmada", "en_sala", "en_atencion"]).order("inicio").limit(5),
     supabase.from("professionals").select("id, nombre"),
     supabase.from("visit_reasons").select("id, nombre"),
     cargarConfig(supabase),
   ]);
+  if (error) return null;
+  const filas = (data ?? []) as Array<{ id: string; inicio: string; fin: string; estado: EstadoCita; professional_id: string; visit_reason_id: string | null }>;
   const np = new Map(((prof.data ?? []) as Array<{ id: string; nombre: string }>).map((x) => [x.id, x.nombre]));
   const nm = new Map(((mot.data ?? []) as Array<{ id: string; nombre: string }>).map((x) => [x.id, x.nombre]));
   return {
@@ -130,6 +118,13 @@ export function leerParametros(sp: Record<string, string | string[] | undefined>
 /** Todo lo que necesita la pantalla de agenda para un día o una semana. */
 export async function cargarAgenda(ctx: ContextoAgenda, sp: Record<string, string | string[] | undefined>) {
   const { supabase } = ctx;
+  // Lo que no depende del día se pide al tiempo que la configuración; las citas la esperan porque necesitan la zona horaria.
+  const fijos = Promise.all([
+    supabase.rpc("ensure_default_branch"),
+    cargarCatalogos(supabase),
+    supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
+    supabase.from("patient_field_config").select("campo, visible, requerido"),
+  ]);
   const config = await cargarConfig(supabase);
   const hoy = fechaEnZona(new Date(), config.timezone);
   const p = leerParametros(sp, hoy);
@@ -138,22 +133,14 @@ export async function cargarAgenda(ctx: ContextoAgenda, sp: Record<string, strin
   const desde = aInstante(primero, 0, config.timezone);
   const hasta = aInstante(ultimo, 0, config.timezone);
 
-  const [sedeRes, catalogos, citas, bloqueos, clinica, recordatorios, reglasPaciente] = await Promise.all([
-    supabase.rpc("ensure_default_branch"),
-    cargarCatalogos(supabase),
-    cargarCitas(supabase, desde, hasta),
-    cargarBloqueos(supabase, desde, hasta),
-    supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
-    supabase.rpc("feature_enabled", { clinic: ctx.clinicId, user: ctx.userId, code: "recordatorios" }),
-    supabase.from("patient_field_config").select("campo, visible, requerido"),
-  ]);
+  const [[sedeRes, catalogos, clinica, reglasPaciente], citas, bloqueos] = await Promise.all([fijos, cargarCitas(supabase, desde, hasta), cargarBloqueos(supabase, desde, hasta)]);
   return {
     parametros: p,
     hoy,
     config,
     sedeId: (sedeRes.data as string | null) ?? null,
     clinicaNombre: (clinica.data?.name as string | undefined) ?? "tu clínica",
-    recordatorios: recordatorios.data === true,
+    recordatorios: ctx.activas.recordatorios === true,
     reglasPaciente: (reglasPaciente.data ?? []) as Array<{ campo: string; visible: boolean; requerido: boolean }>,
     citas,
     bloqueos,

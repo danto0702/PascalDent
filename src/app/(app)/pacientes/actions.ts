@@ -24,7 +24,7 @@ function mensajeDeBase(error: { code?: string; message?: string; hint?: string }
 /** Datos de RIPS que envía la ficha: solo con permiso, comprobado aquí y otra vez en la base. */
 async function datosRips(supabase: Supabase, rips: DatosRipsPaciente | undefined): Promise<{ datos: DatosRipsPaciente } | { error: string }> {
   if (rips === undefined) return { datos: {} };
-  if (!(await puedeLlenarRipsPaciente(supabase))) return { error: RIPS_APAGADO };
+  if (!(await puedeLlenarRipsPaciente())) return { error: RIPS_APAGADO };
   const v = validarRipsPaciente(rips);
   return v.ok ? { datos: v.datos } : { error: v.error };
 }
