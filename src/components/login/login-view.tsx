@@ -55,9 +55,16 @@ export function LoginView() {
 
     setBusy(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: loginToEmail(login), password });
+      const { data: entrada, error: signInError } = await supabase.auth.signInWithPassword({ email: loginToEmail(login), password });
       if (signInError) {
         setError(authErrorMessage(signInError, "login"));
+        return;
+      }
+      // Una cuenta de otra aplicación de PascalIA no abre PascalDent (la base y las pantallas lo vuelven a comprobar).
+      const { data: perfil, error: sinLeer } = await supabase.from("profiles").select("user_id").eq("user_id", entrada.user.id).maybeSingle();
+      if (!perfil && !sinLeer) {
+        await supabase.auth.signOut({ scope: "local" });
+        setError("Esta cuenta no tiene acceso a PascalDent. Pide tu usuario a quien administra tu clínica.");
         return;
       }
       goNext();

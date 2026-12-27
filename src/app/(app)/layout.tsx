@@ -23,8 +23,10 @@ async function loadShell() {
   const user = data.user;
   if (!user) return null;
 
-  const { data: profile } = await supabase.from("profiles").select("clinic_id, full_name, is_platform_admin").eq("user_id", user.id).maybeSingle();
+  const { data: profile, error: sinLeer } = await supabase.from("profiles").select("clinic_id, full_name, is_platform_admin").eq("user_id", user.id).maybeSingle();
   const clinicId = profile?.clinic_id ?? null;
+  // Las cuentas se comparten con otras aplicaciones: sin perfil con clínica (o de plataforma) no se entra a PascalDent.
+  if (!clinicId && profile?.is_platform_admin !== true) return sinLeer ? "sin_leer" : "sin_acceso";
 
   let clinicName: string | null = null;
   // Clínica suspendida o usuario desactivado: la base ya no entrega la clínica, aunque el perfil la tenga.
@@ -56,9 +58,29 @@ async function loadShell() {
   return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso, soloConsulta };
 }
 
+/** Cuenta válida que no es de ninguna clínica: no ve el programa, solo cómo salir. */
+function SinAcceso({ falla }: { falla: boolean }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-hueso">
+      <header className="superficie-marino flex min-h-16 items-center bg-marino-900 px-4 text-white lg:px-6"><Logo blanco className="h-9" /></header>
+      <main className="mx-auto w-full max-w-xl px-4 py-12">
+        <h1 className="mb-4 text-3xl font-bold text-marino-900">{falla ? "No pudimos abrir tu cuenta" : "Esta cuenta no tiene acceso a PascalDent"}</h1>
+        <Alert tone="aviso" title={falla ? "Revisa tu conexión e intenta de nuevo" : "No pertenece a ninguna clínica"}>
+          {falla ? "Tus datos siguen guardados. Actualiza la página en un momento." : "Si trabajas en una clínica que usa PascalDent, pide tu usuario a quien la administra."}
+        </Alert>
+        <SignOutButton className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-lg border border-marino-900 bg-superficie px-5 text-base font-semibold text-marino-900 hover:bg-marino-50">
+          <LogOut aria-hidden="true" className="size-5" />
+          Salir y entrar con otro usuario
+        </SignOutButton>
+      </main>
+    </div>
+  );
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const shell = await loadShell();
   if (!shell) redirect("/login");
+  if (typeof shell === "string") return <SinAcceso falla={shell === "sin_leer"} />;
 
   // El super administrador sin clínica navega por la consola, no por módulos de clínica.
   const modules = shell.isPlatformAdmin && !shell.clinicName ? [...ADMIN_MODULES] : visibleModules(shell.enabled);
