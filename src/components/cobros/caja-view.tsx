@@ -320,11 +320,11 @@ export function CajaView({ datos, pestana }: { datos: DatosCaja; pestana?: strin
   }
   return (
     <div className="grid gap-5">
-      <div role="tablist" aria-label="Secciones de caja" className="flex gap-1 overflow-x-auto border-b border-linea-fuerte">
+      <div role="tablist" aria-label="Secciones de caja" className="flex flex-wrap gap-x-1 border-b border-linea-fuerte">
         {tabs.map((t, i) => (
           <button key={t.id} ref={(el) => void (refs.current[t.id] = el)} role="tab" type="button" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={(e) => teclas(e, i)}
-            className={cn("-mb-px min-h-12 shrink-0 rounded-t-lg border-b-4 px-5 text-base font-semibold", tab === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900")}>
+            className={cn("-mb-px min-h-12 rounded-t-lg border-b-4 px-3 max-sm:flex-auto sm:px-5 text-base font-semibold", tab === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900")}>
             {t.etiqueta}
             {t.id === "verificar" ? <span className={cn("datos ml-2 inline-flex min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold", pendientes.length ? "bg-amarillo-400 text-marino-900" : "bg-superficie-2 text-tinta-suave")} aria-label={`${pendientes.length} por verificar`}>{pendientes.length}</span> : null}
           </button>

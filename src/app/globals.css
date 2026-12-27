@@ -60,9 +60,9 @@
   --shadow-md: 0 4px 12px -2px rgb(2 56 103 / 0.12), 0 2px 4px -2px rgb(2 56 103 / 0.08);
   --shadow-lg: 0 12px 28px -6px rgb(2 56 103 / 0.18), 0 4px 10px -4px rgb(2 56 103 / 0.1);
 
-  --text-xs: 0.8125rem;
+  --text-xs: 0.90625rem;
   --text-xs--line-height: 1.25rem;
-  --text-sm: 0.9375rem;
+  --text-sm: 1rem;
   --text-sm--line-height: 1.5rem;
   --text-base: 1.0625rem;
   --text-base--line-height: 1.65rem;
@@ -188,6 +188,34 @@ a:not([class]):hover,
   text-align: justify;
   hyphens: auto;
   overflow-wrap: break-word;
+}
+
+/* Agenda: --pm son los píxeles por minuto y --fila los minutos de cada espacio tocable. */
+.grilla-agenda {
+  --pm: var(--pm-mouse);
+  --fila: var(--fila-mouse);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .grilla-agenda {
+    --pm: var(--pm-tactil);
+    --fila: var(--fila-tactil);
+  }
+  .grilla-agenda .solo-mouse {
+    display: none;
+  }
+}
+
+/* La invitación a instalar viene en la página y se muestra antes de pintar (ver layout.tsx): no empuja nada al cargar. */
+html:not([data-instalar]) .aviso-instalar {
+  display: none;
+}
+
+/* En papel las letras conservan el tamaño con que se diseñaron los formatos. */
+@media print {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+  }
 }
 
 /* Impresión de la historia clínica: papel blanco, sin sombras, con márgenes del navegador. */

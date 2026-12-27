@@ -58,6 +58,36 @@ export function pxPorMinuto(intervalo: number): number {
   return Math.max(1.5, 28 / intervalo);
 }
 
+/** Con el dedo, cada espacio mide al menos 44 px. */
+const TOQUE = 44;
+
+/** Escala para pantallas táctiles: 44 px por espacio, sin pasar de 3 px por minuto para que el día no se vuelva eterno. */
+export function pxPorMinutoTactil(intervalo: number): number {
+  return Math.min(3, Math.max(1.5, TOQUE / intervalo));
+}
+
+/** Minutos de cada espacio tocable: con intervalos muy finos (5 o 10) se juntan varios hasta llegar a 44 px. La hora exacta se ajusta al agendar. */
+export function pasoTactil(intervalo: number): number {
+  const px = pxPorMinutoTactil(intervalo);
+  let paso = intervalo;
+  while (paso * px < TOQUE - 0.01 || (60 % paso && paso < 60)) paso += intervalo;
+  return paso;
+}
+
+/**
+ * Minuto que debe quedar arriba al abrir la agenda para que se vea una cita. `ahora` es null si no se mira el día de hoy.
+ * Hoy: la cita en curso o la siguiente, sin perder de vista la hora actual si caben las dos. Si ya no quedan, la última.
+ */
+export function minutoInicial(citas: readonly Rango[], ahora: number | null, minutosVisibles: number): number {
+  const orden = [...citas].sort((a, b) => a.inicio - b.inicio);
+  const margen = 10;
+  if (ahora === null) return orden.length ? orden[0].inicio - margen : 0;
+  const sigue = orden.find((c) => c.fin > ahora) ?? orden.at(-1);
+  if (!sigue) return ahora - 60;
+  if (sigue.inicio <= ahora) return sigue.inicio - margen;
+  return sigue.inicio + 45 - (ahora - margen) <= minutosVisibles - 30 ? ahora - margen : sigue.inicio - margen;
+}
+
 export function posicionBloque(inicio: number, fin: number, rango: Rango, pxMin: number): { top: number; height: number } {
   const i = Math.max(inicio, rango.inicio);
   const f = Math.min(fin, rango.fin);

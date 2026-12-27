@@ -47,15 +47,15 @@ export function HistoriaView({ patientId, datosIniciales, subpestanaInicial }: {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Historia clínica" className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-superficie-2 p-1">
+      <div className="flex flex-wrap items-center gap-3 max-sm:contents">
+        <div role="tablist" aria-label="Historia clínica" className="flex max-w-full flex-wrap gap-1 rounded-lg bg-superficie-2 p-1">
           {([["anamnesis", "Anamnesis"], ...(datos.odontograma ? [["odontograma", "Odontograma"]] : []), ...(datos.modulos.evoluciones ? [["evoluciones", "Evoluciones"]] : []), ...(datos.modulos.recetas ? [["recetas", "Recetas"]] : []), ...(datos.modulos.consentimientos ? [["consentimientos", "Consentimientos"]] : [])] as Array<[Sub, string]>).map(([id, t]) => (
-            <button key={id} role="tab" type="button" aria-selected={sub === id} onClick={() => setSub(id)} className={cn("min-h-11 shrink-0 rounded-md px-4 text-base font-semibold", sub === id ? "bg-superficie text-marino-900 shadow-sm" : "text-tinta-suave hover:text-marino-900")}>{t}{pendiente[id] && sub !== id ? <SinGuardar /> : null}</button>
+            <button key={id} role="tab" type="button" aria-selected={sub === id} onClick={() => setSub(id)} className={cn("min-h-11 rounded-md px-3 max-sm:flex-auto sm:px-4 text-base font-semibold", sub === id ? "bg-superficie text-marino-900 shadow-sm" : "text-tinta-suave hover:text-marino-900")}>{t}{pendiente[id] && sub !== id ? <SinGuardar /> : null}</button>
           ))}
         </div>
-        <LinkButton href={`/pacientes/${patientId}/historia/imprimir`} variant="secundario" className="w-full sm:ml-auto sm:w-auto" target="_blank"><Printer aria-hidden="true" className="size-5" />Imprimir historia (PDF)</LinkButton>
+        <LinkButton href={`/pacientes/${patientId}/historia/imprimir`} variant="secundario" className="w-full max-sm:order-last sm:ml-auto sm:w-auto" target="_blank"><Printer aria-hidden="true" className="size-5" />Imprimir historia (PDF)</LinkButton>
       </div>
-      <p className="text-sm text-tinta-suave">La historia clínica es inalterable (Resolución 1995 de 1999): nada se edita ni se borra. Para corregir, agrega una nota aclaratoria.</p>
+      <p className="text-sm text-tinta-suave max-sm:order-last">La historia clínica es inalterable (Resolución 1995 de 1999): nada se edita ni se borra. Para corregir, agrega una nota aclaratoria.</p>
       {sub === "anamnesis" ? <AnamnesisPanel patientId={patientId} datos={datos} onDatos={setDatos} /> : null}
       {sub === "odontograma" ? <OdontogramaPanel patientId={patientId} datos={datos} onDatos={setDatos} /> : null}
       {sub === "evoluciones" ? <EvolucionesPanel patientId={patientId} datos={datos} onDatos={setDatos} /> : null}

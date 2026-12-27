@@ -8,6 +8,7 @@ import { abrirFlor, anotarDuda, type DatosFlor } from "@/app/(app)/ayuda/actions
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/cn";
 import { SALUDO } from "@/lib/ayuda/bienvenida";
 import { responder, type Respuesta } from "@/lib/ayuda/buscar";
 import { sugeridas, type Pregunta } from "@/lib/ayuda/preguntas";
@@ -23,6 +24,8 @@ const opcion = "flex min-h-11 w-full items-center gap-2 rounded-lg border border
 /** Pascalia, la asistente de PascalDent: siempre a la mano. Responde con textos revisados; nada de lo escrito sale a otro servicio. */
 export function Asistente() {
   const pathname = usePathname();
+  // En la agenda se para sobre la columna de las horas: así no tapa ninguna cita.
+  const enAgenda = pathname === "/agenda";
   const [abierta, setAbierta] = useState(false);
   const [saludo, setSaludo] = useState(false);
   const [datos, setDatos] = useState<DatosFlor | null>(null);
@@ -103,15 +106,15 @@ export function Asistente() {
       <Senalador />
       <div data-flor="" className="print:hidden">
         {!abierta ? (
-          <div className="flor-boton fixed right-3 bottom-20 z-30 flex items-end gap-2 lg:right-6 lg:bottom-6">
-            {saludo ? (
-              <div role="status" className="mb-3 flex max-w-64 items-start rounded-lg border border-linea-fuerte bg-superficie py-2 pl-3.5 shadow-lg">
+          <div className={cn("flor-boton fixed bottom-20 z-30 lg:bottom-6", enAgenda ? "left-4 lg:left-6" : "right-3 lg:right-6")}>
+            {saludo && !enAgenda ? (
+              <div role="status" className="absolute right-0 bottom-full mb-2 flex w-64 items-start rounded-lg border border-linea-fuerte bg-superficie py-2 pl-3.5 shadow-lg">
                 <p className="py-1.5 text-base text-tinta"><strong className="text-marino-900">Hola, soy Pascalia.</strong> Pregúntame cómo se hace algo.</p>
                 <button type="button" onClick={saludada} aria-label="Cerrar el saludo" className="-mt-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave hover:bg-marino-50"><X aria-hidden="true" className="size-5" /></button>
               </div>
             ) : null}
             <button ref={boton} type="button" onClick={abrir} aria-label="Preguntar a Pascalia cómo se hace algo" title="Pregúntale a Pascalia" className="superficie-marino flex size-15 shrink-0 items-center justify-center rounded-full border-2 border-white bg-marino-900 shadow-lg hover:bg-marino-700 lg:size-16">
-              <Flor pose={saludo ? "saluda" : "normal"} className="size-13 lg:size-14" />
+              <Flor pose={saludo && !enAgenda ? "saluda" : "normal"} className="size-13 lg:size-14" />
             </button>
           </div>
         ) : (

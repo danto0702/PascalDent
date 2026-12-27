@@ -53,7 +53,7 @@ export function Bienvenida({ usuario, nombre, pedida }: { usuario: string; nombr
         <Link href="/recorrido?desde=inicio" onClick={listo} className={fila}><Contenido icono={MonitorPlay} titulo="Ver el recorrido">Un día en un consultorio.</Contenido></Link>
         {/* Es una ruta que redirige: sin precarga, para que se calcule al tocar. */}
         <Link href="/ayuda/empezar" prefetch={false} onClick={listo} className={fila}><Contenido icono={GraduationCap} titulo="Aprender lo básico de mi trabajo">Un tutorial corto, paso a paso.</Contenido></Link>
-        <button type="button" onClick={cerrar} className={fila}><Contenido icono={Rocket} titulo="Empezar ya">Si tienes dudas, tócame abajo a la derecha.</Contenido></button>
+        <button type="button" onClick={cerrar} className={fila}><Contenido icono={Rocket} titulo="Empezar ya">Si tienes dudas, tócame: siempre estoy abajo, en una esquina.</Contenido></button>
         <p className="text-base text-tinta-suave">Todo esto queda guardado en «Ayuda».</p>
       </div>
     </dialog>

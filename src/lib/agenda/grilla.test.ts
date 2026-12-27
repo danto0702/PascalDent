@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustarAIntervalo, distribuirCarriles, estaEnHorario, generarFilas, huecosFueraDeHorario, minutosDesdePosicion, posicionBloque, pxPorMinuto, rangoVisible, tramosDelDia, unirTramos } from "./grilla";
+import { ajustarAIntervalo, distribuirCarriles, estaEnHorario, generarFilas, huecosFueraDeHorario, minutoInicial, minutosDesdePosicion, pasoTactil, posicionBloque, pxPorMinuto, pxPorMinutoTactil, rangoVisible, tramosDelDia, unirTramos } from "./grilla";
 import type { TramoHorario } from "./tipos";
 
 const t = (dia: number, ini: string, fin: string, prof: string | null = null, sede: string | null = null): TramoHorario => ({ professional_id: prof, branch_id: sede, dia_semana: dia, hora_inicio: ini, hora_fin: fin });
@@ -84,5 +84,26 @@ describe("carriles para sobrecupos", () => {
   it("tres cruzadas necesitan tres carriles", () => {
     const r = distribuirCarriles([{ inicio: 540, fin: 600 }, { inicio: 541, fin: 600 }, { inicio: 542, fin: 600 }]);
     expect(r.every((x) => x.carriles === 3)).toBe(true);
+  });
+});
+
+describe("agenda con el dedo", () => {
+  it("cada espacio mide 44 px o más y cae en la hora", () => {
+    for (const i of [5, 10, 15, 20, 30, 60]) {
+      expect(pasoTactil(i) * pxPorMinutoTactil(i), `intervalo ${i}`).toBeGreaterThanOrEqual(43.99);
+      expect(60 % pasoTactil(i), `intervalo ${i}`).toBe(0);
+      expect(pasoTactil(i) % i).toBe(0);
+    }
+    expect([pasoTactil(5), pasoTactil(10), pasoTactil(15), pasoTactil(30)]).toEqual([15, 20, 15, 30]);
+  });
+  const dia = [{ inicio: 480, fin: 520 }, { inicio: 600, fin: 660 }, { inicio: 960, fin: 990 }];
+  it("abre con una cita a la vista", () => {
+    expect(minutoInicial(dia, null, 150)).toBe(470); // otro día: la primera
+    expect(minutoInicial(dia, 620, 150)).toBe(590); // en curso
+    expect(minutoInicial(dia, 560, 150)).toBe(550); // la que sigue y la hora actual caben juntas
+    expect(minutoInicial(dia, 700, 150)).toBe(950); // la que sigue está lejos
+    expect(minutoInicial(dia, 1100, 150)).toBe(950); // ya no quedan: la última
+    expect(minutoInicial([], 700, 150)).toBe(640);
+    expect(minutoInicial([], null, 150)).toBe(0);
   });
 });

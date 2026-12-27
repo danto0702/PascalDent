@@ -91,12 +91,12 @@ const pospuesto = () => { try { return Date.now() - Number(localStorage.getItem(
 /** En Inicio: invita a instalarla. «Ahora no» la guarda por 30 días. */
 export function AvisoInstalar() {
   const equipo = useEquipo();
-  const guardado = useSyncExternalStore(suscribir, pospuesto, () => true);
+  const guardado = useSyncExternalStore(suscribir, pospuesto, () => false);
   const [cerrado, setCerrado] = useState(false);
-  if (guardado || cerrado || equipo === null || equipo === "instalada" || equipo === "otro") return null;
+  if (guardado || cerrado || equipo === "instalada" || equipo === "otro") return null;
   const cerrar = () => { try { localStorage.setItem(DESPUES, String(Date.now())); } catch { /* se cierra por esta vez */ } setCerrado(true); };
   return (
-    <section aria-label="Descargar la aplicación" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-amarillo-100 py-3 pr-2 pl-4 print:hidden">
+    <section aria-label="Descargar la aplicación" className="aviso-instalar flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-amarillo-100 py-3 pr-2 pl-4 print:hidden">
       <p className="min-w-0 flex-1 basis-56 text-base text-tinta"><strong className="block text-lg text-marino-900">{equipo === "recien" ? "¡Listo! Ya quedó instalada" : "Ten PascalDent a un toque"}</strong>{equipo === "recien" ? "Ábrela con el ícono de la muela amarilla." : "Instálala en este equipo y ábrela con su propio ícono."}</p>
       <div className="flex items-center gap-1">
         {equipo === "recien" ? null : <BotonInstalar texto="Descargar" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-marino-900 bg-superficie px-4 text-base font-semibold text-marino-900 no-underline hover:bg-marino-50" />}

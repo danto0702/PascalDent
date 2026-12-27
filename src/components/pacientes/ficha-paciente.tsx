@@ -100,7 +100,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
         </Alert>
       ) : null}
 
-      <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-1 overflow-x-auto border-b border-linea-fuerte">
+      <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-x-1 border-b border-linea-fuerte">
         {PESTANAS.map((t, i) => (
           <button
             key={t.id}
@@ -114,7 +114,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             onClick={() => { setPestana(t.id); if (t.id === "historia") setHistoriaAbierta(true); if (t.id === "presupuestos") setPresupuestosAbierta(true); if (t.id === "cuenta") setCuentaAbierta(true); }}
             onKeyDown={(e) => teclas(e, i)}
             className={cn(
-              "-mb-px min-h-12 shrink-0 rounded-t-lg border-b-4 px-4 text-base font-semibold sm:px-6",
+              "-mb-px min-h-12 rounded-t-lg border-b-4 px-3 max-sm:flex-auto sm:px-4 text-base font-semibold sm:px-6",
               pestana === t.id ? "border-amarillo-400 bg-superficie text-marino-900" : "border-transparent text-tinta-suave hover:bg-marino-50 hover:text-marino-900",
             )}
           >
@@ -201,7 +201,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
           <h2 className="flex items-center gap-2 text-lg font-bold text-marino-900"><Wallet aria-hidden="true" className="size-5" />Saldo</h2>
           {saldo ? (
             <>
-              <p className="datos mt-3 text-3xl font-bold text-marino-900">{saldo.debe > 0 ? `Debe ${formatoCop(saldo.debe)}` : "Está al día"}</p>
+              <p className="datos mt-3 text-3xl font-bold [overflow-wrap:anywhere] text-marino-900">{saldo.debe > 0 ? `Debe ${formatoCop(saldo.debe)}` : "Está al día"}</p>
               {saldo.favor > 0 ? <p className="datos mt-1 text-base font-semibold text-info">Saldo a favor: {formatoCop(saldo.favor)}</p> : null}
               <button type="button" onClick={() => { setPestana("cuenta"); setCuentaAbierta(true); }} className="mt-2 inline-flex min-h-11 items-center font-semibold text-marino-800 underline underline-offset-4">Ver la cuenta completa</button>
             </>

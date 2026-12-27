@@ -102,7 +102,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
   // Con 5 módulos o menos caben 4 accesos + Más; «Más» siempre existe porque aloja cerrar sesión.
   const main = modules.slice(0, 4);
   const rest = modules.slice(4);
-  const tab = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-xs leading-tight font-semibold";
+  const tab = "flex min-h-14 min-w-0 flex-1 flex-col [overflow-wrap:anywhere] items-center justify-center gap-0.5 rounded-lg px-0.5 text-center text-[0.8125rem] leading-tight font-semibold min-[360px]:text-xs min-[360px]:tracking-[-0.01em]";
 
   return (
     <>
@@ -145,7 +145,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
             const Icon = ICONS[m.icon];
             const active = isActive(pathname, m.href);
             return (
-              <li key={m.href} className="flex min-w-0 flex-1">
+              <li key={m.href} className="flex min-w-0 flex-auto">
                 <Link href={m.href} aria-current={active ? "page" : undefined} className={cn(tab, active ? "bg-white/10 text-white" : "text-marino-100")}>
                   <Icon aria-hidden="true" className="size-6" />
                   {m.label}
@@ -154,7 +154,7 @@ export function BottomNav({ modules }: { modules: AppModule[] }) {
               </li>
             );
           })}
-          <li className="flex min-w-0 flex-1">
+          <li className="flex min-w-0 flex-auto">
             <button type="button" aria-expanded={open} onClick={() => setOpen(true)} className={cn(tab, "text-marino-100")}>
               <Ellipsis aria-hidden="true" className="size-6" />
               Más

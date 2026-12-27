@@ -225,7 +225,7 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
   const totalDia = vista === "dia" ? columnas.reduce((n, c) => n + c.citas.length, 0) : null;
 
   return (
-    <main className="grid gap-3 p-3 lg:p-6">
+    <main className="grid gap-2 p-3 md:gap-3 lg:p-6">
       <h1 className="sr-only">Agenda</h1>
       <BarraAgenda estado={{ fecha, vista, modo, col: parametros.col }} hoy={hoy} profesionales={datos.profesionales} sillones={datos.sillones} seleccion={seleccion} onNueva={() => abrirNueva(null, null)} />
 
