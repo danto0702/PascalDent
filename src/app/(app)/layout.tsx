@@ -5,6 +5,7 @@ import { Building2, LogOut } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { FranjaBorradores, ProveedorBorradores } from "@/components/borrador/borradores";
 import { Asistente } from "@/components/ayuda/asistente";
 import { BottomNav, EnlaceAyuda, SignOutButton, TopNav } from "@/components/shell/app-nav";
 import { ADMIN_MODULES, APP_MODULES, visibleModules } from "@/lib/modules";
@@ -55,7 +56,7 @@ async function loadShell() {
     // RIPS es solo para el dueño o un administrador.
     if (enabled.rips) enabled.rips = (await supabase.rpc("is_clinic_admin")).data === true;
   }
-  return { userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso, soloConsulta };
+  return { userId: user.id, userName: profile?.full_name ?? user.email ?? "", clinicName, isPlatformAdmin: profile?.is_platform_admin === true, enabled, enPausa, aviso, soloConsulta };
 }
 
 /** Cuenta válida que no es de ninguna clínica: no ve el programa, solo cómo salir. */
@@ -86,6 +87,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const modules = shell.isPlatformAdmin && !shell.clinicName ? [...ADMIN_MODULES] : visibleModules(shell.enabled);
   // Sin clínica (p. ej. super administrador) solo queda Configuración.
   return (
+    <ProveedorBorradores usuario={shell.userId}>
     <div className="flex min-h-dvh flex-col bg-hueso">
       <header className="superficie-marino sticky top-0 z-30 bg-marino-900 text-white shadow-md print:hidden">
         <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-2 px-4 lg:px-6 xl:gap-4">
@@ -127,6 +129,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
             ) : null}
             {shell.soloConsulta ? <span hidden data-solo-consulta="" /> : null}
+            <FranjaBorradores />
             {children}
           </>
         )}
@@ -134,5 +137,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="print:hidden"><BottomNav modules={modules} /></div>
       {shell.enPausa ? null : <Asistente />}
     </div>
+    </ProveedorBorradores>
   );
 }

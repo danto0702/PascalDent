@@ -3,6 +3,7 @@
 import { Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { abrirHistoria } from "@/app/(app)/pacientes/historia-actions";
+import { SinGuardar, useRecuperado, useTieneBorrador } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { LinkButton } from "@/components/ui/link-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,10 +19,15 @@ import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 type Sub = "anamnesis" | "odontograma" | "evoluciones" | "recetas" | "consentimientos";
 
 /** Pestaña «Historia»: al abrirla se registra el acceso (auditoría) y se cargan anamnesis, odontograma y notas. */
-export function HistoriaView({ patientId, datosIniciales, subpestanaInicial = "anamnesis" }: { patientId: string; datosIniciales?: DatosHistoria; subpestanaInicial?: Sub }) {
+export function HistoriaView({ patientId, datosIniciales, subpestanaInicial }: { patientId: string; datosIniciales?: DatosHistoria; subpestanaInicial?: Sub }) {
   const [datos, setDatos] = useState<DatosHistoria | null>(datosIniciales ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [sub, setSub] = useState<Sub>(subpestanaInicial);
+  // Si quedó algo a medias, la historia abre justo ahí.
+  const evo = useRecuperado(`evolucion:${patientId}`);
+  const rx = useRecuperado(`receta:${patientId}`);
+  const conBorrador: Sub = evo ? "evoluciones" : rx ? "recetas" : "anamnesis";
+  const [sub, setSub] = useState<Sub>(() => subpestanaInicial ?? conBorrador);
+  const pendiente: Partial<Record<Sub, boolean>> = { anamnesis: useTieneBorrador(`anamnesis:${patientId}`), evoluciones: useTieneBorrador(`evolucion:${patientId}`), recetas: useTieneBorrador(`receta:${patientId}`) };
 
   useEffect(() => {
     if (datosIniciales) return;
@@ -44,7 +50,7 @@ export function HistoriaView({ patientId, datosIniciales, subpestanaInicial = "a
       <div className="flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label="Historia clínica" className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-superficie-2 p-1">
           {([["anamnesis", "Anamnesis"], ...(datos.odontograma ? [["odontograma", "Odontograma"]] : []), ...(datos.modulos.evoluciones ? [["evoluciones", "Evoluciones"]] : []), ...(datos.modulos.recetas ? [["recetas", "Recetas"]] : []), ...(datos.modulos.consentimientos ? [["consentimientos", "Consentimientos"]] : [])] as Array<[Sub, string]>).map(([id, t]) => (
-            <button key={id} role="tab" type="button" aria-selected={sub === id} onClick={() => setSub(id)} className={cn("min-h-11 shrink-0 rounded-md px-4 text-base font-semibold", sub === id ? "bg-superficie text-marino-900 shadow-sm" : "text-tinta-suave hover:text-marino-900")}>{t}</button>
+            <button key={id} role="tab" type="button" aria-selected={sub === id} onClick={() => setSub(id)} className={cn("min-h-11 shrink-0 rounded-md px-4 text-base font-semibold", sub === id ? "bg-superficie text-marino-900 shadow-sm" : "text-tinta-suave hover:text-marino-900")}>{t}{pendiente[id] && sub !== id ? <SinGuardar /> : null}</button>
           ))}
         </div>
         <LinkButton href={`/pacientes/${patientId}/historia/imprimir`} variant="secundario" className="w-full sm:ml-auto sm:w-auto" target="_blank"><Printer aria-hidden="true" className="size-5" />Imprimir historia (PDF)</LinkButton>

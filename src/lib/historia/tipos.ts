@@ -1,6 +1,7 @@
 import type { VersionAnamnesis } from "./anamnesis";
 import type { DatosPlantilla } from "./plantilla";
 import type { CondicionOdonto, EntradaOdonto } from "./odontograma";
+import type { TextoEvolucion } from "./textos";
 
 export type ObjetivoNota = "clinical_records" | "anamnesis_versions" | "odontogram_entries" | "clinical_addenda" | "clinical_evolutions" | "prescriptions" | "patient_consents";
 
@@ -135,6 +136,8 @@ export interface ModulosClinicos {
 }
 
 export interface DatosHistoria {
+  /** Textos listos de quien está en la sesión, para la evolución. */
+  textosEvolucion: TextoEvolucion[];
   recordId: string | null;
   /** De la más reciente a la más antigua. */
   versiones: VersionAnamnesis[];

@@ -4,6 +4,7 @@ import { CalendarDays, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { cambiarEstadoPaciente } from "@/app/(app)/pacientes/actions";
+import { SinGuardar, useTieneBorrador } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 export function FichaPaciente({ paciente, config, modo, proximas, historia = false, firmaRecepcion = false, presupuestos = false, cuenta = false, saldo = null, pestanaInicial, planInicial, rips = null, municipios = null }: { paciente: PacienteFila; config: ConfigCampos; modo: string; proximas?: { citas: CitaProxima[]; timezone: string } | null; /** La pestaña Historia solo aparece si la feature y el rol lo permiten. */ historia?: boolean; /** Recepción: hace firmar consentimientos sin ver la historia. */ firmaRecepcion?: boolean; /** La pestaña Presupuestos solo aparece si la feature y el rol lo permiten. */ presupuestos?: boolean; /** La pestaña Cuenta (cobros) solo aparece si la feature y el rol lo permiten. */ cuenta?: boolean; /** Resumen de la cuenta para la pestaña Resumen (null si no hay acceso). */ saldo?: { debe: number; favor: number } | null; pestanaInicial?: string; planInicial?: string; /** Listas para «Datos para RIPS»; null si la feature está apagada. */ rips?: Record<string, ListaRef> | null; municipios?: BuscadorMunicipio | null }) {
   const PESTANAS: ReadonlyArray<{ id: PestanaId; etiqueta: string }> = [...PESTANAS_BASE, ...(historia ? [{ id: "historia" as const, etiqueta: "Historia" }] : []), ...(firmaRecepcion ? [{ id: "consentimientos" as const, etiqueta: "Consentimientos" }] : []), ...(presupuestos ? [{ id: "presupuestos" as const, etiqueta: "Presupuestos" }] : []), ...(cuenta ? [{ id: "cuenta" as const, etiqueta: "Cuenta" }] : [])];
   const router = useRouter();
+  const pendiente: Partial<Record<PestanaId, boolean>> = { historia: useTieneBorrador(`anamnesis:${paciente.id}`, `evolucion:${paciente.id}`, `receta:${paciente.id}`), presupuestos: useTieneBorrador(`presupuesto:${paciente.id}`) };
   // La ficha abre en el resumen (próxima cita y saldo), no en el formulario. Un enlace puede pedir otra pestaña.
   const inicial: PestanaId = PESTANAS.find((t) => t.id === pestanaInicial)?.id ?? "resumen";
   const [pestana, setPestana] = useState<PestanaId>(inicial);
@@ -117,6 +119,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
             )}
           >
             {t.etiqueta}
+            {pendiente[t.id] && pestana !== t.id ? <SinGuardar /> : null}
           </button>
         ))}
       </div>

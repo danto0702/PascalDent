@@ -4,6 +4,7 @@ import { Plus, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { agregarNota } from "@/app/(app)/pacientes/historia-actions";
 import { anularReceta, guardarReceta } from "@/app/(app)/pacientes/clinica-actions";
+import { AvisoRecuperado, confirmarDescarte, useGuardarBorrador, useRecuperado } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,8 @@ import { AreaTexto } from "./campos";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
 import { conRespuesta } from "@/lib/respuesta";
 
+interface BorradorReceta { evolucion: string; diagnostico: string; generales: string; items: ItemRecetaEntrada[] }
+
 const ITEM_VACIO: ItemRecetaEntrada = { medicamento: "", presentacion: "", dosis: "", frecuencia: "", via: "Oral", duracion: "", cantidad: "", indicaciones: "" };
 
 function Campo({ id, etiqueta, valor, onChange, max, placeholder, requerido }: { id: string; etiqueta: string; valor: string; onChange: (v: string) => void; max: number; placeholder?: string; requerido?: boolean }) {
@@ -32,16 +35,27 @@ function Campo({ id, etiqueta, valor, onChange, max, placeholder, requerido }: {
 }
 
 export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string; datos: DatosHistoria; onDatos: (d: DatosHistoria) => void }) {
-  const [abierto, setAbierto] = useState(false);
-  const [evolucion, setEvolucion] = useState("");
-  const [diagnostico, setDiagnostico] = useState("");
-  const [generales, setGenerales] = useState("");
-  const [items, setItems] = useState<ItemRecetaEntrada[]>([{ ...ITEM_VACIO }]);
+  const clave = `receta:${patientId}`;
+  const recuperado = useRecuperado<BorradorReceta>(clave);
+  const inicio = datos.puedeEscribir ? recuperado?.valor : undefined;
+  const [abierto, setAbierto] = useState(!!inicio);
+  const [recuperada, setRecuperada] = useState(!!inicio);
+  const [evolucion, setEvolucion] = useState(inicio?.evolucion ?? "");
+  const [diagnostico, setDiagnostico] = useState(inicio?.diagnostico ?? "");
+  const [generales, setGenerales] = useState(inicio?.generales ?? "");
+  const [items, setItems] = useState<ItemRecetaEntrada[]>(inicio?.items ?? [{ ...ITEM_VACIO }]);
+  const hay = abierto && (!!evolucion || !!diagnostico.trim() || !!generales.trim() || items.length > 1 || JSON.stringify(items[0]) !== JSON.stringify(ITEM_VACIO));
+  const olvidar = useGuardarBorrador(clave, { evolucion, diagnostico, generales, items } satisfies BorradorReceta, hay);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nueva, setNueva] = useState<string | null>(null);
   const [anulando, setAnulando] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
+
+  function limpiar() {
+    setRecuperada(false);
+    setEvolucion(""); setDiagnostico(""); setGenerales(""); setItems([{ ...ITEM_VACIO }]); setError(null);
+  }
 
   function elegirEvolucion(id: string) {
     setEvolucion(id);
@@ -57,10 +71,11 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
     const r = await conRespuesta(guardarReceta(patientId, { evolution_id: evolucion || null, diagnostico, indicaciones_generales: generales, items }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
+    olvidar();
     onDatos(r.datos);
     setNueva(r.recetaId ?? null);
     setAbierto(false);
-    setEvolucion(""); setDiagnostico(""); setGenerales(""); setItems([{ ...ITEM_VACIO }]);
+    limpiar();
   }
 
   async function anular(r: Receta) {
@@ -90,6 +105,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
       {abierto ? (
         <section aria-labelledby="nueva-rx" className="grid gap-4 rounded-lg border-2 border-marino-900 bg-superficie p-4">
           <h3 id="nueva-rx" className="text-lg font-bold text-marino-900">Nueva receta</h3>
+          {recuperada ? <AvisoRecuperado onDescartar={limpiar} /> : null}
           <div className="grid gap-3 md:grid-cols-2">
             <div>
               <Label htmlFor="rx-evo">Evolución relacionada (opcional)</Label>
@@ -125,7 +141,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
           {error ? <Alert tone="peligro">{error}</Alert> : null}
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void guardar()} loading={guardando} loadingText="Guardando…">Guardar receta</Button>
-            <Button variant="fantasma" onClick={() => { setAbierto(false); setError(null); }} disabled={guardando}>Cancelar</Button>
+            <Button variant="fantasma" onClick={() => { if (!confirmarDescarte(hay)) return; limpiar(); setAbierto(false); }} disabled={guardando}>Cancelar</Button>
           </div>
           <p className="text-sm text-tinta-suave">Una receta guardada no se edita: si hay un error, se anula con su motivo y se crea otra.</p>
         </section>

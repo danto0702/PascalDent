@@ -10,7 +10,7 @@ import type { Municipio } from "@/lib/pacientes/municipios";
 export interface BuscadorMunicipio { actual: Municipio | null }
 
 /** Busca el municipio por nombre; lo que se guarda sigue siendo el código de 5 dígitos. */
-export function CampoMunicipio({ id, valor, actual, invalido, onCambio }: { id: string; valor: string; actual: Municipio | null; invalido: boolean; onCambio: (codigo: string) => void }) {
+export function CampoMunicipio({ id, valor, actual, invalido, onCambio }: { id: string; valor: string; actual: Municipio | null; invalido: boolean; onCambio: (codigo: string, municipio?: Municipio) => void }) {
   const [elegido, setElegido] = useState<Municipio | null>(actual);
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Municipio[] | null>(null);
@@ -47,7 +47,7 @@ export function CampoMunicipio({ id, valor, actual, invalido, onCambio }: { id: 
         <ul className="max-h-64 divide-y divide-linea overflow-auto rounded-lg border border-linea bg-superficie">
           {items.map((m) => (
             <li key={m.codigo}>
-              <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-base hover:bg-marino-50" onClick={() => { setElegido(m); onCambio(m.codigo); }}>
+              <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-base hover:bg-marino-50" onClick={() => { setElegido(m); onCambio(m.codigo, m); }}>
                 <span className="font-semibold text-tinta">{m.nombre}</span>
                 <span className="datos text-sm text-tinta-suave">departamento {m.departamento} · {m.codigo}</span>
               </button>

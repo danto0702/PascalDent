@@ -81,6 +81,25 @@ export function anamnesisVacia(): EntradaAnamnesis {
   };
 }
 
+/** Cuántos puntos faltan por responder en cada lista. */
+export function sinResponder(e: EntradaAnamnesis) {
+  return {
+    antecedentes: ANTECEDENTES.filter((a) => e.antecedentes_medicos[a.clave].si === null).length,
+    habitos: HABITOS.filter((h) => e.habitos[h.clave].si === null).length,
+    examen: ZONAS_EXAMEN.filter((z) => e.examen_estomatologico[z.clave].estado === null).length,
+  };
+}
+
+/** «No a todo»: marca No solo en lo que está sin responder. */
+export function completarNo(e: EntradaAnamnesis, lista: "antecedentes_medicos" | "habitos"): EntradaAnamnesis {
+  return { ...e, [lista]: Object.fromEntries(Object.entries(e[lista]).map(([k, x]) => [k, x.si === null ? { ...x, si: false } : x])) };
+}
+
+/** «Todo normal»: marca Normal solo en las zonas sin responder. */
+export function completarExamen(e: EntradaAnamnesis): EntradaAnamnesis {
+  return { ...e, examen_estomatologico: Object.fromEntries(Object.entries(e.examen_estomatologico).map(([k, x]) => [k, x.estado === null ? { ...x, estado: "normal" as const } : x])) as EntradaAnamnesis["examen_estomatologico"] };
+}
+
 /** Fila de anamnesis_versions tal como la usa la interfaz. */
 export interface VersionAnamnesis {
   id: string;

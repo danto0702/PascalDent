@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { abrirPresupuestos, asignarConvenioPaciente, crearPresupuesto } from "@/app/(app)/presupuestos/actions";
 import { DetallePlan } from "@/components/presupuestos/detalle-plan";
 import { lineaAEntrada, SelectorLineas, totalesDeLineas, type Linea } from "@/components/presupuestos/selector-lineas";
+import { AvisoRecuperado, confirmarDescarte, useGuardarBorrador, useRecuperado } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,15 +25,25 @@ function hoyIso(dias = 0): string {
   return d.toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
 }
 
+interface BorradorPresupuesto { convenioId: string; lineas: Linea[]; vigencia: string; profesional: string; notas: string }
+
 function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientId: string; datos: DatosPresupuestos; onCreado: (d: DatosPresupuestos, planId?: string) => void; onCancelar: () => void }) {
   const hoy = hoyIso();
   const aplicables = datos.convenios.filter((c) => vigenciaConvenio(c, hoy) === "vigente");
   const sugerido = datos.convenioPaciente && aplicables.some((c) => c.id === datos.convenioPaciente?.agreement_id) ? datos.convenioPaciente.agreement_id : "";
-  const [convenioId, setConvenioId] = useState(sugerido);
-  const [lineas, setLineas] = useState<Linea[]>([]);
-  const [vigencia, setVigencia] = useState(hoyIso(30));
-  const [profesional, setProfesional] = useState(datos.profesionales.length === 1 ? datos.profesionales[0].id : "");
-  const [notas, setNotas] = useState("");
+  const clave = `presupuesto:${patientId}`;
+  const inicio = useRecuperado<BorradorPresupuesto>(clave)?.valor;
+  const unico = datos.profesionales.length === 1 ? datos.profesionales[0].id : "";
+  const [convenioId, setConvenioId] = useState(inicio && (!inicio.convenioId || aplicables.some((c) => c.id === inicio.convenioId)) ? inicio.convenioId : sugerido);
+  // Los servicios se toman de la lista de hoy: si cambió un precio o quitaron un servicio, manda lo actual.
+  const [lineas, setLineas] = useState<Linea[]>(() => (inicio?.lineas ?? []).flatMap((l) => { const servicio = datos.servicios.find((s) => s.id === l.servicio.id); return servicio ? [{ ...l, servicio }] : []; }));
+  const quitados = (inicio?.lineas.length ?? 0) - (inicio?.lineas.filter((l) => datos.servicios.some((s) => s.id === l.servicio.id)).length ?? 0);
+  const [vigencia, setVigencia] = useState(inicio?.vigencia && inicio.vigencia >= hoy ? inicio.vigencia : hoyIso(30));
+  const [profesional, setProfesional] = useState(inicio && datos.profesionales.some((p) => p.id === inicio.profesional) ? inicio.profesional : unico);
+  const [notas, setNotas] = useState(inicio?.notas ?? "");
+  const hay = lineas.length > 0 || !!notas.trim();
+  const olvidar = useGuardarBorrador(clave, { convenioId, lineas, vigencia, profesional, notas } satisfies BorradorPresupuesto, hay);
+  const limpiar = () => { setConvenioId(sugerido); setLineas([]); setVigencia(hoyIso(30)); setProfesional(unico); setNotas(""); setError(null); };
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const convenio = aplicables.find((c) => c.id === convenioId) ?? null;
@@ -43,12 +54,15 @@ function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientI
     const r = await conRespuesta(crearPresupuesto(patientId, { agreement_id: convenioId || null, professional_id: profesional || null, vigencia_hasta: vigencia, notas: notas || null, items: lineas.map(lineaAEntrada) }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
+    olvidar();
     onCreado(r.datos, r.planId);
   }
 
   return (
     <section aria-labelledby="np-t" className="grid gap-5">
       <h2 id="np-t" className="text-2xl font-bold text-marino-900">Nuevo presupuesto</h2>
+      {inicio ? <AvisoRecuperado onDescartar={limpiar} /> : null}
+      {quitados > 0 ? <Alert tone="aviso">{quitados === 1 ? "Un servicio que habías agregado ya no está en la lista de precios." : `${quitados} servicios que habías agregado ya no están en la lista de precios.`}</Alert> : null}
       <div className="grid gap-4 md:grid-cols-3">
         {datos.acceso.convenios ? (
           <div>
@@ -75,7 +89,7 @@ function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientI
       {error ? <Alert tone="peligro">{error}</Alert> : null}
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => void guardar()} loading={guardando} loadingText="Guardando…" disabled={!lineas.length || t.error}>Guardar presupuesto</Button>
-        <Button variant="fantasma" onClick={onCancelar}>Cancelar</Button>
+        <Button variant="fantasma" onClick={() => { if (!confirmarDescarte(hay)) return; olvidar(); onCancelar(); }}>Cancelar</Button>
       </div>
     </section>
   );
@@ -112,7 +126,8 @@ function ConvenioDelPaciente({ patientId, datos, onDatos }: { patientId: string;
 export function PresupuestosPaciente({ patientId, planInicial }: { patientId: string; planInicial?: string }) {
   const [datos, setDatos] = useState<DatosPresupuestos | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [vista, setVista] = useState<{ t: "lista" } | { t: "nuevo" } | { t: "plan"; id: string }>(planInicial ? { t: "plan", id: planInicial } : { t: "lista" });
+  const pendiente = useRecuperado(`presupuesto:${patientId}`);
+  const [vista, setVista] = useState<{ t: "lista" } | { t: "nuevo" } | { t: "plan"; id: string }>(planInicial ? { t: "plan", id: planInicial } : pendiente ? { t: "nuevo" } : { t: "lista" });
 
   useEffect(() => {
     let vivo = true;
@@ -125,7 +140,7 @@ export function PresupuestosPaciente({ patientId, planInicial }: { patientId: st
   if (error) return <Alert tone="peligro">{error}</Alert>;
   if (!datos) return <p role="status" className="flex items-center gap-2 py-6 text-base text-tinta-suave"><Spinner />Abriendo los presupuestos…</p>;
 
-  if (vista.t === "nuevo") return <NuevoPresupuesto patientId={patientId} datos={datos} onCancelar={() => setVista({ t: "lista" })} onCreado={(d, id) => { setDatos(d); setVista(id ? { t: "plan", id } : { t: "lista" }); }} />;
+  if (vista.t === "nuevo" && datos.acceso.puedeCrear) return <NuevoPresupuesto patientId={patientId} datos={datos} onCancelar={() => setVista({ t: "lista" })} onCreado={(d, id) => { setDatos(d); setVista(id ? { t: "plan", id } : { t: "lista" }); }} />;
   if (vista.t === "plan") {
     if (!plan) return <div className="grid gap-3"><Alert tone="aviso">No encontramos ese presupuesto.</Alert><Button variant="secundario" className="w-fit" onClick={() => setVista({ t: "lista" })}>Ver todos</Button></div>;
     return <DetallePlan patientId={patientId} plan={plan} datos={datos} onDatos={setDatos} onVolver={() => setVista({ t: "lista" })} onSeleccionar={(id) => setVista({ t: "plan", id })} />;

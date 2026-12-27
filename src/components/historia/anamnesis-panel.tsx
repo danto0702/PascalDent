@@ -3,6 +3,7 @@
 import { ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
 import { agregarNota, guardarAnamnesis } from "@/app/(app)/pacientes/historia-actions";
+import { AvisoRecuperado, confirmarDescarte, useGuardarBorrador, useRecuperado } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,13 @@ import { conRespuesta } from "@/lib/respuesta";
 
 export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: string; datos: DatosHistoria; onDatos: (d: DatosHistoria) => void }) {
   const vigente = datos.versiones[0] ?? null;
-  const [editando, setEditando] = useState(!vigente && datos.puedeEscribir);
+  const clave = `anamnesis:${patientId}`;
+  const recuperado = useRecuperado<EntradaAnamnesis>(clave);
+  const [actual, setActual] = useState<EntradaAnamnesis | null>(recuperado?.valor ?? null);
+  const [vuelta, setVuelta] = useState(0);
+  const base = vigente?.id ?? "nueva";
+  const olvidar = useGuardarBorrador(clave, actual, actual !== null && datos.puedeEscribir, vuelta === 0 && recuperado ? recuperado.base : base);
+  const [editando, setEditando] = useState((!vigente || !!recuperado) && datos.puedeEscribir);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>();
@@ -30,8 +37,18 @@ export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: strin
       setErrores(r.errores);
       return setError(r.error);
     }
+    olvidar();
+    setActual(null);
+    setVuelta((v) => v + 1);
     onDatos(r.datos);
     setEditando(false);
+  }
+
+  function descartar() {
+    setActual(null);
+    setVuelta((v) => v + 1);
+    setErrores(undefined);
+    setError(null);
   }
 
   const notasDe = (id: string) => datos.notas.filter((n) => n.target_table === "anamnesis_versions" && n.target_id === id);
@@ -47,7 +64,8 @@ export function AnamnesisPanel({ patientId, datos, onDatos }: { patientId: strin
       <div className="grid gap-4">
         <h2 className="text-2xl font-bold text-marino-900">{vigente ? `Nueva versión de la anamnesis (la ${vigente.version + 1})` : "Anamnesis"}</h2>
         {vigente ? <Alert tone="info">Partimos de la versión vigente. Al guardar se crea una versión nueva; la anterior queda intacta en el historial.</Alert> : null}
-        <AnamnesisForm inicial={vigente ? desdeVersion(vigente) : anamnesisVacia()} onGuardar={(e) => void guardar(e)} onCancelar={vigente ? () => setEditando(false) : undefined} guardando={guardando} errorGeneral={error} erroresServidor={errores} />
+        {recuperado && vuelta === 0 ? <AvisoRecuperado cambio={recuperado.base !== base} onDescartar={descartar} /> : null}
+        <AnamnesisForm key={vuelta} inicial={actual ?? (vigente ? desdeVersion(vigente) : anamnesisVacia())} onCambio={setActual} onGuardar={(e) => void guardar(e)} onCancelar={vigente ? () => { if (!confirmarDescarte(actual !== null)) return; descartar(); setEditando(false); } : undefined} guardando={guardando} errorGeneral={error} erroresServidor={errores} />
       </div>
     );
   }

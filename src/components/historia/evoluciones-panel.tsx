@@ -1,25 +1,32 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { agregarNota } from "@/app/(app)/pacientes/historia-actions";
 import { guardarEvolucion } from "@/app/(app)/pacientes/clinica-actions";
+import { AvisoRecuperado, confirmarDescarte, useGuardarBorrador, useRecuperado } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatoCie10, type DiagnosticoEntrada, type FormatoEvolucion, type ProcedimientoEntrada } from "@/lib/historia/evolucion";
+import { formatoCie10, type DiagnosticoEntrada, type ProcedimientoEntrada } from "@/lib/historia/evolucion";
+import { notaVacia, type NotaEvolucion } from "@/lib/historia/textos";
 import { fechaHora } from "@/lib/historia/formato";
 import type { DatosHistoria, Evolucion, OpcionCie10, OpcionCups } from "@/lib/historia/tipos";
 import { AreaTexto, SelectDiente } from "./campos";
 import { BuscarCie10 } from "./buscar-cie10";
 import { BuscarCups } from "./buscar-cups";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
+import { TextosListos } from "./textos-listos";
 import { conRespuesta } from "@/lib/respuesta";
 
 interface DxFila { tipo: "principal" | "relacionado"; opcion: OpcionCie10 | null; texto: string }
 interface ProcFila { cups: OpcionCups | null; descripcion: string; diente: number | null; cantidad: number; observacion: string }
+interface BorradorEvolucion { nota: NotaEvolucion; dx: DxFila[]; procs: ProcFila[]; libreProc: string }
+
+const NOTA_VACIA: NotaEvolucion = { formato: "soap", subjetivo: "", objetivo: "", analisis: "", plan_manejo: "", nota_libre: "" };
+const DX_VACIO: DxFila[] = [{ tipo: "principal", opcion: null, texto: "" }];
 
 /** Una evolución ya guardada (solo lectura): nota, diagnósticos con código y nombre, procedimientos con CUPS y descripción. */
 export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucion; datos: DatosHistoria; onDatos?: (d: DatosHistoria) => void; patientId?: string }) {
@@ -80,21 +87,27 @@ export function EvolucionTarjeta({ e, datos, onDatos, patientId }: { e: Evolucio
 }
 
 export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: string; datos: DatosHistoria; onDatos: (d: DatosHistoria) => void }) {
-  const [abierto, setAbierto] = useState(false);
-  const [formato, setFormato] = useState<FormatoEvolucion>("soap");
-  const [soap, setSoap] = useState({ subjetivo: "", objetivo: "", analisis: "", plan_manejo: "" });
-  const [libre, setLibre] = useState("");
-  const [dx, setDx] = useState<DxFila[]>([{ tipo: "principal", opcion: null, texto: "" }]);
-  const [procs, setProcs] = useState<ProcFila[]>([]);
+  const clave = `evolucion:${patientId}`;
+  const recuperado = useRecuperado<BorradorEvolucion>(clave);
+  const inicio = datos.puedeEscribir ? recuperado?.valor : undefined;
+  const [abierto, setAbierto] = useState(!!inicio);
+  const [recuperada, setRecuperada] = useState(!!inicio);
+  const [nota, setNota] = useState<NotaEvolucion>(inicio?.nota ?? NOTA_VACIA);
+  const [dx, setDx] = useState<DxFila[]>(inicio?.dx ?? DX_VACIO);
+  const [procs, setProcs] = useState<ProcFila[]>(inicio?.procs ?? []);
   const [claveBuscador, setClaveBuscador] = useState(0);
-  const [libreProc, setLibreProc] = useState("");
+  const [libreProc, setLibreProc] = useState(inicio?.libreProc ?? "");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const zonaNota = useRef<HTMLDivElement>(null);
+  const { formato } = nota;
+  const hay = abierto && (!notaVacia(nota) || dx.some((d) => d.opcion || d.texto.trim()) || procs.length > 0 || !!libreProc.trim());
+  const olvidar = useGuardarBorrador(clave, { nota, dx, procs, libreProc } satisfies BorradorEvolucion, hay);
 
   function limpiar() {
-    setSoap({ subjetivo: "", objetivo: "", analisis: "", plan_manejo: "" });
-    setLibre("");
-    setDx([{ tipo: "principal", opcion: null, texto: "" }]);
+    setRecuperada(false);
+    setNota(NOTA_VACIA);
+    setDx(DX_VACIO);
     setProcs([]);
     setLibreProc("");
     setError(null);
@@ -106,9 +119,10 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
     setError(null);
     const diagnosticos: DiagnosticoEntrada[] = dx.map((d) => ({ tipo: d.tipo, cie10_codigo: d.opcion?.codigo ?? null, descripcion: d.opcion ? null : d.texto }));
     const procedimientos: ProcedimientoEntrada[] = procs.map((p) => ({ cups_codigo: p.cups?.codigo ?? null, descripcion: p.cups ? null : p.descripcion, diente: p.diente, cantidad: p.cantidad, observacion: p.observacion }));
-    const r = await conRespuesta(guardarEvolucion(patientId, { formato, ...soap, nota_libre: libre, diagnosticos, procedimientos }));
+    const r = await conRespuesta(guardarEvolucion(patientId, { ...nota, diagnosticos, procedimientos }));
     setGuardando(false);
     if (!r.ok) return setError(r.error);
+    olvidar();
     onDatos(r.datos);
     limpiar();
     setAbierto(false);
@@ -128,23 +142,28 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
       {abierto ? (
         <section aria-labelledby="nueva-evo" className="grid grid-cols-1 gap-5 rounded-lg border-2 border-marino-900 bg-superficie p-4">
           <h3 id="nueva-evo" className="text-lg font-bold text-marino-900">Nueva evolución</h3>
+          {recuperada ? <AvisoRecuperado onDescartar={limpiar} /> : null}
 
           <div role="group" aria-label="Formato de la nota" className="flex w-fit rounded-lg border border-marino-900">
             {([["soap", "Nota SOAP"], ["libre", "Texto libre"]] as const).map(([id, t]) => (
-              <button key={id} type="button" aria-pressed={formato === id} onClick={() => setFormato(id)} className={`min-h-11 px-4 text-base font-semibold first:rounded-l-md last:rounded-r-md ${formato === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
+              <button key={id} type="button" aria-pressed={formato === id} onClick={() => setNota((n) => ({ ...n, formato: id }))} className={`min-h-11 px-4 text-base font-semibold first:rounded-l-md last:rounded-r-md ${formato === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
             ))}
           </div>
 
+          <TextosListos nota={nota} onNota={setNota} zona={zonaNota} propios={datos.textosEvolucion} onPropios={(textosEvolucion) => onDatos({ ...datos, textosEvolucion })} />
+
+          <div ref={zonaNota}>
           {formato === "soap" ? (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <AreaTexto etiqueta="S · Subjetivo" ayuda="Lo que cuenta el paciente: motivo, dolor, molestias." valor={soap.subjetivo} onChange={(v) => setSoap((s) => ({ ...s, subjetivo: v }))} max={4000} />
-              <AreaTexto etiqueta="O · Objetivo" ayuda="Lo que usted observa y encuentra al examinar." valor={soap.objetivo} onChange={(v) => setSoap((s) => ({ ...s, objetivo: v }))} max={4000} />
-              <AreaTexto etiqueta="A · Análisis" ayuda="Su impresión diagnóstica." valor={soap.analisis} onChange={(v) => setSoap((s) => ({ ...s, analisis: v }))} max={4000} />
-              <AreaTexto etiqueta="P · Plan" ayuda="Qué se hará y las indicaciones." valor={soap.plan_manejo} onChange={(v) => setSoap((s) => ({ ...s, plan_manejo: v }))} max={4000} />
+              <AreaTexto etiqueta="S · Subjetivo" ayuda="Lo que cuenta el paciente: motivo, dolor, molestias." valor={nota.subjetivo} onChange={(v) => setNota((n) => ({ ...n, subjetivo: v }))} max={4000} />
+              <AreaTexto etiqueta="O · Objetivo" ayuda="Lo que usted observa y encuentra al examinar." valor={nota.objetivo} onChange={(v) => setNota((n) => ({ ...n, objetivo: v }))} max={4000} />
+              <AreaTexto etiqueta="A · Análisis" ayuda="Su impresión diagnóstica." valor={nota.analisis} onChange={(v) => setNota((n) => ({ ...n, analisis: v }))} max={4000} />
+              <AreaTexto etiqueta="P · Plan" ayuda="Qué se hará y las indicaciones." valor={nota.plan_manejo} onChange={(v) => setNota((n) => ({ ...n, plan_manejo: v }))} max={4000} />
             </div>
           ) : (
-            <AreaTexto etiqueta="Nota de la evolución" valor={libre} onChange={setLibre} max={8000} filas={6} />
+            <AreaTexto etiqueta="Nota de la evolución" valor={nota.nota_libre} onChange={(v) => setNota((n) => ({ ...n, nota_libre: v }))} max={8000} filas={6} />
           )}
+          </div>
 
           <fieldset className="grid grid-cols-1 gap-3 rounded-lg border border-linea p-3">
             <legend className="px-1 text-base font-bold text-marino-900">Diagnósticos (CIE-10)</legend>
@@ -192,7 +211,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
           {error ? <Alert tone="peligro">{error}</Alert> : null}
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void guardar()} loading={guardando} loadingText="Guardando…">Guardar evolución</Button>
-            <Button variant="fantasma" onClick={() => { limpiar(); setAbierto(false); }} disabled={guardando}>Cancelar</Button>
+            <Button variant="fantasma" onClick={() => { if (!confirmarDescarte(hay)) return; limpiar(); setAbierto(false); }} disabled={guardando}>Cancelar</Button>
           </div>
           <p className="text-sm text-tinta-suave">Una vez guardada la evolución no se edita ni se borra: para corregir se agrega una nota aclaratoria.</p>
         </section>

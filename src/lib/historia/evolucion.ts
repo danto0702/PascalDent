@@ -1,4 +1,5 @@
 import { esDienteValido } from "./odontograma";
+import { espaciosPorLlenar } from "./textos";
 
 /** Reglas de una evolución clínica nueva (la base las vuelve a exigir con restricciones y triggers). */
 
@@ -71,6 +72,9 @@ export function validarEvolucion(e: EvolucionEntrada, catalogos: { cie10ConDatos
     const f = limite(e.nota_libre, 8000, "Nota");
     if (f) return { ok: false, error: f };
   }
+
+  const huecos = espaciosPorLlenar({ formato: e.formato, subjetivo: t(e.subjetivo), objetivo: t(e.objetivo), analisis: t(e.analisis), plan_manejo: t(e.plan_manejo), nota_libre: t(e.nota_libre) });
+  if (huecos) return { ok: false, error: `${huecos === 1 ? "Queda 1 espacio" : `Quedan ${huecos} espacios`} «___» sin completar en la nota. Complétalos o bórralos.` };
 
   const dx = e.diagnosticos.map((d) => ({ tipo: d.tipo, cie10_codigo: normalizarCie10(d.cie10_codigo), descripcion: t(d.descripcion) }));
   if (dx.filter((d) => d.tipo === "principal").length !== 1) return { ok: false, error: "Indica un diagnóstico principal (solo uno)." };

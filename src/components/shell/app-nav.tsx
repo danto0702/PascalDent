@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { BotonInstalar } from "@/components/instalar/instalacion";
+import { borrarTodos, hayBorradores } from "@/lib/borrador";
 import { cn } from "@/lib/cn";
 import type { AppModule, ModuleIcon } from "@/lib/modules";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -69,7 +70,9 @@ export function SignOutButton({ className, children }: { className?: string; chi
       disabled={busy}
       className={className}
       onClick={async () => {
+        if (hayBorradores() && !window.confirm("Tienes algo escrito sin guardar. Si sales de tu cuenta se borra. ¿Salir de todas formas?")) return;
         setBusy(true);
+        borrarTodos();
         await createBrowserSupabase()?.auth.signOut();
         router.replace("/login");
         router.refresh();

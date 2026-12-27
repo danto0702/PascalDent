@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { leerFirmaPng, rellenarPlantilla, validarFirmante, validarPlantilla, type DatosFirmante } from "@/lib/historia/consentimiento";
-import { cargarHistoria, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
+import { cargarHistoria, cargarTextosEvolucion, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
 import { cargarConsentimientosRecepcion, contextoFirmaRecepcion, type DatosRecepcion } from "@/lib/historia/recepcion.server";
 import { cargarMembrete } from "@/lib/membrete/data.server";
 import { construirPdfBase, firmarPdf, leerPdf, type DatosConsentimientoPdf, type FirmaParaPdf, type MetodoFirma } from "@/lib/pascalsign/pdf";
@@ -10,6 +10,7 @@ import { abrir, cancelarEnvio, configPascalSign, crearEnvio, enlaceDeFirma, Erro
 import { validarMotivo } from "@/lib/historia/entrada";
 import { validarEvolucion, type EvolucionEntrada } from "@/lib/historia/evolucion";
 import { soloFecha } from "@/lib/historia/formato";
+import { validarTexto, type NotaEvolucion, type TextoEvolucion } from "@/lib/historia/textos";
 import { validarReceta, type RecetaEntrada } from "@/lib/historia/receta";
 import type { DatosHistoria, OpcionCie10, ResultadoHistoria } from "@/lib/historia/tipos";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
@@ -63,6 +64,33 @@ export async function guardarEvolucion(patientId: string, entrada: EvolucionEntr
   const { error } = await ctx.supabase.rpc("create_clinical_evolution", { p_patient: patientId, p_datos: v.datos });
   if (error) return { ok: false, error: mensajeDeBase(error) };
   return { ok: true, datos: await cargarHistoria(ctx, patientId) };
+}
+
+type SalidaTextos = ResultadoHistoria<{ textos: TextoEvolucion[] }>;
+
+/** Guarda la redacción actual como texto listo de quien está en la sesión. No queda unida a ningún paciente. */
+export async function guardarTextoEvolucion(titulo: string, nota: NotaEvolucion): Promise<SalidaTextos> {
+  const c = await contexto("evoluciones", null, true);
+  if ("error" in c) return { ok: false, error: c.error };
+  const x = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const soap = nota.formato === "soap";
+  const n: NotaEvolucion = { formato: nota.formato, subjetivo: soap ? x(nota.subjetivo) : "", objetivo: soap ? x(nota.objetivo) : "", analisis: soap ? x(nota.analisis) : "", plan_manejo: soap ? x(nota.plan_manejo) : "", nota_libre: soap ? "" : x(nota.nota_libre) };
+  const falla = validarTexto(x(titulo), n);
+  if (falla) return { ok: false, error: falla };
+  const { error } = await c.ctx.supabase.from("evolution_snippets").insert({ titulo: x(titulo), ...n });
+  if (error?.code === "23505") return { ok: false, error: "Ya tienes un texto con ese nombre. Usa otro, o borra el anterior." };
+  if (error?.hint === "tope_textos") return { ok: false, error: "Ya tienes 40 textos guardados. Borra alguno para agregar otro." };
+  if (error) return { ok: false, error: mensajeDeBase(error) };
+  return { ok: true, textos: await cargarTextosEvolucion(c.ctx) };
+}
+
+export async function borrarTextoEvolucion(id: string): Promise<SalidaTextos> {
+  const c = await contexto("evoluciones", null, true);
+  if ("error" in c) return { ok: false, error: c.error };
+  if (!UUID.test(id)) return { ok: false, error: "Texto no válido." };
+  const { error } = await c.ctx.supabase.from("evolution_snippets").delete().eq("id", id);
+  if (error) return { ok: false, error: mensajeDeBase(error) };
+  return { ok: true, textos: await cargarTextosEvolucion(c.ctx) };
 }
 
 /** Buscador CIE-10: por código (con o sin punto) o por palabras; los odontológicos (K00–K14) primero. */

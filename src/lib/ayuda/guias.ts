@@ -95,10 +95,10 @@ export const GUIAS: readonly Guia[] = [
   {
     id: "historia", titulo: "Llenar la historia clínica", resumen: "Anamnesis, odontograma y evolución.", roles: ["profesional"], feature: "historia_clinica", bloque: "El día a día", ir: { ruta: "ficha", pestana: "historia", toca: "Recetas" }, pantallas: ["/pacientes/"],
     pasos: [
-      { titulo: "Empieza por la anamnesis", texto: "En la Agenda toca la cita y luego «Abrir historia clínica», o entra a «Historia» en la ficha del paciente. Lo que marques como alergia o enfermedad aparece en rojo en toda la ficha.", captura: "anamnesis" },
+      { titulo: "Empieza por la anamnesis", texto: "En la Agenda toca la cita y luego «Abrir historia clínica», o entra a «Historia» en la ficha del paciente. Con «No a todo» respondes de un toque lo que falta. Lo que marques como alergia o enfermedad aparece en rojo en toda la ficha.", captura: "anamnesis" },
       { titulo: "Toca el diente", texto: "En «Odontograma», toca el diente o la parte exacta de la cara. En el celular, desliza hacia los lados para ver todos.", captura: "odontograma" },
       { titulo: "Di qué tiene y guarda", texto: "Elige la condición y si es un hallazgo, un plan o un tratamiento ya hecho. Toca «Guardar en la historia».", captura: "diente" },
-      { titulo: "Escribe la evolución", texto: "En «Evoluciones» anota la consulta con su diagnóstico. Lo guardado no se borra: para corregir, agrega una nota aclaratoria.", captura: "evolucion" },
+      { titulo: "Escribe la evolución", texto: "En «Evoluciones» abre «Usar un texto listo», completa los espacios y agrega el diagnóstico. Lo guardado no se borra: para corregir, agrega una nota aclaratoria.", captura: "evolucion" },
     ],
   },
   {

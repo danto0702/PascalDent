@@ -1,11 +1,12 @@
 "use client";
 
+import { CheckCheck } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ANTECEDENTES, HABITOS, SIGNOS, ZONAS_EXAMEN, calcularAlertas, validarAnamnesis, type EntradaAnamnesis } from "@/lib/historia/anamnesis";
+import { ANTECEDENTES, HABITOS, SIGNOS, ZONAS_EXAMEN, calcularAlertas, completarExamen, completarNo, sinResponder, validarAnamnesis, type EntradaAnamnesis } from "@/lib/historia/anamnesis";
 import { cn } from "@/lib/cn";
 import { SiNo } from "./sino";
 
@@ -24,16 +25,31 @@ function Error({ id, texto }: { id: string; texto?: string }) {
   return texto ? <p id={id} role="alert" className="mt-1 text-sm font-semibold text-peligro">{texto}</p> : null;
 }
 
+/** Responde de un toque lo que falta. Nunca cambia lo ya respondido, y cada punto se puede corregir después. */
+function Completar({ faltan, total, texto, textoResto, ayuda, onClick }: { faltan: number; total: number; texto: string; textoResto: string; ayuda: string; onClick: () => void }) {
+  if (!faltan) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-superficie-2 p-3">
+      <Button variant="secundario" className="min-h-12 text-lg" onClick={onClick}><CheckCheck aria-hidden="true" className="size-5" />{faltan === total ? texto : textoResto}</Button>
+      <p className="min-w-0 flex-1 basis-56 text-base text-tinta-suave">{ayuda}</p>
+    </div>
+  );
+}
+
 /** Formulario de anamnesis por secciones, en el orden en que se pregunta. Guardar crea una versión nueva (nada se edita). */
-export function AnamnesisForm({ inicial, onGuardar, onCancelar, guardando, errorGeneral, erroresServidor }: {
+export function AnamnesisForm({ inicial, onCambio, onGuardar, onCancelar, guardando, errorGeneral, erroresServidor }: {
   inicial: EntradaAnamnesis;
+  /** Cada cambio, para el borrador. */
+  onCambio?: (e: EntradaAnamnesis) => void;
   onGuardar: (e: EntradaAnamnesis) => void;
   onCancelar?: () => void;
   guardando?: boolean;
   errorGeneral?: string | null;
   erroresServidor?: Record<string, string>;
 }) {
-  const [e, setE] = useState<EntradaAnamnesis>(inicial);
+  const [e, ponerE] = useState<EntradaAnamnesis>(inicial);
+  const setE = (n: EntradaAnamnesis) => { ponerE(n); onCambio?.(n); };
+  const faltan = sinResponder(e);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const todos = { ...errores, ...(erroresServidor ?? {}) };
   const alertas = calcularAlertas(e.antecedentes_medicos);
@@ -67,6 +83,7 @@ export function AnamnesisForm({ inicial, onGuardar, onCancelar, guardando, error
 
       <Seccion numero={2} titulo="Antecedentes médicos">
         <p className="text-base text-tinta-suave">Pregunta cada punto y marca Sí o No. Lo que marques Sí aparece como alerta médica en la ficha del paciente.</p>
+        <Completar faltan={faltan.antecedentes} total={ANTECEDENTES.length} texto="No a todo" textoResto="No a lo que falta" ayuda="Úsalo cuando ya le preguntaste al paciente. Después puedes cambiar cualquier punto." onClick={() => setE(completarNo(e, "antecedentes_medicos"))} />
         <ul className="divide-y divide-linea">
           {ANTECEDENTES.map((a) => {
             const x = e.antecedentes_medicos[a.clave];
@@ -99,6 +116,7 @@ export function AnamnesisForm({ inicial, onGuardar, onCancelar, guardando, error
       </Seccion>
 
       <Seccion numero={4} titulo="Hábitos y medicamentos">
+        <Completar faltan={faltan.habitos} total={HABITOS.length} texto="No a todos los hábitos" textoResto="No a lo que falta" ayuda="Marca No en los hábitos sin responder." onClick={() => setE(completarNo(e, "habitos"))} />
         <ul className="divide-y divide-linea">
           {HABITOS.map((h) => {
             const x = e.habitos[h.clave];
@@ -143,6 +161,7 @@ export function AnamnesisForm({ inicial, onGuardar, onCancelar, guardando, error
       </Seccion>
 
       <Seccion numero={6} titulo="Examen estomatológico">
+        <Completar faltan={faltan.examen} total={ZONAS_EXAMEN.length} texto="Todo normal" textoResto="Normal lo que falta" ayuda="Úsalo solo si examinaste todas las zonas." onClick={() => setE(completarExamen(e))} />
         <ul className="divide-y divide-linea">
           {ZONAS_EXAMEN.map((z) => {
             const x = e.examen_estomatologico[z.clave];

@@ -7,6 +7,7 @@ import { soloFecha } from "./formato";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
 import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
 import { firmaRemotaDisponible } from "@/lib/pascalsign/remoto";
+import { MAX_TEXTOS, type TextoEvolucion } from "./textos";
 import type { Anulacion, Consentimiento, DatosHistoria, EnvioFirma, Evolucion, NotaAclaratoria, PlantillaConsentimiento, Receta, ModulosClinicos } from "./tipos";
 import { getSessionState } from "@/lib/auth.server";
 import type { Supabase } from "@/lib/pacientes/data.server";
@@ -48,10 +49,13 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   const vacio: DatosHistoria = { recordId, versiones: [], entradas: [], notas: [], condiciones: [], cupsConDatos: false, puedeEscribir: ctx.acceso.puedeEscribir, firmaAparte: ctx.rol === "auxiliar", odontograma: ctx.acceso.odontograma,
     modulos: ctx.modulos, evoluciones: [], recetas: [], consentimientos: [], plantillas: [], cie10ConDatos: false,
     puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null, contactoPaciente: null,
-    firmaRemota: ctx.modulos.consentimientos && firmaRemotaDisponible(), enviosFirma: [] };
-  if (!recordId) return { ...vacio, plantillas: await cargarPlantillas(ctx) };
+    firmaRemota: ctx.modulos.consentimientos && firmaRemotaDisponible(), enviosFirma: [], textosEvolucion: [] };
+  if (!recordId) {
+    const [plantillas, textosEvolucion] = await Promise.all([cargarPlantillas(ctx), cargarTextosEvolucion(ctx)]);
+    return { ...vacio, plantillas, textosEvolucion };
+  }
 
-  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie, envios] = await Promise.all([
+  const [v, e, n, c, cups, evo, dx, proc, rxs, rxItems, rxVoids, cons, consVoids, plantillas, cie, envios, textosEvolucion] = await Promise.all([
     supabase.from("anamnesis_versions").select("*").eq("record_id", recordId).order("version", { ascending: false }),
     ctx.acceso.odontograma ? supabase.from("odontogram_entries").select("*").eq("record_id", recordId).order("seq", { ascending: false }).limit(5000) : Promise.resolve({ data: [] }),
     supabase.from("clinical_addenda").select("*").eq("record_id", recordId).order("created_at", { ascending: true }),
@@ -70,6 +74,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     cargarPlantillas(ctx),
     ctx.modulos.evoluciones ? supabase.from("cie10_catalog").select("codigo", { count: "exact", head: true }).limit(1) : Promise.resolve({ count: 0 }),
     ctx.modulos.consentimientos ? supabase.from("consent_signature_requests").select("id, template_titulo, firmante_nombre, firmante_correo, estado, vence_en, consent_id, estado_revisado_en, created_at").eq("patient_id", patientId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    cargarTextosEvolucion(ctx),
   ]);
   const versiones = (v.data ?? []) as VersionAnamnesis[];
   const entradas = ((e.data ?? []) as EntradaOdonto[]).map((x) => ({ ...x, seq: Number(x.seq) }));
@@ -121,10 +126,17 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     notas: notas.map((x) => ({ ...x, autor: autor(x.created_by) })),
     condiciones: (c.data ?? []) as CondicionOdonto[],
     cupsConDatos: ((cups as { count?: number | null }).count ?? 0) > 0,
-    evoluciones, recetas, consentimientos, plantillas, cupsDescripciones,
+    evoluciones, recetas, consentimientos, plantillas, cupsDescripciones, textosEvolucion,
     enviosFirma: (envios.data ?? []) as EnvioFirma[],
     cie10ConDatos: ((cie as { count?: number | null }).count ?? 0) > 0,
   };
+}
+
+/** Los textos listos que guardó quien está en la sesión (la base solo entrega los propios). */
+export async function cargarTextosEvolucion(ctx: ContextoHistoria): Promise<TextoEvolucion[]> {
+  if (!ctx.modulos.evoluciones || !ctx.acceso.puedeEscribir) return [];
+  const { data } = await ctx.supabase.from("evolution_snippets").select("id, titulo, formato, subjetivo, objetivo, analisis, plan_manejo, nota_libre").order("titulo").limit(MAX_TEXTOS);
+  return (data ?? []) as TextoEvolucion[];
 }
 
 /** Los mismos datos con que la acción de firmar arma el texto del consentimiento (para mostrarlo antes de firmar). */

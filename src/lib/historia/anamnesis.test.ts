@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANTECEDENTES, anamnesisVacia, calcularAlertas, desdeVersion, validarAnamnesis, type EntradaAnamnesis, type VersionAnamnesis } from "./anamnesis";
+import { ANTECEDENTES, anamnesisVacia, calcularAlertas, completarExamen, completarNo, desdeVersion, sinResponder, validarAnamnesis, ZONAS_EXAMEN, type EntradaAnamnesis, type VersionAnamnesis } from "./anamnesis";
 
 function completa(): EntradaAnamnesis {
   const a = anamnesisVacia();
@@ -97,5 +97,24 @@ describe("nueva versión a partir de la vigente", () => {
     expect(e.signos_vitales).toEqual({ ta: "120/80", fc: "70" });
     expect(e.examen_estomatologico.lengua.estado).toBe("normal");
     expect(desdeVersion(null).motivo_consulta).toBe("");
+  });
+});
+
+describe("responder lo que falta", () => {
+  it("un paciente sano queda completo con «No a todo»", () => {
+    const e = completarNo(completarNo({ ...anamnesisVacia(), motivo_consulta: "Control" }, "antecedentes_medicos"), "habitos");
+    expect(sinResponder(e)).toMatchObject({ antecedentes: 0, habitos: 0, examen: ZONAS_EXAMEN.length });
+    const r = validarAnamnesis(e);
+    expect(r.ok).toBe(true);
+    expect(r.datos?.alertas_medicas).toBeNull();
+    expect(sinResponder(completarExamen(e)).examen).toBe(0);
+  });
+  it("no cambia lo ya respondido", () => {
+    const e = anamnesisVacia();
+    e.antecedentes_medicos.alergias = { si: true, detalle: "Penicilina" };
+    e.examen_estomatologico.lengua = { estado: "anormal", hallazgo: "Úlcera" };
+    expect(completarNo(e, "antecedentes_medicos").antecedentes_medicos.alergias).toEqual({ si: true, detalle: "Penicilina" });
+    expect(completarExamen(e).examen_estomatologico.lengua).toEqual({ estado: "anormal", hallazgo: "Úlcera" });
+    expect(e.antecedentes_medicos.asma.si).toBeNull();
   });
 });

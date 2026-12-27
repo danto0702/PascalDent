@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { actualizarPaciente, crearPaciente } from "@/app/(app)/pacientes/actions";
+import { AvisoRecuperado, confirmarDescarte, useEnNavegador, useGuardarBorrador, useRecuperado } from "@/components/borrador/borradores";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
@@ -20,6 +21,7 @@ import type { PacienteFila } from "@/lib/pacientes/tipos";
 import { conRespuesta } from "@/lib/respuesta";
 import { CampoRef } from "@/components/rips/campo-ref";
 import { CampoMunicipio, type BuscadorMunicipio } from "./campo-municipio";
+import type { Municipio } from "@/lib/pacientes/municipios";
 import type { DatosRipsPaciente, ListaRef } from "@/lib/rips/datos";
 
 type Valores = Partial<Record<Exclude<CampoPaciente, "consentimiento_datos">, string>>;
@@ -84,22 +86,44 @@ interface Props {
   municipios?: BuscadorMunicipio | null;
 }
 
+interface BorradorPaciente { v: Valores; consentimiento: boolean; datosRips: Partial<Record<string, string>>; municipio: Municipio | null }
+
+/** Paciente nuevo con borrador. El borrador vive en el navegador: el servidor pinta el formulario vacío y al abrir se recupera. */
+export function PacienteNuevo(props: Omit<Props, "paciente">) {
+  const listo = useEnNavegador();
+  return listo ? <ConBorrador {...props} /> : <FormularioPaciente {...props} />;
+}
+function ConBorrador(props: Omit<Props, "paciente">) {
+  const recuperado = useRecuperado<BorradorPaciente>("paciente-nuevo");
+  const [vuelta, setVuelta] = useState(0);
+  return (
+    <div className="grid gap-5">
+      {recuperado && vuelta === 0 ? <AvisoRecuperado onDescartar={() => setVuelta(1)} /> : null}
+      <FormularioPaciente key={vuelta} {...props} borrador={vuelta === 0 ? recuperado?.valor : undefined} />
+    </div>
+  );
+}
+
 const CAMPOS_RIPS = [
   { campo: "tipo_usuario_rips", tabla: "RIPSTipoUsuarioVersion2", etiqueta: "Tipo de usuario" },
   { campo: "pais_residencia", tabla: "Pais", etiqueta: "País de residencia" },
   { campo: "pais_origen", tabla: "Pais", etiqueta: "País de origen (nacimiento)" },
 ] as const;
 
-export function FormularioPaciente({ config, modo, paciente, rips, municipios }: Props) {
+export function FormularioPaciente({ config, modo, paciente, rips, municipios, borrador }: Props & { borrador?: BorradorPaciente }) {
   const router = useRouter();
   const base = useId();
-  const [v, setV] = useState<Valores>(() => valoresIniciales(paciente));
-  const [consentimiento, setConsentimiento] = useState(paciente?.consentimiento_datos ?? false);
+  const [v, setV] = useState<Valores>(() => borrador?.v ?? valoresIniciales(paciente));
+  const [consentimiento, setConsentimiento] = useState(borrador?.consentimiento ?? paciente?.consentimiento_datos ?? false);
   const [errores, setErrores] = useState<Errores>({});
-  const [datosRips, setDatosRips] = useState(() => Object.fromEntries(CAMPOS_RIPS.map((c) => [c.campo, paciente?.[c.campo] ?? ""])) as Record<(typeof CAMPOS_RIPS)[number]["campo"], string>);
+  const [datosRips, setDatosRips] = useState(() => Object.fromEntries(CAMPOS_RIPS.map((c) => [c.campo, borrador?.datosRips[c.campo] ?? paciente?.[c.campo] ?? ""])) as Record<(typeof CAMPOS_RIPS)[number]["campo"], string>);
   const [aviso, setAviso] = useState<{ tono: "exito" | "peligro"; texto: string } | null>(null);
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const [guardando, empezar] = useTransition();
+  const [municipio, setMunicipio] = useState<Municipio | null>(borrador?.municipio ?? municipios?.actual ?? null);
+  // Solo el paciente nuevo deja borrador; al editar una ficha lo guardado sigue ahí.
+  const hay = !paciente && (consentimiento || Object.values(datosRips).some(Boolean) || Object.entries(v).some(([c, x]) => c !== "tipo_documento" && !!x?.trim()));
+  const olvidar = useGuardarBorrador("paciente-nuevo", { v, consentimiento, datosRips, municipio } satisfies BorradorPaciente, hay);
 
   const id = (c: string) => `${base}-${c}`;
   const mostrar = (c: CampoConfig) => config[c].visible;
@@ -158,7 +182,7 @@ export function FormularioPaciente({ config, modo, paciente, rips, municipios }:
       if (paciente) {
         setAviso({ tono: "exito", texto: "Cambios guardados." });
         router.refresh();
-      } else if ("id" in res) router.push(`/pacientes/${res.id}`);
+      } else if ("id" in res) { olvidar(); router.push(`/pacientes/${res.id}`); }
     });
   }
 
@@ -224,7 +248,7 @@ export function FormularioPaciente({ config, modo, paciente, rips, municipios }:
               {mostrar("municipio_codigo") ? (
                 municipios ? (
                   <Campo id={id("municipio_codigo")} etiqueta="Municipio" requerido={pide("municipio_codigo")} error={errores.municipio_codigo}>
-                    <CampoMunicipio id={id("municipio_codigo")} valor={v.municipio_codigo ?? ""} actual={municipios.actual} invalido={Boolean(errores.municipio_codigo)} onCambio={(x) => poner("municipio_codigo", x)} />
+                    <CampoMunicipio id={id("municipio_codigo")} valor={v.municipio_codigo ?? ""} actual={municipio} invalido={Boolean(errores.municipio_codigo)} onCambio={(x, m) => { poner("municipio_codigo", x); setMunicipio(m ?? null); }} />
                   </Campo>
                 ) : (
                   <Campo id={id("municipio_codigo")} etiqueta="Municipio (código DIVIPOLA)" requerido={pide("municipio_codigo")} error={errores.municipio_codigo} ayuda="5 dígitos, por ejemplo 11001 para Bogotá.">
@@ -340,7 +364,7 @@ export function FormularioPaciente({ config, modo, paciente, rips, municipios }:
           {paciente ? "Guardar cambios" : "Crear paciente"}
         </Button>
         {!paciente ? (
-          <Button variant="fantasma" className="min-h-12 text-lg" onClick={() => router.push("/pacientes")}>Cancelar</Button>
+          <Button variant="fantasma" className="min-h-12 text-lg" onClick={() => { if (!confirmarDescarte(hay)) return; olvidar(); router.push("/pacientes"); }}>Cancelar</Button>
         ) : null}
       </div>
     </form>
