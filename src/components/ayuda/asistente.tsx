@@ -10,14 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 import { SALUDO } from "@/lib/ayuda/bienvenida";
-import { responder, type Respuesta } from "@/lib/ayuda/buscar";
+import type { Respuesta } from "@/lib/ayuda/buscar";
 import { sugeridas, type Pregunta } from "@/lib/ayuda/preguntas";
 import { EVENTO_PREGUNTAR } from "@/lib/ayuda/senalar";
 import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 import { Flor, PrecargarPoses, type Pose } from "./flor";
-import { RespuestaAyuda } from "./respuesta";
+import { EscribirPersona, RespuestaAyuda } from "./respuesta";
 import { Senalador } from "./senalador";
 
+/** El buscador pesa: se baja al abrir a Pascalia, no en cada pantalla. */
+const cerebro = () => import("@/lib/ayuda/buscar");
 type Mensaje = { n: number; yo: string; r: Respuesta; anotada?: boolean; util?: "si" | "no" };
 const opcion = "flex min-h-11 w-full items-center gap-2 rounded-lg border border-marino-300 bg-superficie px-3.5 py-2 text-left text-base font-semibold text-marino-900 hover:bg-amarillo-50";
 
@@ -50,13 +52,16 @@ export function Asistente() {
     if (r.ok) setDatos(r.datos);
     else setError(r.error);
   }, []);
-  const abrir = useCallback(() => { setAbierta(true); saludada(); void cargar(); }, [cargar, saludada]);
+  const abrir = useCallback(() => { setAbierta(true); saludada(); void cargar(); cerebro().catch(() => undefined); }, [cargar, saludada]);
   const cerrar = useCallback((devolver = true) => { setAbierta(false); if (devolver) setTimeout(() => boton.current?.focus(), 0); }, []);
 
-  const preguntar = useCallback((t: string, directa?: Pregunta) => {
+  const preguntar = useCallback(async (t: string, directa?: Pregunta) => {
     const yo = t.trim();
     if (!yo) return;
-    const r: Respuesta = directa ? { tipo: "respuesta", q: directa, otras: [] } : responder(yo);
+    let r: Respuesta;
+    try { r = directa ? { tipo: "respuesta", q: directa, otras: [] } : (await cerebro()).responder(yo); }
+    catch { setError("No pudimos buscar la respuesta. Revisa tu internet y vuelve a preguntar."); return; }
+    setError(null);
     setMensajes((m) => [...m, { n: m.length, yo, r }]);
     setTexto("");
     if (r.tipo === "nada") {
@@ -67,11 +72,13 @@ export function Asistente() {
   }, []);
   const calificar = (m: Mensaje, util: "si" | "no") => {
     setMensajes((l) => l.map((x) => (x.n === m.n ? { ...x, util } : x)));
+    // El botón para escribirle a una persona aparece debajo: se baja lo justo para verlo.
+    if (util === "no") setTimeout(() => { lista.current?.scrollBy({ top: 170 }); }, 60);
     if (util === "no" && m.r.tipo === "respuesta") anotarDuda({ texto: m.yo, pantalla: pathname, motivo: "no_sirvio", respuesta: m.r.q.id }).catch(() => undefined);
   };
 
   useEffect(() => {
-    const f = (e: Event) => { abrir(); preguntar((e as CustomEvent<string>).detail); };
+    const f = (e: Event) => { abrir(); void preguntar((e as CustomEvent<string>).detail); };
     window.addEventListener(EVENTO_PREGUNTAR, f);
     return () => window.removeEventListener(EVENTO_PREGUNTAR, f);
   }, [abrir, preguntar]);
@@ -142,18 +149,20 @@ export function Asistente() {
                     <div className="grid gap-3">
                       {m.r.tipo === "charla" ? <p>{m.r.texto}</p> : null}
                       {m.r.tipo === "nada" ? <p>Esa no la sé. Prueba con otras palabras, por ejemplo «cambiar una cita».{m.anotada ? " La dejé anotada para que el equipo de PascalDent agregue la respuesta." : ""} <Link href="/ayuda#preguntas" className="enlace" onClick={() => cerrar(false)}>Ver todas las preguntas</Link></p> : null}
+                      {m.r.tipo === "nada" ? <EscribirPersona /> : null}
                       {m.r.tipo === "opciones" ? (
-                        <><p>¿Es alguna de estas?</p><Opciones preguntas={m.r.opciones} alElegir={(q) => preguntar(q.p, q)} /></>
+                        <><p>¿Es alguna de estas?</p><Opciones preguntas={m.r.opciones} alElegir={(q) => void preguntar(q.p, q)} />
+                          <button type="button" className="enlace min-h-11 justify-self-start text-base font-semibold" onClick={() => void preguntar("Ninguna, quiero hablar con una persona")}>Ninguna: hablar con una persona</button></>
                       ) : null}
                       {m.r.tipo === "respuesta" ? (
                         <>
                           {m.yo !== m.r.q.p ? <h3 className="text-lg font-bold text-marino-900">{m.r.q.p}</h3> : null}
                           <RespuestaAyuda q={m.r.q} acceso={datos.acceso} guias={guias.map((g) => g.id)} alIr={() => cerrar(false)} />
-                          {m.util === "si" ? <p className="text-tinta-suave">¡Qué bueno!</p> : m.util === "no" ? <p className="text-tinta-suave">Gracias por decirlo: lo usamos para mejorar esta respuesta. Prueba con otras palabras o pregúntale al administrador de tu clínica.</p> : (
+                          {m.util === "si" ? <p className="text-tinta-suave">¡Qué bueno!</p> : m.util === "no" ? <div className="grid gap-2"><p className="text-tinta-suave">Gracias por decirlo: lo usamos para mejorar esta respuesta. Prueba con otras palabras o escríbenos.</p>{m.r.q.contacto ? null : <EscribirPersona />}</div> : (
                             <div className="flex items-center gap-1 text-tinta-suave"><span className="mr-1">¿Te sirvió?</span>
                               <Button variant="fantasma" className="px-3" onClick={() => calificar(m, "si")}>Sí</Button><Button variant="fantasma" className="px-3" onClick={() => calificar(m, "no")}>No</Button></div>
                           )}
-                          {m.r.otras.length ? <div className="grid gap-2"><p className="text-tinta-suave">También puede servirte:</p><Opciones preguntas={m.r.otras} alElegir={(q) => preguntar(q.p, q)} /></div> : null}
+                          {m.r.otras.length ? <div className="grid gap-2"><p className="text-tinta-suave">También puede servirte:</p><Opciones preguntas={m.r.otras} alElegir={(q) => void preguntar(q.p, q)} /></div> : null}
                         </>
                       ) : null}
                     </div>
@@ -162,7 +171,7 @@ export function Asistente() {
 
                 {datos && mensajes.length === 0 ? (
                   <>
-                    <Opciones preguntas={ideas} alElegir={(q) => preguntar(q.p, q)} />
+                    <Opciones preguntas={ideas} alElegir={(q) => void preguntar(q.p, q)} />
                     {siguiente ? (
                       <Link href={`/ayuda/${siguiente.id}`} onClick={() => cerrar(false)} className="grid gap-1 rounded-lg bg-amarillo-100 p-3.5 text-marino-900 no-underline hover:bg-amarillo-200">
                         <span className="flex items-center gap-2 text-lg font-bold"><span className="flex-1">Aprende a: {siguiente.titulo.charAt(0).toLowerCase() + siguiente.titulo.slice(1)}</span><ArrowRight aria-hidden="true" className="size-5 shrink-0" /></span>
@@ -173,7 +182,7 @@ export function Asistente() {
                 ) : null}
               </div>
 
-              <form onSubmit={(e) => { e.preventDefault(); preguntar(texto); }} className="border-t border-linea bg-superficie p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <form onSubmit={(e) => { e.preventDefault(); void preguntar(texto); }} className="border-t border-linea bg-superficie p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <div className="flex gap-2">
                   <Input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={200} autoComplete="off" enterKeyHint="send" aria-label="Escribe tu pregunta" aria-describedby="flor-nota" placeholder="Escribe tu pregunta" />
                   <Button type="submit" disabled={!texto.trim() || !datos} aria-label="Preguntar" className="px-4"><Send aria-hidden="true" className="size-5" /></Button>

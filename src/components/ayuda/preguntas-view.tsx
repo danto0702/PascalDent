@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { buscar } from "@/lib/ayuda/buscar";
 import { alcance, PREGUNTAS, TEMAS, type Acceso, type Pregunta } from "@/lib/ayuda/preguntas";
 import { preguntarAFlor } from "@/lib/ayuda/senalar";
-import { RespuestaAyuda } from "./respuesta";
+import { EscribirPersona, RespuestaAyuda } from "./respuesta";
 
 interface Props { acceso: Acceso; guias: readonly string[] }
 
@@ -45,6 +45,7 @@ export function BuscadorAyuda({ children, ...p }: Props & { children: React.Reac
         <div className="grid justify-items-start gap-3">
           <p className="text-lg text-tinta">No encontramos «{t}». Prueba con otras palabras o pregúntale a Pascalia: si no sabe, lo deja anotado para el equipo de PascalDent.</p>
           <Button onClick={() => preguntarAFlor(t)}>Preguntarle a Pascalia</Button>
+          <EscribirPersona />
         </div>
       )}
     </>
