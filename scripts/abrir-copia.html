@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Abre una copia cifrada de Railway en este equipo. Repite el formato de supabase/functions/_shared/copia.ts. La política de abajo impide cualquier conexión: ni la clave ni el archivo salen de aquí. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; form-action 'none'; base-uri 'none'">
+<title>Abrir una copia de PascalDent</title>
+<style>
+body{font:18px/1.5 system-ui,sans-serif;color:#1a1a1a;background:#f6f8fa;margin:0;padding:24px 16px}main{max-width:620px;margin:auto}
+h1{color:#023867;font-size:28px;line-height:1.2;margin:0 0 8px}form{background:#fff;border:1px solid #8295a8;border-radius:10px;padding:20px;display:grid;gap:18px;margin-top:20px}
+label{font-weight:600;display:block;margin-bottom:6px}input{font:inherit;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #5b6f83;border-radius:8px;background:#fff}small{font-size:16px;color:#475a6e;display:block;margin-top:4px}
+button,a.b{font:inherit;font-weight:600;min-height:48px;padding:10px 20px;border:1px solid #d9a400;border-radius:8px;background:#ffc91f;color:#023867;cursor:pointer;justify-self:start;display:inline-block;text-decoration:none;box-sizing:border-box}
+:focus-visible{outline:3px solid #1b5fa8;outline-offset:2px}#r{margin-top:20px;font-weight:600}#r.mal{color:#a12f29}#r.bien{color:#1d6a44}img{max-width:100%;max-height:280px;display:block;margin:14px 0;border:1px solid #ccd5de}
+</style>
+<main><h1>Abrir una copia de PascalDent</h1><p>Todo pasa en este equipo. Ni tu clave ni el archivo se envían a ninguna parte.</p>
+<form id="f"><div><label for="a">1. El archivo que bajaste de Railway</label><input id="a" type="file" required></div>
+<div><label for="n">2. La ruta completa de ese archivo en Railway</label><input id="n" required autocomplete="off" spellcheck="false"><small>Empieza por «pascaldent-» y termina en «.enc».</small></div>
+<div><label for="c">3. La clave de las copias</label><input id="c" type="password" required autocomplete="off"></div>
+<button>Abrir la copia</button></form><div id="r" role="status"></div></main>
+<script>
+const $ = (x) => document.getElementById(x), r = $("r");
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault(); r.className = ""; r.textContent = "Abriendo…";
+  const mal = (t) => { r.className = "mal"; r.textContent = t; };
+  try {
+    const b = new Uint8Array(await $("a").files[0].arrayBuffer()), nombre = $("n").value.trim(), T = new TextEncoder();
+    if (new TextDecoder().decode(b.slice(0, 4)) !== "PDC1") return mal("Ese archivo no es una copia de PascalDent. Bájalo otra vez de Railway.");
+    const cruda = await crypto.subtle.digest("SHA-256", T.encode($("c").value.trim()));
+    const clave = await crypto.subtle.importKey("raw", cruda, "AES-GCM", false, ["decrypt"]);
+    let d; try { d = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(4, 16), additionalData: T.encode(nombre) }, clave, b.slice(16)); } catch { return mal("No abrió. La clave no es la misma que guardaste en Supabase, o la ruta no corresponde a este archivo."); }
+    const original = nombre.split("/").at(-2) || "archivo", ext = original.split(".").pop().toLowerCase();
+    const url = URL.createObjectURL(new Blob([d], { type: { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", pdf: "application/pdf" }[ext] || "application/octet-stream" }));
+    r.className = "bien"; r.textContent = "Funcionó: la clave abre las copias. ";
+    if (/^(png|jpe?g|webp)$/.test(ext)) { const i = new Image(); i.src = url; i.alt = "Archivo recuperado"; r.append(i); }
+    const a = document.createElement("a"); a.className = "b"; a.href = url; a.download = original; a.textContent = "Guardar el archivo recuperado"; r.append(document.createElement("br"), a);
+  } catch (x) { mal("No se pudo leer el archivo. Prueba con Chrome o Edge actualizados."); }
+});
+</script></html>

@@ -11,7 +11,8 @@
 - Cada archivo va cifrado con `PD_COPIA_CLAVE`. **Sin esa clave las copias no se abren.** El dueño la guarda fuera de Supabase, en su gestor de contraseñas. No se cambia: si cambia, la copia se detiene y avisa.
 - Nunca borra copias, aunque se borre el original. Al terminar con una clínica hay que borrar también sus copias (carpeta con el id de la clínica en cada bucket).
 - Cada noche vuelve a abrir 5 copias y las compara con el original registrado. El historial está en `pascaldent.backup_runs` y `pascaldent.file_backups`.
-- **Recuperar un archivo:** buscar su `copia_key` en `file_backups` (o en Railway, por el id de la clínica y del paciente), descargarlo desde Railway y abrirlo con `scripts/recuperar-archivo.mjs`.
+- **Recuperar un archivo:** buscar su `copia_key` en `file_backups` (o en Railway, por el id de la clínica y del paciente), descargarlo desde Railway y abrirlo con `scripts/abrir-copia.html` (doble clic, sin internet) o con `scripts/recuperar-archivo.mjs`.
+- **Activa desde el 28 de diciembre de 2026:** la primera copia guardó los 6 archivos que había y el correo de aviso se envió bien.
 
 ## Cada mes
 1. En Supabase, abrir **Database → Backups**.
