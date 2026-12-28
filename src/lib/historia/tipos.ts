@@ -3,7 +3,7 @@ import type { DatosPlantilla } from "./plantilla";
 import type { CondicionOdonto, EntradaOdonto } from "./odontograma";
 import type { TextoEvolucion } from "./textos";
 
-export type ObjetivoNota = "clinical_records" | "anamnesis_versions" | "odontogram_entries" | "clinical_addenda" | "clinical_evolutions" | "prescriptions" | "patient_consents";
+export type ObjetivoNota = "clinical_records" | "anamnesis_versions" | "odontogram_entries" | "clinical_addenda" | "clinical_evolutions" | "prescriptions" | "patient_consents" | "clinical_images";
 
 export interface NotaAclaratoria {
   id: string;
@@ -133,6 +133,8 @@ export interface ModulosClinicos {
   evoluciones: boolean;
   recetas: boolean;
   consentimientos: boolean;
+  /** Radiografías, fotos y documentos. */
+  imagenes: boolean;
 }
 
 export interface DatosHistoria {

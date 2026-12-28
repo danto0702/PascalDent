@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FEATURE_CODES, resolveAllFeatures, resolveFeature, type FeatureContext } from "./features";
 import { checkFeature } from "./features.server";
 
-// Catálogo y planes tal como los siembra supabase/migrations/20261220000003_seed_catalogo.sql.
+// Catálogo y planes tal como los siembran supabase/migrations/20261220000003_seed_catalogo.sql y 20261224000011_imagenes_historia.sql.
 const dependsOn: Record<string, string[]> = {
   agenda: [],
   pacientes: [],
@@ -12,6 +12,7 @@ const dependsOn: Record<string, string[]> = {
   evoluciones: ["historia_clinica"],
   recetas: ["evoluciones"],
   consentimientos: ["pacientes"],
+  imagenes: ["historia_clinica"],
   presupuestos: ["pacientes"],
   convenios: ["presupuestos"],
   caja: ["pacientes"],
@@ -23,7 +24,7 @@ const dependsOn: Record<string, string[]> = {
   sucursales: [],
   recordatorios: ["agenda"],
 };
-const basico = ["agenda", "pacientes", "historia_clinica", "odontograma", "evoluciones", "recetas", "consentimientos", "presupuestos", "caja", "recordatorios"];
+const basico = ["agenda", "pacientes", "historia_clinica", "odontograma", "evoluciones", "recetas", "consentimientos", "imagenes", "presupuestos", "caja", "recordatorios"];
 const pro = FEATURE_CODES.filter((c) => c !== "rips" && c !== "sucursales");
 const simple = basico;
 
@@ -36,7 +37,7 @@ const ctx = (over: Partial<FeatureContext> = {}): FeatureContext => ({
 
 describe("catálogo", () => {
   it("coincide con el seed SQL", () => {
-    const sql = readFileSync("supabase/migrations/20261220000003_seed_catalogo.sql", "utf8");
+    const sql = ["20261220000003_seed_catalogo", "20261224000011_imagenes_historia"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const rows = [...sql.matchAll(/^\s+\('([a-z_]+)',\s+'[a-z]+',.*'\{([a-z_,]*)\}'\),?;?\s*$/gm)];
     const seeded = Object.fromEntries(rows.map((m) => [m[1], m[2] ? m[2].split(",") : []]));
     expect(seeded).toEqual(dependsOn);

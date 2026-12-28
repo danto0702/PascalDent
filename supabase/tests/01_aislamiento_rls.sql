@@ -59,7 +59,7 @@ select pg_temp.check('A: no ve sillones de B', (select count(*) from pascaldent.
 select pg_temp.check('A: no ve clinic_features de B', (select count(*) from pascaldent.clinic_features where clinic_id = 'b0000000-0000-0000-0000-00000000000b') = 0);
 select pg_temp.check('A: no ve perfiles de B', (select count(*) from pascaldent.profiles where clinic_id = 'b0000000-0000-0000-0000-00000000000b') = 0 and (select count(*) from pascaldent.profiles) = 2);
 select pg_temp.check('A: no ve auditoría de B', (select count(*) from pascaldent.audit_log where clinic_id = 'b0000000-0000-0000-0000-00000000000b') = 0);
-select pg_temp.check('A: ve catálogo global de planes y features', (select count(*) from pascaldent.plans) = 3 and (select count(*) from pascaldent.features) = 17);
+select pg_temp.check('A: ve catálogo global de planes y features', (select count(*) from pascaldent.plans) = 3 and (select count(*) from pascaldent.features) = 18);
 select pg_temp.check('A: current_clinic_id() = A', pascaldent.current_clinic_id() = 'a0000000-0000-0000-0000-00000000000a');
 select pg_temp.check('A: no es super admin', not pascaldent.is_platform_admin());
 

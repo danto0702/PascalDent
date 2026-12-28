@@ -4,7 +4,7 @@
 - La base de datos vive en Supabase (plan Pro), junto con CuentaFacil. Supabase documenta un respaldo diario y conserva los últimos 7 días.
 - Se comprobó el 23 de diciembre de 2026 que la base archiva sus cambios sin fallos (4.056 archivos, 0 errores).
 - **Sin comprobar todavía:** la lista de respaldos en el panel y una restauración real. Hasta hacer la prueba, no se puede prometer un tiempo de recuperación.
-- **Los archivos no entran en ese respaldo.** Firmas, PDF firmados y comprobantes tienen su propia copia (ver «Copia de los archivos»).
+- **Los archivos no entran en ese respaldo.** Firmas, PDF firmados, radiografías, fotos y comprobantes tienen su propia copia (ver «Copia de los archivos»).
 
 ## Copia de los archivos
 - La función `pascaldent-copia-archivos` copia cada noche lo nuevo al almacenamiento `copias-pascaldent` de Railway (EE. UU.). La llama n8n.

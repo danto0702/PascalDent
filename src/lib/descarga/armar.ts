@@ -1,4 +1,5 @@
 import { crearXlsx } from "@/lib/pacientes/importar/archivo";
+import { tituloImagen } from "@/lib/historia/imagenes";
 import { historiaPdf, renglonesHistoria, repartir, tieneHistoria } from "./historia-pdf";
 import { armarHojas, tablaACsv } from "./hojas";
 import { agrupar, indexar, momento, texto } from "./indice";
@@ -66,6 +67,9 @@ export async function armarDescarga(f: Fuente, senal: AbortSignal, avisar: (a: A
     if (c.pdf_path) sumar("pascaldent-firmas", c.pdf_path, c.patient_id, `Consentimiento - ${n}`);
     else { sumar("pascaldent-firmas", c.firma_paciente_path, c.patient_id, `Firma del paciente - ${n}`); sumar("pascaldent-firmas", c.firma_profesional_path, c.patient_id, `Firma del profesional - ${n}`); }
   }
+  const anuladas = new Set((t.clinical_image_voids ?? []).map((v) => texto(v.image_id)));
+  // Varias pueden ser del mismo tipo y día: el número las distingue y evita que una tape a la otra.
+  for (const [n, i] of (t.clinical_images ?? []).entries()) sumar("pascaldent-imagenes", i.path, i.patient_id, `${texto(i.fecha)} ${tituloImagen({ tipo: texto(i.tipo), diente: i.diente ? Number(i.diente) : null }).replace(" · ", " ")}${anuladas.has(texto(i.id)) ? " (anulada)" : ""} - ${n + 1}`);
   for (const c of t.treatment_plan_acceptances ?? []) sumar("pascaldent-presupuestos", c.pdf_path, c.patient_id, `Presupuesto ${texto(x.planes.get(texto(c.plan_id))?.numero)} aceptado - ${momento(c.aceptado_en).slice(0, 10)}`);
   const pagos = agrupar(t.payments, "id");
   for (const l of t.payment_lines ?? []) { const p = pagos.get(texto(l.payment_id))?.[0]; sumar("pascaldent-cobros", l.comprobante_path, p?.patient_id, `Comprobante de pago - ${momento(p?.created_at).slice(0, 10)}`); }
@@ -97,7 +101,7 @@ function leeme(clinica: string, generado: string, n: { pacientes: number; histor
     `${n.pacientes} pacientes, ${n.historias} con historia clínica y ${n.archivos} documentos firmados, comprobantes e imágenes.`, "",
     "QUÉ HAY EN CADA PARTE", "",
     "Datos de la clínica.xlsx", "  Se abre en Excel. Trae pacientes, citas, presupuestos, tratamientos, pagos, devoluciones, cuotas, caja, servicios y equipo.", "",
-    "Pacientes", "  Una carpeta por paciente, con su historia clínica en PDF, sus consentimientos y presupuestos firmados y sus comprobantes de pago.", "  Solo tienen carpeta los pacientes con algo registrado. Todos están en el Excel.", "",
+    "Pacientes", "  Una carpeta por paciente, con su historia clínica en PDF, sus radiografías y fotos, sus consentimientos y presupuestos firmados y sus comprobantes de pago.", "  Solo tienen carpeta los pacientes con algo registrado. Todos están en el Excel.", "",
     "RIPS", "  Los archivos RIPS que ya generaste, si tienes.", "",
     "Para otro programa", "  Las tablas completas, sin arreglar, por si un ingeniero las pasa a otro sistema. No necesitas abrirlas.", "",
     "CUÍDALO", "  Este archivo tiene historias clínicas: son datos sensibles y la ley te pide protegerlos.", "  Guárdalo en un disco o carpeta con contraseña. No lo mandes por WhatsApp ni por correo, y bórralo de los equipos compartidos.",

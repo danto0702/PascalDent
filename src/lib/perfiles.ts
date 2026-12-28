@@ -5,7 +5,7 @@ export interface Perfil {
   noPuede: readonly string[];
 }
 
-const HISTORIA_SI = "Historia clínica completa: odontograma, evoluciones, recetas y consentimientos";
+const HISTORIA_SI = "Historia clínica completa: odontograma, evoluciones, imágenes, recetas y consentimientos";
 
 const PERFILES: Record<string, Perfil> = {
   owner: {

@@ -12,6 +12,7 @@ import { OdontogramaSvg } from "./odontograma-svg";
 import { ResumenAnamnesis } from "./resumen-anamnesis";
 import { NotasDe } from "./nota-aclaratoria";
 import { formatoCie10 } from "@/lib/historia/evolucion";
+import { tituloImagen, type ImagenHistoria } from "@/lib/historia/imagenes";
 import { resumenItem } from "@/lib/historia/receta";
 
 function Titulo({ children }: { children: React.ReactNode }) {
@@ -19,7 +20,7 @@ function Titulo({ children }: { children: React.ReactNode }) {
 }
 
 /** Vista de impresión de la historia (CSS print): clínica, paciente, anamnesis vigente, odontograma y entradas. */
-export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impresoEn }: { clinica: Membrete; paciente: PacienteFila; datos: DatosHistoria; impresoPor: string; impresoEn: string }) {
+export function HistoriaImpresion({ clinica, paciente, datos, imagenes = [], impresoPor, impresoEn }: { clinica: Membrete; paciente: PacienteFila; datos: DatosHistoria; imagenes?: readonly ImagenHistoria[]; impresoPor: string; impresoEn: string }) {
   const vigente = datos.versiones[0] ?? null;
   const actual = calcularEstado(datos.entradas);
   const inicial = calcularEstado(datos.entradas, { inicial: true });
@@ -123,6 +124,25 @@ export function HistoriaImpresion({ clinica, paciente, datos, impresoPor, impres
               <li key={r.id} className="break-inside-avoid">
                 <p className="font-bold"><span className="datos">Receta N.º {r.consecutivo} · {fechaHora(r.created_at)}</span> · {r.profesional_nombre ?? "Usuario"}{r.anulacion ? <span className="text-peligro"> · ANULADA ({r.anulacion.motivo})</span> : null}</p>
                 {r.items.map((i) => <p key={i.id} className={r.anulacion ? "line-through" : undefined}>{resumenItem(i)}{i.cantidad ? ` · cant. ${i.cantidad}` : ""}</p>)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {imagenes.length ? (
+        <>
+          <Titulo>Radiografías, fotos y documentos</Titulo>
+          <ul className="mt-3 grid grid-cols-2 gap-4 text-base sm:grid-cols-3">
+            {imagenes.map((i) => (
+              <li key={i.id} className="break-inside-avoid">
+                {/* eslint-disable-next-line @next/next/no-img-element -- enlace privado que vence */}
+                {i.mini && !i.anulacion ? <img src={i.mini} alt="" className="mb-1 h-32 w-full rounded-md border border-linea object-contain" /> : null}
+                <p className={i.anulacion ? "line-through" : "font-bold"}>{tituloImagen(i)}</p>
+                <p className="text-sm">Del {soloFecha(`${i.fecha}T12:00:00Z`)}{i.extension === "pdf" ? " · documento PDF" : ""} · la subió {i.autor ?? "Usuario"}</p>
+                {i.descripcion ? <p className="text-sm">{i.descripcion}</p> : null}
+                {i.anulacion ? <p className="text-sm text-peligro">ANULADA ({i.anulacion.motivo})</p> : null}
+                {notasDe("clinical_images", i.id).map((n) => <p key={n.id} className="text-sm italic">Nota aclaratoria: {n.texto} ({n.autor}, {fechaHora(n.created_at)})</p>)}
               </li>
             ))}
           </ul>

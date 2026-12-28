@@ -2,6 +2,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import { ANTECEDENTES, HABITOS, SIGNOS, ZONAS_EXAMEN, type VersionAnamnesis } from "@/lib/historia/anamnesis";
 import { formatoCie10 } from "@/lib/historia/evolucion";
 import { etiquetaSuperficie, idsAnuladas, TIPO_LABEL, type EntradaOdonto } from "@/lib/historia/odontograma";
+import { tituloImagen } from "@/lib/historia/imagenes";
 import { resumenItem } from "@/lib/historia/receta";
 import { SEXO_LABEL } from "@/lib/pacientes/constantes";
 import { documentoLegible } from "@/lib/pacientes/formato";
@@ -18,6 +19,7 @@ export function repartir(t: Tablas) {
     anamnesis: de("anamnesis_versions"), odontograma: de("odontogram_entries"), notas: de("clinical_addenda", "target_id"), notasPaciente: de("clinical_addenda"), evoluciones: de("clinical_evolutions"),
     dx: de("evolution_diagnoses", "evolution_id"), proc: de("evolution_procedures", "evolution_id"), recetas: de("prescriptions"), items: de("prescription_items", "prescription_id"), recetasAnuladas: de("prescription_voids", "prescription_id"),
     consentimientos: de("patient_consents"), consAnulados: de("consent_voids", "consent_id"),
+    imagenes: de("clinical_images"), imagenesAnuladas: de("clinical_image_voids", "image_id"),
   };
 }
 export type Reparto = ReturnType<typeof repartir>;
@@ -26,7 +28,7 @@ const orden = (a: Fila, b: Fila) => numero(a.orden) - numero(b.orden);
 const seq = (a: Fila, b: Fila) => numero(a.seq) - numero(b.seq);
 
 export function tieneHistoria(r: Reparto, id: string): boolean {
-  return [r.anamnesis, r.odontograma, r.evoluciones, r.recetas, r.consentimientos, r.notasPaciente].some((m) => m.has(id));
+  return [r.anamnesis, r.odontograma, r.evoluciones, r.recetas, r.consentimientos, r.imagenes, r.notasPaciente].some((m) => m.has(id));
 }
 
 /** Toda la historia de un paciente, incluidas las versiones anteriores, lo anulado y las notas aclaratorias. */
@@ -103,6 +105,16 @@ export function renglonesHistoria(p: Fila, r: Reparto, x: Indice): Renglon[] {
     for (const i of [...(r.items.get(texto(f.id)) ?? [])].sort(orden)) s.push({ t: "texto", texto: `${resumenItem(i as unknown as Parameters<typeof resumenItem>[0])}${i.cantidad ? ` · cantidad ${texto(i.cantidad)}` : ""}${i.indicaciones ? ` · ${texto(i.indicaciones)}` : ""}` });
     dato("Indicaciones", f.indicaciones_generales);
     notas(f.id);
+  }
+
+  const imagenes = [...(r.imagenes.get(id) ?? [])].sort((a, b) => texto(a.fecha).localeCompare(texto(b.fecha)));
+  if (imagenes.length) seccion("Radiografías, fotos y documentos");
+  for (const i of imagenes) {
+    const anulada = r.imagenesAnuladas.get(texto(i.id))?.[0];
+    sub(`${tituloImagen({ tipo: texto(i.tipo), diente: i.diente ? numero(i.diente) : null })} · del ${texto(i.fecha)}${anulada ? ` · ANULADA: ${texto(anulada.motivo)}` : ""}`);
+    dato("La subió", `${x.usuario(i.created_by)}, ${momento(i.created_at)}`);
+    dato("Descripción", i.descripcion);
+    notas(i.id);
   }
 
   const consentimientos = [...(r.consentimientos.get(id) ?? [])].sort((a, b) => texto(a.firmado_en).localeCompare(texto(b.firmado_en)));

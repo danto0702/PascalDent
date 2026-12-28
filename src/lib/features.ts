@@ -16,6 +16,7 @@ export const FEATURE_CODES = [
   "evoluciones",
   "recetas",
   "consentimientos",
+  "imagenes",
   "presupuestos",
   "convenios",
   "caja",

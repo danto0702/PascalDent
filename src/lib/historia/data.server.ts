@@ -26,13 +26,13 @@ export async function contextoHistoria(): Promise<ContextoHistoria | null> {
   const s = await getSessionState();
   const clinicId = s?.profile?.clinic_id;
   if (!s || !clinicId) return null;
-  const { historia_clinica: h = false, odontograma: o = false, evoluciones: ev = false, recetas: rx = false, consentimientos: co = false } = s.activas;
+  const { historia_clinica: h = false, odontograma: o = false, evoluciones: ev = false, recetas: rx = false, consentimientos: co = false, imagenes: im = false } = s.activas;
   const rol = s.profile?.roleCode ?? null;
   const atiende = rol === "admin" && s.atiende;
   return {
     supabase: s.supabase, userId: s.user.id, clinicId, rol,
     acceso: calcularAcceso(rol, { historia_clinica: h, odontograma: o }, atiende),
-    modulos: calcularModulos(rol, { historia_clinica: h, evoluciones: ev, recetas: rx, consentimientos: co }, atiende),
+    modulos: calcularModulos(rol, { historia_clinica: h, evoluciones: ev, recetas: rx, consentimientos: co, imagenes: im }, atiende),
   };
 }
 

@@ -13,7 +13,8 @@ describe("acceso a la historia", () => {
     expect(ver("admin")).toEqual({ puedeLeer: false, puedeEscribir: false, odontograma: false });
     expect(ver("admin", todo, true)).toEqual({ puedeLeer: true, puedeEscribir: true, odontograma: true });
     expect(ver("recepcion", todo, true).puedeLeer).toBe(false);
-    expect(calcularModulos("admin", { ...todo, evoluciones: true, recetas: true, consentimientos: true }, false)).toEqual({ evoluciones: false, recetas: false, consentimientos: false });
+    expect(calcularModulos("admin", { ...todo, evoluciones: true, recetas: true, consentimientos: true, imagenes: true }, false)).toEqual({ evoluciones: false, recetas: false, consentimientos: false, imagenes: false });
+    expect(calcularModulos("asistente", { ...todo, evoluciones: true, recetas: true, consentimientos: true, imagenes: true }, false).imagenes).toBe(true);
   });
   it("el auxiliar integral lee y no escribe", () => {
     expect(ver("auxiliar")).toEqual({ puedeLeer: true, puedeEscribir: false, odontograma: true });

@@ -10,7 +10,7 @@ const TERCEROS: Tabla = {
   columnas: ["Proveedor", "Para qué", "Dónde"],
   filas: [
     ["Supabase Inc.", "Base de datos, archivos e inicio de sesión", "Canadá"],
-    ["Railway Corp.", "Servidor donde funciona la aplicación y copia de seguridad cifrada de los archivos (firmas, documentos firmados y comprobantes)", "Estados Unidos"],
+    ["Railway Corp.", "Servidor donde funciona la aplicación y copia de seguridad cifrada de los archivos (firmas, documentos firmados, radiografías, fotos y comprobantes)", "Estados Unidos"],
   ],
 };
 
@@ -56,7 +56,7 @@ export const DOCUMENTOS: readonly DocumentoLegal[] = [
     resumen: "Lo que el paciente debe saber antes de autorizar el uso de sus datos.",
     secciones: [
       { titulo: "Quién responde por tus datos", parrafos: ["La clínica u odontólogo que te atiende es responsable de tus datos. Pídele su nombre completo, NIT o documento, dirección y contacto, y su propia política de datos.", `Tu clínica usa PascalDent para guardar la información. PascalDent es de ${E.razonSocial}, NIT ${E.nit}, que la trata por encargo de la clínica y no la usa para otros fines.`] },
-      { titulo: "Qué datos y para qué", lista: ["Identificación y contacto: para abrir tu historia, darte citas y recordártelas.", "Salud: antecedentes, odontograma, evoluciones, recetas y consentimientos, para atenderte.", "Pagos: presupuestos, abonos y recibos.", "Seguridad social: para los reportes que exige el Ministerio de Salud y los cobros a tu EPS, prepagada o póliza.", "Tu firma en pantalla: solo para los documentos que firmas."] },
+      { titulo: "Qué datos y para qué", lista: ["Identificación y contacto: para abrir tu historia, darte citas y recordártelas.", "Salud: antecedentes, odontograma, evoluciones, radiografías, fotos, recetas y consentimientos, para atenderte.", "Pagos: presupuestos, abonos y recibos.", "Seguridad social: para los reportes que exige el Ministerio de Salud y los cobros a tu EPS, prepagada o póliza.", "Tu firma en pantalla: solo para los documentos que firmas."] },
       { titulo: "Datos sensibles", parrafos: ["Los datos de salud son sensibles. No estás obligado a autorizar su tratamiento y puedes no responder preguntas sobre ellos. Ten en cuenta que el profesional necesita algunos para atenderte con seguridad y que la ley lo obliga a llevar tu historia clínica."] },
       { titulo: "Lo que autorizas", parrafos: ["Autorizas a la clínica a recoger, guardar y usar tus datos para lo anterior, y a guardarlos con PascalDent en servidores de Canadá y Estados Unidos. Se comparten con tu EPS o aseguradora y con autoridades solo cuando corresponde."] },
       { titulo: "Si el paciente es menor de edad", parrafos: ["Autoriza su madre, padre o representante legal, teniendo en cuenta la opinión del menor."] },

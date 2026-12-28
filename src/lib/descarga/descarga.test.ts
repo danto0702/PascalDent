@@ -21,6 +21,8 @@ const T: Record<string, Fila[]> = {
   payments: [{ id: "g1", patient_id: "p1", estado: "vigente", created_at: "2026-01-02T03:00:00Z" }],
   payment_lines: [{ id: "l1", payment_id: "g1", medio: "efectivo", monto: 30000 }, { id: "l2", payment_id: "g1", medio: "qr", monto: 5, comprobante_path: "c/x.jpg" }],
   patient_consents: [{ id: "k1", patient_id: "p1", template_titulo: "Exodoncia", firmado_en: "2026-01-02T03:00:00Z", pdf_path: "c/k1.pdf" }, { id: "k2", patient_id: "p1", template_titulo: "Exodoncia", firmado_en: "2026-01-02T04:00:00Z", pdf_path: "c/k2.pdf" }],
+  clinical_images: [{ id: "m1", patient_id: "p1", tipo: "periapical", fecha: "2026-01-01", diente: 36, extension: "jpg", path: "c/p1/m1.jpg", created_by: "u1", created_at: "2026-01-02T03:00:00Z" }, { id: "m2", patient_id: "p1", tipo: "documento", fecha: "2026-01-01", diente: null, extension: "pdf", path: "c/p1/m2.pdf", created_by: "u1", created_at: "2026-01-02T03:00:00Z" }],
+  clinical_image_voids: [{ id: "v1", image_id: "m2", patient_id: "p1", motivo: "Era de otro", created_by: "u1", created_at: "2026-01-02T03:00:00Z" }],
   rips_documents: [{ id: "r1", num_factura: "FE-1", estado: "generado", json_texto: '{"a":1}' }],
 };
 const apertura = (t = T): Apertura => ({ clinica: "Clínica Sonríe", filas: Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.length])), condiciones: {}, medios: { efectivo: "Efectivo" }, cups: {}, municipios: { "05001": "Medellín" } });
@@ -32,9 +34,9 @@ describe("descargar los datos", () => {
     const r = await armarDescarga(fuente(), senal(), () => undefined, new Date("2026-01-05T15:00:00Z"));
     const z = unzipSync(new Uint8Array(await r.zip.arrayBuffer()));
     const raiz = "PascalDent - Clínica Sonríe - 2026-01-05", ana = `${raiz}/Pacientes/Pérez Gómez, José Ángel - CC 1020304050`;
-    expect(r).toMatchObject({ nombre: `${raiz}.zip`, pacientes: 2, historias: 1, pagos: 1, archivos: 3, faltaron: [] });
+    expect(r).toMatchObject({ nombre: `${raiz}.zip`, pacientes: 2, historias: 1, pagos: 1, archivos: 5, faltaron: [] });
     const rutas = Object.keys(z);
-    for (const x of [`${ana}/Historia clínica.pdf`, `${ana}/Consentimiento - Exodoncia - 2026-01-01.pdf`, `${ana}/Consentimiento - Exodoncia - 2026-01-01 (2).pdf`, `${ana}/Comprobante de pago - 2026-01-01.jpg`, `${raiz}/RIPS/RIPS factura FE-1 - generado.json`, `${raiz}/Para otro programa/patients.csv`, `${raiz}/LÉEME.txt`]) expect(rutas).toContain(x);
+    for (const x of [`${ana}/Historia clínica.pdf`, `${ana}/Consentimiento - Exodoncia - 2026-01-01.pdf`, `${ana}/Consentimiento - Exodoncia - 2026-01-01 (2).pdf`, `${ana}/Comprobante de pago - 2026-01-01.jpg`, `${ana}/2026-01-01 Radiografía periapical diente 36 - 1.jpg`, `${ana}/2026-01-01 Examen o documento (anulada) - 2.pdf`, `${raiz}/RIPS/RIPS factura FE-1 - generado.json`, `${raiz}/Para otro programa/patients.csv`, `${raiz}/LÉEME.txt`]) expect(rutas).toContain(x);
     expect(strFromU8(z[`${raiz}/Para otro programa/rips_documents.csv`])).not.toContain("json_texto");
     const hojas = Object.keys(unzipSync(z[`${raiz}/Datos de la clínica.xlsx`])).filter((x) => x.includes("worksheets/"));
     expect(hojas).toHaveLength(10);
@@ -47,7 +49,7 @@ describe("descargar los datos", () => {
     const p = armarDescarga(fuente({ archivo: async (_, r) => { if (r.includes("k1")) throw new Error("red"); return new Uint8Array(3); } }), senal(), () => undefined);
     await vi.runAllTimersAsync(); vi.useRealTimers();
     const r = await p;
-    expect(r.archivos).toBe(2);
+    expect(r.archivos).toBe(4);
     expect(r.faltaron).toHaveLength(1);
     const z = unzipSync(new Uint8Array(await r.zip.arrayBuffer()));
     expect(strFromU8(z[Object.keys(z).find((x) => x.endsWith("LÉEME.txt"))!])).toContain("NO SE PUDIERON INCLUIR 1 ARCHIVOS");

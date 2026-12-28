@@ -18,10 +18,10 @@ export function calcularAcceso(rol: string | null | undefined, features: { histo
   return { puedeLeer: lee, puedeEscribir: escribe, odontograma: lee && features.odontograma };
 }
 
-/** Evoluciones, recetas y consentimientos: mismo rol que la historia, cada uno con su propia feature. */
-export function calcularModulos(rol: string | null | undefined, features: { historia_clinica: boolean; evoluciones: boolean; recetas: boolean; consentimientos: boolean }, atiende: boolean) {
+/** Evoluciones, recetas, consentimientos e imágenes: mismo rol que la historia, cada uno con su propia feature. */
+export function calcularModulos(rol: string | null | undefined, features: { historia_clinica: boolean; evoluciones: boolean; recetas: boolean; consentimientos: boolean; imagenes: boolean }, atiende: boolean) {
   const lee = entra(ROLES_LECTURA_HISTORIA, rol, atiende) && features.historia_clinica;
-  return { evoluciones: lee && features.evoluciones, recetas: lee && features.recetas, consentimientos: lee && features.consentimientos };
+  return { evoluciones: lee && features.evoluciones, recetas: lee && features.recetas, consentimientos: lee && features.consentimientos, imagenes: lee && features.imagenes };
 }
 
 export const ROLES_PLANTILLAS = ["owner", "admin"] as const;
