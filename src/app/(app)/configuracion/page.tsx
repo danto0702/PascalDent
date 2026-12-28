@@ -1,7 +1,8 @@
 import { EnlacesLegales } from "@/components/legal/enlaces";
-import { BadgeCheck, Building2, CalendarDays, ChevronRight, FileCheck2, Handshake, PenLine, QrCode, ReceiptText } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, ChevronRight, FileCheck2, FolderDown, Handshake, PenLine, QrCode, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { contextoAgenda, esAdminDeClinica } from "@/lib/agenda/data.server";
+import { getSessionState } from "@/lib/auth.server";
 import { contextoCobros } from "@/lib/cobros/data.server";
 import { contextoPresupuestos } from "@/lib/presupuestos/data.server";
 import { contextoRips } from "@/lib/rips/data.server";
@@ -24,6 +25,7 @@ function Tarjeta({ href, icono: Icono, titulo, children }: { href: string; icono
 export default async function ConfiguracionPage() {
   const ctx = await contextoAgenda();
   const [esAdmin, pre, cobros, ctxRips] = await Promise.all([esAdminDeClinica(), contextoPresupuestos(), contextoCobros(), contextoRips()]);
+  const esDueno = (await getSessionState())?.profile?.roleCode === "owner";
   const agenda = ctx?.activas.agenda === true;
   const servicios = !!pre?.acceso.puedeCatalogo;
   const convenios = servicios && !!pre?.acceso.convenios;
@@ -47,6 +49,7 @@ export default async function ConfiguracionPage() {
       {cuentas ? <Tarjeta href="/configuracion/cuentas" icono={QrCode} titulo="Cuentas y QR">Dónde recibe el dinero tu clínica: QR, cuenta bancaria, llave Bre-B, Nequi o Daviplata.</Tarjeta> : null}
       {rips ? <Tarjeta href="/configuracion/rips" icono={FileCheck2} titulo="RIPS">Datos que pide el Ministerio de Salud y lo que falta por completar.</Tarjeta> : null}
       {esAdmin ? <Tarjeta href="/configuracion/suscripcion" icono={BadgeCheck} titulo="Mi suscripción">Tu plan, cuándo vence y los pagos registrados.</Tarjeta> : null}
+      {esDueno ? <Tarjeta href="/configuracion/datos" icono={FolderDown} titulo="Descargar mis datos">Pacientes, historias, pagos y documentos firmados, en un solo archivo.</Tarjeta> : null}
       {!hayOpciones ? (
         <p className="rounded-lg border border-linea bg-superficie p-5 text-base text-tinta-suave">
           {ctx ? "Por ahora no hay opciones de configuración disponibles para tu usuario. Si necesitas cambiar algo, pídeselo al dueño o a un administrador de la clínica." : "Entra con tu usuario para ver la configuración de tu clínica."}
