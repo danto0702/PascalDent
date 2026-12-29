@@ -72,7 +72,9 @@ export function ImagenesPanel({ patientId, datos, onDatos }: { patientId: string
   return (
     <div className="grid gap-5">
       <h2 className="text-xl font-bold text-marino-900">Radiografías, fotos y exámenes</h2>
-      <SubirImagenes patientId={patientId} carpeta={lista.carpeta} anula={datos.puedeEscribir} onEmpezar={() => setAviso(null)} onListo={(imagenes, n) => { setLista({ ...lista, imagenes }); setGrupo("todas"); setAviso(n === 1 ? "La imagen quedó en la historia." : `Las ${n} imágenes quedaron en la historia.`); }} />
+      {datos.puedeEscribir
+        ? <SubirImagenes patientId={patientId} carpeta={lista.carpeta} onEmpezar={() => setAviso(null)} onListo={(imagenes, n) => { setLista({ ...lista, imagenes }); setGrupo("todas"); setAviso(n === 1 ? "La imagen quedó en la historia." : `Las ${n} imágenes quedaron en la historia.`); }} />
+        : <Alert tone="info">Tu rol puede ver las imágenes, pero no agregarlas.</Alert>}
       {aviso ? <Alert tone="exito">{aviso}</Alert> : null}
 
       {grupos.length > 1 ? (
@@ -86,7 +88,7 @@ export function ImagenesPanel({ patientId, datos, onDatos }: { patientId: string
       {visibles.length ? (
         <ul className={rejilla}>{visibles.map((i) => <Tarjeta key={i.id} i={i} onAbrir={() => setAbierta(i.id)} />)}</ul>
       ) : (
-        <p className="rounded-lg border border-dashed border-linea-fuerte p-4 text-base text-tinta-suave">Todavía no hay imágenes de este paciente. Agrega una radiografía, una foto o un examen en PDF.</p>
+        <p className="rounded-lg border border-dashed border-linea-fuerte p-4 text-base text-tinta-suave">Todavía no hay imágenes de este paciente.{datos.puedeEscribir ? " Agrega una radiografía, una foto o un examen en PDF." : ""}</p>
       )}
 
       {anuladas.length ? (

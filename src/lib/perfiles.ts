@@ -25,8 +25,8 @@ const PERFILES: Record<string, Perfil> = {
   },
   auxiliar: {
     resumen: "Recepción, caja y apoyo en consulta, en un solo usuario.",
-    puede: ["Agenda, pacientes y recordatorios", "Hacer presupuestos, recibir abonos y cerrar su caja", "Consultar la historia clínica y subir radiografías y fotos", "Hacer firmar consentimientos al paciente"],
-    noPuede: ["Escribir ni firmar la historia clínica, ni anular imágenes", "Anular pagos ni confirmar transferencias", "Reportes ni configuración"],
+    puede: ["Agenda, pacientes y recordatorios", "Hacer presupuestos, recibir abonos y cerrar su caja", "Consultar la historia clínica", "Hacer firmar consentimientos al paciente"],
+    noPuede: ["Escribir ni firmar la historia clínica", "Anular pagos ni confirmar transferencias", "Reportes ni configuración"],
   },
   recepcion: {
     resumen: "Recibe a los pacientes, agenda y cobra.",
@@ -35,8 +35,8 @@ const PERFILES: Record<string, Perfil> = {
   },
   asistente: {
     resumen: "Apoya al odontólogo en la consulta.",
-    puede: ["Agenda, pacientes y recordatorios", "Consultar la historia clínica y subir radiografías y fotos"],
-    noPuede: ["Escribir ni firmar la historia clínica, ni anular imágenes", "Presupuestos, cobros ni caja", "Reportes ni configuración"],
+    puede: ["Agenda, pacientes y recordatorios", "Consultar la historia clínica"],
+    noPuede: ["Escribir ni firmar la historia clínica", "Presupuestos, cobros ni caja", "Reportes ni configuración"],
   },
   caja: {
     resumen: "Solo dinero: recibe, confirma y cuadra.",
