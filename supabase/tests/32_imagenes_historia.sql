@@ -23,6 +23,7 @@ select ('32000000-0000-4000-8000-00000000000' || v.u)::uuid, v.c::uuid, r.id, 'P
   v(u, c, r) join pascaldent.roles r on r.code = v.r and r.clinic_id is null;
 insert into pascaldent.profiles (user_id, is_platform_admin, full_name) values ('32000000-0000-4000-8000-000000000008', true, 'Plataforma');
 insert into pascaldent.patients (id, clinic_id, nombres, apellidos, tipo_documento, numero_documento) values ('32d00000-0000-4000-8000-000000000001', '32a00000-0000-4000-8000-00000000000a', 'Imagen', 'Prueba', 'CC', '320001');
+insert into pascaldent.patients (id, clinic_id, nombres, apellidos, tipo_documento, numero_documento) values ('32d00000-0000-4000-8000-000000000002', '32a00000-0000-4000-8000-00000000000a', 'Sin', 'Historia', 'CC', '320002');
 insert into pascaldent.clinical_records (id, clinic_id, patient_id) values ('32e00000-0000-4000-8000-000000000001', '32a00000-0000-4000-8000-00000000000a', '32d00000-0000-4000-8000-000000000001');
 
 set local role authenticated;
@@ -44,13 +45,19 @@ select pg_temp.check('el dueño ve la imagen y su archivo', (select count(*) = 1
 
 do $$ declare u int; begin
   foreach u in array array[5, 7] loop perform pg_temp.soy(u);
-    perform pg_temp.check('rol de consulta ' || u || ' ve y no sube', (select count(*) = 1 from pascaldent.clinical_images) and (select count(*) > 0 from storage.objects where bucket_id = 'pascaldent-imagenes')
-      and pg_temp.subir('32a00000-0000-4000-8000-00000000000a/32d00000-0000-4000-8000-000000000001/32c00000-0000-4000-8000-000000000005.jpg') = '42501' and pg_temp.registrar(2, 'pdf') <> 'ok'
+    perform pg_temp.check('apoyo ' || u || ' ve y sube, pero no anula ni anota', (select count(*) >= 1 from pascaldent.clinical_images) and (select count(*) > 0 from storage.objects where bucket_id = 'pascaldent-imagenes')
+      and pg_temp.subir('32a00000-0000-4000-8000-00000000000a/32d00000-0000-4000-8000-000000000001/32c00000-0000-4000-8000-00000000000' || u || '.jpg') = 'ok' and pg_temp.registrar(u) = 'ok'
+      and pg_temp.err($q$insert into pascaldent.clinical_addenda (clinic_id, patient_id, record_id, target_table, target_id, texto) values ('32a00000-0000-4000-8000-00000000000a', '32d00000-0000-4000-8000-000000000001', '32e00000-0000-4000-8000-000000000001', 'clinical_images', '32c00000-0000-4000-8000-000000000001', 'Nota de apoyo')$q$) = '42501'
       and pg_temp.err($q$insert into pascaldent.clinical_image_voids (clinic_id, patient_id, image_id, motivo) values ('32a00000-0000-4000-8000-00000000000a', '32d00000-0000-4000-8000-000000000001', '32c00000-0000-4000-8000-000000000001', 'motivo x')$q$) = '42501');
   end loop;
+  perform pg_temp.check('el apoyo no abre historias sin haber subido algo', pg_temp.err('select pascaldent.open_record_for_images(''32d00000-0000-4000-8000-000000000002'')') = '23503:sin_archivo'
+    and pg_temp.err('select pascaldent.open_clinical_record(''32d00000-0000-4000-8000-000000000002'')') = '42501');
+  perform pg_temp.check('el apoyo abre la historia al subir la primera imagen', pg_temp.subir('32a00000-0000-4000-8000-00000000000a/32d00000-0000-4000-8000-000000000002/32c00000-0000-4000-8000-000000000008.jpg') = 'ok'
+    and pascaldent.open_record_for_images('32d00000-0000-4000-8000-000000000002') is not null);
   foreach u in array array[2, 4, 6, 8, 9] loop perform pg_temp.soy(u);
     perform pg_temp.check('persona ' || u || ' no ve ni sube', (select count(*) = 0 from pascaldent.clinical_images) and (select count(*) = 0 from storage.objects where bucket_id = 'pascaldent-imagenes')
-      and pg_temp.subir('32a00000-0000-4000-8000-00000000000a/32d00000-0000-4000-8000-000000000001/32c00000-0000-4000-8000-000000000005.jpg') = '42501' and pg_temp.registrar(2, 'pdf') <> 'ok');
+      and pg_temp.subir('32a00000-0000-4000-8000-00000000000a/32d00000-0000-4000-8000-000000000001/32c00000-0000-4000-8000-000000000005.jpg') = '42501' and pg_temp.registrar(2, 'pdf') <> 'ok'
+      and pg_temp.err('select pascaldent.open_record_for_images(''32d00000-0000-4000-8000-000000000001'')') = '42501');
   end loop;
 end $$;
 
@@ -64,7 +71,7 @@ select pg_temp.check('se anula una sola vez y con motivo',
   and pg_temp.err($q$insert into pascaldent.clinical_image_voids (clinic_id, patient_id, image_id, motivo) values ('32a00000-0000-4000-8000-00000000000a', '32d00000-0000-4000-8000-000000000001', '32c00000-0000-4000-8000-000000000001', 'Era de otro paciente')$q$) = 'ok'
   and pg_temp.err($q$insert into pascaldent.clinical_image_voids (clinic_id, patient_id, image_id, motivo) values ('32a00000-0000-4000-8000-00000000000a', '32d00000-0000-4000-8000-000000000001', '32c00000-0000-4000-8000-000000000001', 'Otra vez igual')$q$) = '23505');
 reset role;
-select pg_temp.check('auditoría', (select count(*) = 2 from pascaldent.audit_log where clinic_id = '32a00000-0000-4000-8000-00000000000a' and action in ('historia.imagen', 'historia.imagen_anular')));
+select pg_temp.check('auditoría', (select count(*) = 4 from pascaldent.audit_log where clinic_id = '32a00000-0000-4000-8000-00000000000a' and action in ('historia.imagen', 'historia.imagen_anular')));
 select pg_temp.check('la copia lleva el original y no la miniatura', (select count(*) filter (where name like '%1.jpg') = 1 and count(*) filter (where name like '%-mini.jpg') = 0 from pascaldent.pending_file_backups(500) where bucket_id = 'pascaldent-imagenes'));
 
 -- Función apagada: solo el dueño alcanza los archivos (para su descarga). Solo consulta: se ve, no se sube.
@@ -74,13 +81,13 @@ select pg_temp.soy(3);
 select pg_temp.check('apagada, el odontólogo no ve ni sube', (select count(*) = 0 from pascaldent.clinical_images) and (select count(*) = 0 from storage.objects where bucket_id = 'pascaldent-imagenes') and pg_temp.subir(:'carpeta' || '6.jpg') = '42501');
 select pg_temp.soy(1);
 select pascaldent.start_data_download();
-select pg_temp.check('apagada, el dueño descarga las suyas', jsonb_array_length(pascaldent.data_download_page('clinical_images') -> 'filas') = 1 and jsonb_array_length(pascaldent.data_download_page('clinical_image_voids') -> 'filas') = 1
+select pg_temp.check('apagada, el dueño descarga las suyas', jsonb_array_length(pascaldent.data_download_page('clinical_images') -> 'filas') = 3 and jsonb_array_length(pascaldent.data_download_page('clinical_image_voids') -> 'filas') = 1
   and (select count(*) >= 2 from storage.objects where bucket_id = 'pascaldent-imagenes'));
 reset role;
 delete from pascaldent.clinic_features where clinic_id = '32a00000-0000-4000-8000-00000000000a';
 set local role authenticated;
 select pg_temp.soy(8); select pascaldent.set_subscription('32a00000-0000-4000-8000-00000000000a', pascaldent.hoy_co() - 40, 5, 'vencida');
 select pg_temp.soy(3);
-select pg_temp.check('en solo consulta se ve y no se sube', (select count(*) = 1 from pascaldent.clinical_images) and pg_temp.subir(:'carpeta' || '7.jpg') = '42501' and pg_temp.registrar(2, 'pdf') like '42501%');
+select pg_temp.check('en solo consulta se ve y no se sube', (select count(*) = 3 from pascaldent.clinical_images) and pg_temp.subir(:'carpeta' || '7.jpg') = '42501' and pg_temp.registrar(2, 'pdf') like '42501%');
 reset role;
 rollback;

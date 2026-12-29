@@ -13,11 +13,12 @@ const SIN_PERMISO = "No tienes permiso para ver o agregar imágenes de este paci
 const UUID = /^[0-9a-f-]{36}$/i;
 type Respuesta = Promise<ResultadoHistoria<{ imagenes: ImagenHistoria[]; carpeta: string }>>;
 
-async function contexto(patientId: string, escribir: boolean): Promise<ContextoHistoria | string> {
+/** Sube quien puede ver la historia, también el asistente y el auxiliar. Anular es de quien la escribe. */
+async function contexto(patientId: string, anular = false): Promise<ContextoHistoria | string> {
   if (!UUID.test(patientId)) return "Paciente no válido.";
   const ctx = await contextoHistoria();
   if (!ctx) return "Tu sesión terminó o tu cuenta no pertenece a una clínica. Vuelve a entrar.";
-  return ctx.modulos.imagenes && (!escribir || ctx.acceso.puedeEscribir) ? ctx : SIN_PERMISO;
+  return ctx.modulos.imagenes && (!anular || ctx.acceso.puedeEscribir) ? ctx : SIN_PERMISO;
 }
 
 async function lista(ctx: ContextoHistoria, patientId: string): Respuesta {
@@ -29,17 +30,17 @@ async function lista(ctx: ContextoHistoria, patientId: string): Respuesta {
 }
 
 export async function verImagenes(patientId: string): Respuesta {
-  const ctx = await contexto(patientId, false);
+  const ctx = await contexto(patientId);
   return typeof ctx === "string" ? { ok: false, error: ctx } : lista(ctx, patientId);
 }
 
 /** Registra en la historia los archivos que el navegador acaba de subir. Repetirlo no duplica: el id del archivo es el de la imagen. */
 export async function registrarImagenes(patientId: string, archivos: ArchivoSubido[], datos: DatosImagen): Respuesta {
-  const ctx = await contexto(patientId, true);
+  const ctx = await contexto(patientId);
   if (typeof ctx === "string") return { ok: false, error: ctx };
   const falla = validarArchivos(archivos) ?? validarDatosImagen(datos, fechaEnZona(new Date().toISOString(), "America/Bogota"));
   if (falla) return { ok: false, error: falla };
-  const { data: rid } = await ctx.supabase.rpc("open_clinical_record", { p_patient: patientId });
+  const { data: rid } = await ctx.supabase.rpc("open_record_for_images", { p_patient: patientId });
   if (!rid) return { ok: false, error: "No pudimos abrir la historia clínica." };
   const { data: ya } = await ctx.supabase.from("clinical_images").select("id").eq("patient_id", patientId).in("id", archivos.map((a) => a.id));
   const nuevos = archivos.filter((a) => !ya?.some((y) => y.id === a.id));
