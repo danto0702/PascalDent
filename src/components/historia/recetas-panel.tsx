@@ -19,9 +19,10 @@ import { resumenItem, VIAS_RECETA, type ItemRecetaEntrada } from "@/lib/historia
 import type { DatosHistoria, Receta } from "@/lib/historia/tipos";
 import { AreaTexto } from "./campos";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
+import { nuevaLlave, SIN_RESPUESTA_REPETIBLE } from "@/lib/envio";
 import { conRespuesta } from "@/lib/respuesta";
 
-interface BorradorReceta { evolucion: string; diagnostico: string; generales: string; items: ItemRecetaEntrada[] }
+interface BorradorReceta { evolucion: string; diagnostico: string; generales: string; items: ItemRecetaEntrada[]; llave?: string }
 
 const ITEM_VACIO: ItemRecetaEntrada = { medicamento: "", presentacion: "", dosis: "", frecuencia: "", via: "Oral", duracion: "", cantidad: "", indicaciones: "" };
 
@@ -44,8 +45,9 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
   const [diagnostico, setDiagnostico] = useState(inicio?.diagnostico ?? "");
   const [generales, setGenerales] = useState(inicio?.generales ?? "");
   const [items, setItems] = useState<ItemRecetaEntrada[]>(inicio?.items ?? [{ ...ITEM_VACIO }]);
+  const [llave, setLlave] = useState(() => inicio?.llave ?? nuevaLlave());
   const hay = abierto && (!!evolucion || !!diagnostico.trim() || !!generales.trim() || items.length > 1 || JSON.stringify(items[0]) !== JSON.stringify(ITEM_VACIO));
-  const olvidar = useGuardarBorrador(clave, { evolucion, diagnostico, generales, items } satisfies BorradorReceta, hay);
+  const olvidar = useGuardarBorrador(clave, { evolucion, diagnostico, generales, items, llave } satisfies BorradorReceta, hay);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nueva, setNueva] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
 
   function limpiar() {
     setRecuperada(false);
+    setLlave(nuevaLlave());
     setEvolucion(""); setDiagnostico(""); setGenerales(""); setItems([{ ...ITEM_VACIO }]); setError(null);
   }
 
@@ -68,7 +71,7 @@ export function RecetasPanel({ patientId, datos, onDatos }: { patientId: string;
   async function guardar() {
     setGuardando(true);
     setError(null);
-    const r = await conRespuesta(guardarReceta(patientId, { evolution_id: evolucion || null, diagnostico, indicaciones_generales: generales, items }));
+    const r = await conRespuesta(guardarReceta(patientId, { evolution_id: evolucion || null, diagnostico, indicaciones_generales: generales, items }, llave), undefined, SIN_RESPUESTA_REPETIBLE);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     olvidar();

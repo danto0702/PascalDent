@@ -33,6 +33,8 @@ export interface DatosConsentimientoPdf {
   pacienteNombre: string;
   pacienteDocumento: string;
   firmante: { tipo: "paciente" | "representante"; nombre: string; documento: string; parentesco: string | null };
+  /** Solo si firma un paciente menor de edad: por qué. */
+  motivoMenor?: string | null;
   profesionalNombre: string | null;
   profesionalRegistro: string | null;
   texto: string;
@@ -249,6 +251,7 @@ export async function firmarPdf(base: PdfBase, d: DatosConsentimientoPdf, firmas
   fila("Generada el", `${fechaBogota(instante)} (hora del servidor, Colombia)`);
   fila("Clínica", d.clinica);
   fila("Paciente", `${d.pacienteNombre} - ${d.pacienteDocumento}`);
+  if (d.motivoMenor) par(`El paciente es menor de edad y firma él mismo. Motivo: ${d.motivoMenor}`, 9, helv, TINTA);
   y -= 4;
   t("Archivo(s) original(es) y su huella SHA-256", 11, bold); y -= 16;
   par(d.nombreArchivo, 9, helv, TINTA);

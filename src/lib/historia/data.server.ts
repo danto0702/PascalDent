@@ -2,10 +2,11 @@ import "server-only";
 import { calcularAcceso, calcularModulos, ROLES_PLANTILLAS, type AccesoHistoria } from "./acceso";
 import type { VersionAnamnesis } from "./anamnesis";
 import type { CondicionOdonto, EntradaOdonto } from "./odontograma";
+import type { PacienteQueFirma } from "./firmante";
 import type { DatosPlantilla } from "./plantilla";
 import { soloFecha } from "./formato";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
-import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
+import { documentoLegible, nombreCompleto, pacienteQueFirma } from "@/lib/pacientes/formato";
 import { firmaRemotaDisponible } from "@/lib/pascalsign/remoto";
 import { MAX_TEXTOS, type TextoEvolucion } from "./textos";
 import type { Anulacion, Consentimiento, DatosHistoria, EnvioFirma, Evolucion, NotaAclaratoria, PlantillaConsentimiento, Receta, ModulosClinicos } from "./tipos";
@@ -43,7 +44,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   const recordId = (rec?.id as string | undefined) ?? null;
   const vacio: DatosHistoria = { recordId, versiones: [], entradas: [], notas: [], condiciones: [], cupsConDatos: false, puedeEscribir: ctx.acceso.puedeEscribir, firmaAparte: ctx.rol === "auxiliar", odontograma: ctx.acceso.odontograma,
     modulos: ctx.modulos, evoluciones: [], recetas: [], consentimientos: [], plantillas: [], cie10ConDatos: false,
-    puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null, contactoPaciente: null,
+    puedeEditarPlantillas: ctx.modulos.consentimientos && !!ctx.rol && (ROLES_PLANTILLAS as readonly string[]).includes(ctx.rol), cupsDescripciones: {}, datosConsentimiento: null, pacienteFirma: null, contactoPaciente: null,
     firmaRemota: ctx.modulos.consentimientos && firmaRemotaDisponible(), enviosFirma: [], textosEvolucion: [] };
   if (!recordId) {
     const [plantillas, textosEvolucion] = await Promise.all([cargarPlantillas(ctx), cargarTextosEvolucion(ctx)]);
@@ -63,7 +64,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
     ctx.modulos.recetas ? supabase.from("prescription_items").select("*").eq("patient_id", patientId).order("orden").limit(3000) : Promise.resolve({ data: [] }),
     ctx.modulos.recetas ? supabase.from("prescription_voids").select("*").eq("patient_id", patientId) : Promise.resolve({ data: [] }),
     ctx.modulos.consentimientos
-      ? supabase.from("patient_consents").select("id, template_codigo, template_titulo, template_version, firmante_tipo, firmante_nombre, firmante_documento, firmante_parentesco, firma_profesional_path, profesional_nombre, profesional_registro, documento_hash, firmado_en, firma_origen, pdf_path, pdf_sha256").eq("patient_id", patientId).order("firmado_en", { ascending: false }).limit(300)
+      ? supabase.from("patient_consents").select("id, template_codigo, template_titulo, template_version, firmante_tipo, firmante_nombre, firmante_documento, firmante_parentesco, firmante_motivo_menor, firma_profesional_path, profesional_nombre, profesional_registro, documento_hash, firmado_en, firma_origen, pdf_path, pdf_sha256").eq("patient_id", patientId).order("firmado_en", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] }),
     ctx.modulos.consentimientos ? supabase.from("consent_voids").select("*").eq("patient_id", patientId) : Promise.resolve({ data: [] }),
     cargarPlantillas(ctx),
@@ -110,7 +111,7 @@ export async function cargarHistoria(ctx: ContextoHistoria, patientId: string): 
   }));
   const consentimientos = ((cons.data ?? []) as Fila[]).map((x) => ({ ...(x as unknown as Consentimiento), anulacion: anulacionDe(consVoidRows, "consent_id", x.id as string) }));
   return {
-    ...vacio, datosConsentimiento: contacto?.plantilla ?? null, contactoPaciente: contacto ? { email: contacto.email, telefono: contacto.telefono } : null,
+    ...vacio, datosConsentimiento: contacto?.plantilla ?? null, pacienteFirma: contacto?.firma ?? null, contactoPaciente: contacto ? { email: contacto.email, telefono: contacto.telefono } : null,
     versiones: versiones.map((x) => ({ ...x, autor: autor(x.created_by) })),
     entradas: entradas.map((x) => ({ ...x, autor: autor(x.created_by) })),
     notas: notas.map((x) => ({ ...x, autor: autor(x.created_by) })),
@@ -130,15 +131,15 @@ export async function cargarTextosEvolucion(ctx: ContextoHistoria): Promise<Text
 }
 
 /** Los mismos datos con que la acción de firmar arma el texto del consentimiento (para mostrarlo antes de firmar). */
-async function datosParaConsentimiento(ctx: ContextoHistoria, patientId: string): Promise<{ plantilla: DatosPlantilla; email: string | null; telefono: string | null } | null> {
+async function datosParaConsentimiento(ctx: ContextoHistoria, patientId: string): Promise<{ plantilla: DatosPlantilla; firma: PacienteQueFirma; email: string | null; telefono: string | null } | null> {
   const [p, c, u] = await Promise.all([
-    ctx.supabase.from("patients").select("nombres, apellidos, tipo_documento, numero_documento, email, telefono_movil").eq("id", patientId).maybeSingle(),
+    ctx.supabase.from("patients").select("nombres, apellidos, tipo_documento, numero_documento, email, telefono_movil, fecha_nacimiento, acudiente_nombre, acudiente_parentesco").eq("id", patientId).maybeSingle(),
     ctx.supabase.from("clinics").select("name").eq("id", ctx.clinicId).maybeSingle(),
     ctx.supabase.from("profiles").select("full_name").eq("user_id", ctx.userId).maybeSingle(),
   ]);
   if (!p.data) return null;
-  const x = p.data as { nombres: string; apellidos: string; tipo_documento: keyof typeof TIPO_DOCUMENTO_LABEL; numero_documento: string; email: string | null; telefono_movil: string | null };
-  return { email: x.email, telefono: x.telefono_movil, plantilla: {
+  const x = p.data as { nombres: string; apellidos: string; tipo_documento: keyof typeof TIPO_DOCUMENTO_LABEL; numero_documento: string; email: string | null; telefono_movil: string | null; fecha_nacimiento: string | null; acudiente_nombre: string | null; acudiente_parentesco: string | null };
+  return { email: x.email, telefono: x.telefono_movil, firma: pacienteQueFirma(x), plantilla: {
     paciente: nombreCompleto(x),
     documento: `${TIPO_DOCUMENTO_LABEL[x.tipo_documento]} ${documentoLegible(x.numero_documento)}`,
     clinica: (c.data?.name as string | undefined) ?? "la clínica",

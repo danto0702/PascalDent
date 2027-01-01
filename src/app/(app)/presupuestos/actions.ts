@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { conLlave } from "@/lib/envio";
 import { leerFirmaPng, validarFirmante, type DatosFirmante } from "@/lib/historia/consentimiento";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
 import { obtenerPaciente } from "@/lib/pacientes/data.server";
@@ -106,7 +107,7 @@ function limpiarItems(items: ItemEntrada[]): { ok: true; items: Array<Record<str
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function crearPresupuesto(patientId: string, entrada: PresupuestoEntrada): Promise<Salida & { planId?: string }> {
+export async function crearPresupuesto(patientId: string, entrada: PresupuestoEntrada, llave?: string): Promise<Salida & { planId?: string }> {
   const c = await contexto(patientId, "crear");
   if ("error" in c) return { ok: false, error: c.error };
   const { ctx } = c;
@@ -118,7 +119,7 @@ export async function crearPresupuesto(patientId: string, entrada: PresupuestoEn
   if ((entrada.notas ?? "").length > 2000) return { ok: false, error: "Las notas admiten hasta 2000 caracteres." };
   const { data, error } = await ctx.supabase.rpc("create_treatment_plan", {
     p_patient: patientId,
-    p_datos: { agreement_id: entrada.agreement_id ?? null, professional_id: entrada.professional_id ?? null, vigencia_hasta: entrada.vigencia_hasta ?? null, notas: entrada.notas ?? null, items: items.items },
+    p_datos: conLlave({ agreement_id: entrada.agreement_id ?? null, professional_id: entrada.professional_id ?? null, vigencia_hasta: entrada.vigencia_hasta ?? null, notas: entrada.notas ?? null, items: items.items }, llave),
   });
   if (error) return { ok: false, error: mensajeDeBasePresupuesto(error) };
   const r = await respuesta(ctx, patientId);

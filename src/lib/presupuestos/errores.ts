@@ -1,8 +1,10 @@
+import { ENVIO_DISTINTO } from "@/lib/envio";
 const SIN_PERMISO = "No tienes permiso para esto en presupuestos, o el módulo está apagado en tu clínica.";
 
 /** Traduce los errores de la base (códigos y pistas de las funciones de presupuestos) a un mensaje para la persona. */
 export function mensajeDeBasePresupuesto(error: { code?: string; message?: string; hint?: string }): string {
   switch (error.hint) {
+    case "envio_distinto": return ENVIO_DISTINTO;
     case "sin_items": return "Agrega al menos un servicio.";
     case "servicio_inactivo": return "Ese servicio está inactivo. Actívalo en Configuración → Servicios y precios o elige otro.";
     case "servicio_no_existe": return "No encontramos ese servicio.";

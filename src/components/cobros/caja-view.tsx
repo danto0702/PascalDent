@@ -22,7 +22,7 @@ import { fechaHora } from "@/lib/historia/formato";
 import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
-import { nuevaLlave } from "@/lib/cobros/llave";
+import { nuevaLlave } from "@/lib/envio";
 import { InputPesos } from "./input-pesos";
 import { PorVerificar } from "./por-verificar";
 

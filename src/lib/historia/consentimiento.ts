@@ -1,3 +1,4 @@
+import type { DatosFirmante } from "./firmante";
 import { createHash } from "node:crypto";
 export { rellenarPlantilla, type DatosPlantilla } from "./plantilla";
 
@@ -39,12 +40,7 @@ export function leerFirmaPng(dataUrl: unknown, etiqueta = "La firma"): Resultado
   return { ok: true, bytes, sha256: sha256Hex(bytes) };
 }
 
-export interface DatosFirmante {
-  tipo: "paciente" | "representante";
-  nombre: string;
-  documento: string;
-  parentesco?: string | null;
-}
+export type { DatosFirmante } from "./firmante";
 
 export type ResultadoFirmante = { ok: true; datos: { tipo: "paciente" | "representante"; nombre: string; documento: string; parentesco: string | null } } | { ok: false; error: string };
 

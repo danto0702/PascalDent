@@ -18,6 +18,7 @@ select pg_temp.check('cada tabla de clínica se entrega o está exceptuada', not
       'audit_log',                                                                                -- registro interno de seguridad
       'consent_signature_requests',                                                               -- lleva llaves de firma; lo firmado está en patient_consents
       'budget_signature_settings', 'budget_signatures',                                           -- firmas guardadas para reutilizar: no se sacan
+      'envios_unicos',                                                                            -- control interno para no repetir un guardado
       'evolution_snippets',                                                                       -- textos personales de cada usuario
       'clinic_features', 'role_features', 'user_features', 'patient_field_config',                -- ajustes de la aplicación
       'clinic_subscriptions', 'subscription_payments',                                            -- relación con PascalDent

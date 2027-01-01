@@ -1,6 +1,9 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { conLlave, ENVIO_DISTINTO } from "@/lib/envio";
+import { motivoDeMenor } from "@/lib/historia/firmante";
+import { esMenor } from "@/lib/pacientes/validacion";
 import { leerFirmaPng, rellenarPlantilla, validarFirmante, validarPlantilla, type DatosFirmante } from "@/lib/historia/consentimiento";
 import { cargarHistoria, cargarTextosEvolucion, contextoHistoria, type ContextoHistoria } from "@/lib/historia/data.server";
 import { cargarConsentimientosRecepcion, contextoFirmaRecepcion, type DatosRecepcion } from "@/lib/historia/recepcion.server";
@@ -33,6 +36,8 @@ function mensajeDeBase(error: { code?: string; message?: string; hint?: string }
   if (error.hint === "cie10_requerido") return "Elige el diagnóstico del catálogo CIE-10.";
   if (error.hint === "cie10_inactivo") return "Uno de los diagnósticos CIE-10 no está activo. Búscalo de nuevo.";
   if (error.hint === "dx_principal") return "Indica un diagnóstico principal.";
+  if (error.hint === "envio_distinto") return ENVIO_DISTINTO;
+  if (error.hint === "menor_sin_motivo") return "El paciente es menor de edad: firma su representante, o escribe el motivo por el que firma el menor.";
   if (error.hint === "sin_items") return "Agrega al menos un medicamento.";
   if (error.hint === "profesional_requerido") return "Elige el profesional que atiende al paciente.";
   if (error.code === "42501") return "No tienes permiso para esto, o el módulo está apagado en tu clínica. Los registros no se editan: para corregir usa una nota aclaratoria.";
@@ -54,14 +59,14 @@ type Salida = ResultadoHistoria<{ datos: DatosHistoria }>;
 
 // ───────── Evoluciones ─────────
 
-export async function guardarEvolucion(patientId: string, entrada: EvolucionEntrada): Promise<Salida> {
+export async function guardarEvolucion(patientId: string, entrada: EvolucionEntrada, llave?: string): Promise<Salida> {
   const c = await contexto("evoluciones", patientId, true);
   if ("error" in c) return { ok: false, error: c.error };
   const { ctx } = c;
   const actual = await cargarHistoria(ctx, patientId);
   const v = validarEvolucion(entrada, { cie10ConDatos: actual.cie10ConDatos, cupsConDatos: actual.cupsConDatos });
   if (!v.ok) return { ok: false, error: v.error };
-  const { error } = await ctx.supabase.rpc("create_clinical_evolution", { p_patient: patientId, p_datos: v.datos });
+  const { error } = await ctx.supabase.rpc("create_clinical_evolution", { p_patient: patientId, p_datos: conLlave(v.datos, llave) });
   if (error) return { ok: false, error: mensajeDeBase(error) };
   return { ok: true, datos: await cargarHistoria(ctx, patientId) };
 }
@@ -104,13 +109,13 @@ export async function buscarCie10(q: string, soloOdonto = false): Promise<Result
 
 // ───────── Recetas ─────────
 
-export async function guardarReceta(patientId: string, entrada: RecetaEntrada): Promise<Salida & { recetaId?: string }> {
+export async function guardarReceta(patientId: string, entrada: RecetaEntrada, llave?: string): Promise<Salida & { recetaId?: string }> {
   const c = await contexto("recetas", patientId, true);
   if ("error" in c) return { ok: false, error: c.error };
   const { ctx } = c;
   const v = validarReceta(entrada);
   if (!v.ok) return { ok: false, error: v.error };
-  const { data, error } = await ctx.supabase.rpc("create_prescription", { p_patient: patientId, p_datos: v.datos });
+  const { data, error } = await ctx.supabase.rpc("create_prescription", { p_patient: patientId, p_datos: conLlave(v.datos, llave) });
   if (error) return { ok: false, error: mensajeDeBase(error) };
   return { ok: true, recetaId: (data as string | null) ?? undefined, datos: await cargarHistoria(ctx, patientId) };
 }
@@ -161,6 +166,8 @@ async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: str
     ctx.supabase.from("professionals").select("nombre, registro_profesional").eq(profesionalId ? "id" : "profile_id", profesionalId ?? ctx.userId).eq("activo", true).maybeSingle(),
   ]);
   if (!paciente) return { error: "No encontramos al paciente." } as const;
+  const menor = motivoDeMenor(firmanteIn, esMenor(paciente));
+  if (!menor.ok) return { error: menor.error } as const;
   if (profesionalId && !prof.data) return { error: "Elige el profesional que atiende al paciente." } as const;
   const p = plantilla.data;
   if (!p || !p.activo) return { error: "Ese consentimiento no existe o está desactivado." } as const;
@@ -173,10 +180,10 @@ async function armarConsentimiento(ctx: Ctx, patientId: string, plantillaId: str
   });
   const datosPdf: DatosConsentimientoPdf = {
     clinica: nombreClinica, membrete: clinica, titulo: p.titulo as string, version: p.version as number, pacienteNombre: nombreCompleto(paciente), pacienteDocumento: documentoPaciente,
-    firmante: firmante.datos, profesionalNombre, profesionalRegistro: (prof.data?.registro_profesional as string | null | undefined) ?? null, texto,
+    firmante: firmante.datos, motivoMenor: menor.motivo, profesionalNombre, profesionalRegistro: (prof.data?.registro_profesional as string | null | undefined) ?? null, texto,
     nombreArchivo: `${(p.codigo as string)}-${paciente.numero_documento}.pdf`,
   };
-  return { firmante: firmante.datos, plantilla: { id: p.id as string, codigo: p.codigo as string, titulo: p.titulo as string, version: p.version as number }, texto, datosPdf, paciente } as const;
+  return { firmante: firmante.datos, motivoMenor: menor.motivo, plantilla: { id: p.id as string, codigo: p.codigo as string, titulo: p.titulo as string, version: p.version as number }, texto, datosPdf, paciente } as const;
 }
 
 async function subir(ctx: Ctx, ruta: string, bytes: Uint8Array, contentType: string): Promise<boolean> {
@@ -227,7 +234,7 @@ async function firmarEnPantalla(ctx: Ctx, patientId: string, entrada: EntradaCon
 
   const { error } = await ctx.supabase.from("patient_consents").insert({
     id, clinic_id: ctx.clinicId, patient_id: patientId, record_id: rid as string, template_id: arm.plantilla.id, template_codigo: arm.plantilla.codigo, template_titulo: arm.plantilla.titulo, template_version: arm.plantilla.version,
-    texto_snapshot: arm.texto, firmante_tipo: arm.firmante.tipo, firmante_nombre: arm.firmante.nombre, firmante_documento: arm.firmante.documento, firmante_parentesco: arm.firmante.parentesco,
+    texto_snapshot: arm.texto, firmante_tipo: arm.firmante.tipo, firmante_nombre: arm.firmante.nombre, firmante_documento: arm.firmante.documento, firmante_parentesco: arm.firmante.parentesco, firmante_motivo_menor: arm.motivoMenor,
     firma_paciente_path: rutaPac, firma_paciente_sha256: pac.sha256,
     firma_profesional_path: prof && prof.ok ? rutaProf : null, firma_profesional_sha256: prof && prof.ok ? prof.sha256 : null,
     firma_origen: "pascalsign_presencial", firma_metodo: metodoPac, pdf_path: rutaPdf, pdf_sha256: pdf.sha256, pdf_original_sha256: pdf.originalSha256,
@@ -317,7 +324,7 @@ export async function enviarAFirmarPascalSign(patientId: string, entrada: Entrad
   }
   const { error } = await ctx.supabase.from("consent_signature_requests").insert({
     id, clinic_id: ctx.clinicId, patient_id: patientId, template_id: arm.plantilla.id, template_codigo: arm.plantilla.codigo, template_titulo: arm.plantilla.titulo, template_version: arm.plantilla.version,
-    texto_snapshot: arm.texto, firmante_tipo: arm.firmante.tipo, firmante_nombre: arm.firmante.nombre, firmante_documento: arm.firmante.documento, firmante_parentesco: arm.firmante.parentesco,
+    texto_snapshot: arm.texto, firmante_tipo: arm.firmante.tipo, firmante_nombre: arm.firmante.nombre, firmante_documento: arm.firmante.documento, firmante_parentesco: arm.firmante.parentesco, firmante_motivo_menor: arm.motivoMenor,
     firmante_correo: correo, pdf_original_path: rutaOriginal, pdf_original_sha256: base.sha256, pascalsign_id: envio.pascalsignId,
     clave_cifrada: sellar(envio.clave, cfg.claveLocal), token_cifrado: sellar(envio.tokenSeguimiento, cfg.claveLocal), vence_en: envio.venceEn,
   });
@@ -389,7 +396,7 @@ export async function revisarEnvioFirma(patientId: string, envioId: string): Pro
     if (!(await subir(ctx, rutaPdf, firmado.bytes, "application/pdf"))) return { ok: false, error: "No pudimos guardar el documento firmado. Inténtalo de nuevo." };
     const { error } = await ctx.supabase.from("patient_consents").insert({
       id, clinic_id: ctx.clinicId, patient_id: patientId, record_id: rid as string, template_id: e.template_id, template_codigo: e.template_codigo, template_titulo: e.template_titulo, template_version: e.template_version,
-      texto_snapshot: e.texto_snapshot, firmante_tipo: e.firmante_tipo, firmante_nombre: e.firmante_nombre, firmante_documento: e.firmante_documento, firmante_parentesco: e.firmante_parentesco,
+      texto_snapshot: e.texto_snapshot, firmante_tipo: e.firmante_tipo, firmante_nombre: e.firmante_nombre, firmante_documento: e.firmante_documento, firmante_parentesco: e.firmante_parentesco, firmante_motivo_menor: e.firmante_motivo_menor,
       firma_paciente_path: null, firma_paciente_sha256: null, firma_profesional_path: null, firma_profesional_sha256: null,
       firma_origen: "pascalsign_remoto", firma_metodo: null, pdf_path: rutaPdf, pdf_sha256: firmado.sha256, pdf_original_sha256: e.pdf_original_sha256,
       pascalsign_solicitud_id: e.pascalsign_id, pascalsign_correo: e.firmante_correo, pascalsign_verificado_en: est.verificadoEn,

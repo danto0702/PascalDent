@@ -1,4 +1,5 @@
 import type { VersionAnamnesis } from "./anamnesis";
+import type { PacienteQueFirma } from "./firmante";
 import type { DatosPlantilla } from "./plantilla";
 import type { CondicionOdonto, EntradaOdonto } from "./odontograma";
 import type { TextoEvolucion } from "./textos";
@@ -101,6 +102,7 @@ export interface Consentimiento {
   firmante_nombre: string;
   firmante_documento: string;
   firmante_parentesco: string | null;
+  firmante_motivo_menor: string | null;
   firma_profesional_path: string | null;
   profesional_nombre: string | null;
   profesional_registro: string | null;
@@ -163,6 +165,8 @@ export interface DatosHistoria {
   cupsDescripciones: Record<string, string>;
   /** Datos con que se arma el texto del consentimiento (vista previa antes de firmar). */
   datosConsentimiento: DatosPlantilla | null;
+  /** Para «Quién firma»: nombre, documento, si es menor y su acudiente. */
+  pacienteFirma: PacienteQueFirma | null;
   /** Correo y celular del paciente (para enviarle el consentimiento a firmar). */
   contactoPaciente: { email: string | null; telefono: string | null } | null;
   /** El servicio de firma a distancia de PascalSign está configurado en el servidor. */

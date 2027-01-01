@@ -19,11 +19,12 @@ import { BuscarCie10 } from "./buscar-cie10";
 import { BuscarCups } from "./buscar-cups";
 import { BotonNota, NotasDe } from "./nota-aclaratoria";
 import { TextosListos } from "./textos-listos";
+import { nuevaLlave, SIN_RESPUESTA_REPETIBLE } from "@/lib/envio";
 import { conRespuesta } from "@/lib/respuesta";
 
 interface DxFila { tipo: "principal" | "relacionado"; opcion: OpcionCie10 | null; texto: string }
 interface ProcFila { cups: OpcionCups | null; descripcion: string; diente: number | null; cantidad: number; observacion: string }
-interface BorradorEvolucion { nota: NotaEvolucion; dx: DxFila[]; procs: ProcFila[]; libreProc: string }
+interface BorradorEvolucion { nota: NotaEvolucion; dx: DxFila[]; procs: ProcFila[]; libreProc: string; llave?: string }
 
 const NOTA_VACIA: NotaEvolucion = { formato: "soap", subjetivo: "", objetivo: "", analisis: "", plan_manejo: "", nota_libre: "" };
 const DX_VACIO: DxFila[] = [{ tipo: "principal", opcion: null, texto: "" }];
@@ -98,14 +99,17 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
   const [claveBuscador, setClaveBuscador] = useState(0);
   const [libreProc, setLibreProc] = useState(inicio?.libreProc ?? "");
   const [guardando, setGuardando] = useState(false);
+  // Una por evolución, y viaja con el borrador: repetir el guardado no la duplica.
+  const [llave, setLlave] = useState(() => inicio?.llave ?? nuevaLlave());
   const [error, setError] = useState<string | null>(null);
   const zonaNota = useRef<HTMLDivElement>(null);
   const { formato } = nota;
   const hay = abierto && (!notaVacia(nota) || dx.some((d) => d.opcion || d.texto.trim()) || procs.length > 0 || !!libreProc.trim());
-  const olvidar = useGuardarBorrador(clave, { nota, dx, procs, libreProc } satisfies BorradorEvolucion, hay);
+  const olvidar = useGuardarBorrador(clave, { nota, dx, procs, libreProc, llave } satisfies BorradorEvolucion, hay);
 
   function limpiar() {
     setRecuperada(false);
+    setLlave(nuevaLlave());
     setNota(NOTA_VACIA);
     setDx(DX_VACIO);
     setProcs([]);
@@ -119,7 +123,7 @@ export function EvolucionesPanel({ patientId, datos, onDatos }: { patientId: str
     setError(null);
     const diagnosticos: DiagnosticoEntrada[] = dx.map((d) => ({ tipo: d.tipo, cie10_codigo: d.opcion?.codigo ?? null, descripcion: d.opcion ? null : d.texto }));
     const procedimientos: ProcedimientoEntrada[] = procs.map((p) => ({ cups_codigo: p.cups?.codigo ?? null, descripcion: p.cups ? null : p.descripcion, diente: p.diente, cantidad: p.cantidad, observacion: p.observacion }));
-    const r = await conRespuesta(guardarEvolucion(patientId, { ...nota, diagnosticos, procedimientos }));
+    const r = await conRespuesta(guardarEvolucion(patientId, { ...nota, diagnosticos, procedimientos }, llave), undefined, SIN_RESPUESTA_REPETIBLE);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     olvidar();

@@ -98,3 +98,11 @@ export function calcularEdad(fecha: string | null | undefined, hoy: Date = new D
   if (hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d)) edad -= 1;
   return Math.max(edad, 0);
 }
+
+const DOCUMENTOS_DE_MENOR = ["TI", "RC", "MS"];
+/** Menor de 18 años hoy en Colombia. Sin fecha de nacimiento, decide el tipo de documento. La base repite esta regla (_consentimiento_menor). */
+export function esMenor(p: { fecha_nacimiento?: string | null; tipo_documento?: string | null }, ahora: Date = new Date()): boolean {
+  if (!p.fecha_nacimiento) return DOCUMENTOS_DE_MENOR.includes(p.tipo_documento ?? "");
+  const hoy = ahora.toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  return p.fecha_nacimiento.slice(0, 10) > `${Number(hoy.slice(0, 4)) - 18}${hoy.slice(4)}`;
+}

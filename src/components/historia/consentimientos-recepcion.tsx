@@ -4,14 +4,15 @@ import { FileSignature, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { abrirConsentimientosRecepcion, firmarConsentimientoRecepcion } from "@/app/(app)/pacientes/clinica-actions";
 import { FirmaPascalSign, type FirmaCapturada } from "@/components/pascalsign/firma-pascalsign";
+import { QuienFirma } from "@/components/historia/quien-firma";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkButton } from "@/components/ui/link-button";
 import { Select } from "@/components/ui/select";
 import { fechaHora } from "@/lib/historia/formato";
+import { firmanteInicial, type DatosFirmante } from "@/lib/historia/firmante";
 import { rellenarPlantilla } from "@/lib/historia/plantilla";
 import type { DatosRecepcion } from "@/lib/historia/recepcion.server";
 import { conRespuesta, MS_FIRMA } from "@/lib/respuesta";
@@ -77,10 +78,8 @@ function Formulario({ patientId, datos, onCancelar, onFirmado }: { patientId: st
   const [plantillaId, setPlantillaId] = useState("");
   const [profesionalId, setProfesionalId] = useState(datos.profesionales.length === 1 ? datos.profesionales[0].id : "");
   const [explicado, setExplicado] = useState(false);
-  const [quien, setQuien] = useState<"paciente" | "representante">("paciente");
-  const [nombre, setNombre] = useState(datos.textos.paciente);
-  const [documento, setDocumento] = useState(datos.numeroDocumento);
-  const [parentesco, setParentesco] = useState("");
+  const [firmante, setFirmante] = useState<DatosFirmante>(() => firmanteInicial(datos.paciente));
+  const quien = firmante.tipo;
   const [firma, setFirma] = useState<FirmaCapturada | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,17 +91,11 @@ function Formulario({ patientId, datos, onCancelar, onFirmado }: { patientId: st
 
   // La firma vale para el texto que se leyó: si cambia, se firma de nuevo.
   function cambiar(accion: () => void) { accion(); setFirma(null); setError(null); }
-  function cambiaQuien(q: "paciente" | "representante") {
-    cambiar(() => setQuien(q));
-    setNombre(q === "paciente" ? datos.textos.paciente : "");
-    setDocumento(q === "paciente" ? datos.numeroDocumento : "");
-  }
-
   async function firmar() {
     if (!firma) return setError("Falta la firma.");
     setGuardando(true);
     setError(null);
-    const r = await conRespuesta(firmarConsentimientoRecepcion(patientId, { plantillaId, profesionalId, firmante: { tipo: quien, nombre, documento, parentesco }, firmaPaciente: firma.png, metodoPaciente: firma.metodo }), MS_FIRMA);
+    const r = await conRespuesta(firmarConsentimientoRecepcion(patientId, { plantillaId, profesionalId, firmante, firmaPaciente: firma.png, metodoPaciente: firma.metodo }), MS_FIRMA);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onFirmado(r.datos, r.consentimientoId ?? null);
@@ -138,22 +131,10 @@ function Formulario({ patientId, datos, onCancelar, onFirmado }: { patientId: st
             <p className="mb-1.5 text-base font-semibold">Pídele al paciente que lea el texto</p>
             <div tabIndex={0} role="region" aria-label="Texto del consentimiento" className="max-h-80 overflow-y-auto whitespace-pre-line rounded-lg border border-linea bg-superficie-2 p-4 text-lg leading-relaxed">{rellenarPlantilla(plantilla.cuerpo, { ...datos.textos, profesional: profesional.nombre })}</div>
           </div>
-          <fieldset className="grid gap-3">
-            <legend className="mb-1 text-base font-semibold">Quién firma (si es menor de edad o no puede firmar, su representante)</legend>
-            <div role="group" aria-label="Quién firma" className="grid w-full grid-cols-2 gap-1 sm:w-fit">
-              {([["paciente", "El paciente"], ["representante", "Un representante"]] as const).map(([id, t]) => (
-                <button key={id} type="button" aria-pressed={quien === id} onClick={() => cambiaQuien(id)} className={`min-h-11 rounded-lg border-2 border-marino-900 px-4 py-1 text-base font-semibold ${quien === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
-              ))}
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div><Label htmlFor="rec-nombre">Nombre completo *</Label><Input id="rec-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} autoComplete="off" /></div>
-              <div><Label htmlFor="rec-doc">Documento *</Label><Input id="rec-doc" value={documento} onChange={(e) => setDocumento(e.target.value)} maxLength={40} autoComplete="off" /></div>
-              {quien === "representante" ? <div className="md:col-span-2"><Label htmlFor="rec-par">Parentesco o calidad *</Label><Input id="rec-par" value={parentesco} onChange={(e) => setParentesco(e.target.value)} maxLength={100} placeholder="Madre, padre, tutor…" /></div> : null}
-            </div>
-          </fieldset>
+          <QuienFirma prefijo="rec" titulo="Quién firma" paciente={datos.paciente} valor={firmante} onCambio={setFirmante} onQuien={(f) => cambiar(() => setFirmante(f))} />
           <div>
             <p className="mb-1.5 text-base font-semibold">Firma {quien === "paciente" ? "del paciente" : "del representante"}</p>
-            <FirmaPascalSign key={`${plantillaId}-${profesionalId}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} nombreSugerido={nombre} />
+            <FirmaPascalSign key={`${plantillaId}-${profesionalId}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} nombreSugerido={firmante.nombre} />
           </div>
         </>
       ) : <p className="text-base text-tinta-suave">Completa lo anterior para mostrar el texto y la firma.</p>}

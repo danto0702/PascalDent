@@ -16,7 +16,7 @@ import { repartoAutomatico, sumar, validarRepartoManual, type ItemPendiente } fr
 import type { AvisosAbono, DatosCuenta, Recibo } from "@/lib/cobros/tipos";
 import { conRespuesta, SIN_RESPUESTA, SIN_CARGA } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
-import { nuevaLlave } from "@/lib/cobros/llave";
+import { nuevaLlave } from "@/lib/envio";
 import { InputPesos } from "./input-pesos";
 import { MostrarCobro, type ConfirmacionCobro } from "./mostrar-cobro";
 

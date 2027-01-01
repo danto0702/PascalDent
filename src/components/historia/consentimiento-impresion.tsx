@@ -16,6 +16,7 @@ export interface ConsentimientoCompleto {
   firmante_nombre: string;
   firmante_documento: string;
   firmante_parentesco: string | null;
+  firmante_motivo_menor?: string | null;
   profesional_nombre: string | null;
   profesional_registro: string | null;
   documento_hash: string;
@@ -54,6 +55,7 @@ export function ConsentimientoImpresion({ clinica, paciente, c, firmaPaciente, f
       {c.firma_origen !== "lienzo" ? <p className="mt-3"><SelloPascalSign texto={c.firma_origen === "pascalsign_remoto" ? "Firmado con PascalSign a distancia" : "Firmado con PascalSign"} /></p> : null}
 
       <section aria-label="Texto firmado" className="mt-5 justificado whitespace-pre-line text-lg leading-relaxed">{c.texto_snapshot}</section>
+      {c.firmante_motivo_menor ? <p className="mt-4 text-base"><strong>El paciente es menor de edad y firma él mismo.</strong> Motivo: {c.firmante_motivo_menor}</p> : null}
 
       {c.firma_origen === "pascalsign_remoto" ? (
         <section aria-label="Firma a distancia" className="mt-8 break-inside-avoid rounded-md border-2 border-amarillo-500 bg-amarillo-50 p-4 text-base">

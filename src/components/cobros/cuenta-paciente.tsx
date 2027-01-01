@@ -20,7 +20,7 @@ import { conRespuesta } from "@/lib/respuesta";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { fechaLargaIso } from "@/lib/presupuestos/resumen";
 import { AbonoForm } from "./abono-form";
-import { nuevaLlave } from "@/lib/cobros/llave";
+import { nuevaLlave } from "@/lib/envio";
 import { InputPesos } from "./input-pesos";
 import { ReciboConfirmado } from "./recibo-acciones";
 

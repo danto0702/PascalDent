@@ -4,6 +4,7 @@ import { Copy, FileSignature, FileText, MessageCircle, Printer, RefreshCw, Smart
 import { useMemo, useState } from "react";
 import { agregarNota } from "@/app/(app)/pacientes/historia-actions";
 import { anularConsentimiento, cancelarEnvioFirma, enlaceDeEnvio, enviarAFirmarPascalSign, firmarConsentimiento, guardarPlantilla, revisarEnvioFirma } from "@/app/(app)/pacientes/clinica-actions";
+import { QuienFirma } from "@/components/historia/quien-firma";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { urlWhatsapp } from "@/lib/agenda/whatsapp";
 import { validarMotivo } from "@/lib/historia/entrada";
 import { fechaHora } from "@/lib/historia/formato";
+import { firmanteInicial, type DatosFirmante } from "@/lib/historia/firmante";
 import { rellenarPlantilla } from "@/lib/historia/plantilla";
 import type { DatosHistoria, EnvioFirma, EstadoEnvioFirma, PlantillaConsentimiento } from "@/lib/historia/tipos";
 import { AreaTexto } from "./campos";
@@ -164,10 +166,9 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
   const activas = datos.plantillas.filter((p) => p.activo);
   const [abierto, setAbierto] = useState(false);
   const [plantillaId, setPlantillaId] = useState("");
-  const [quien, setQuien] = useState<"paciente" | "representante">("paciente");
-  const [nombre, setNombre] = useState("");
-  const [documento, setDocumento] = useState("");
-  const [parentesco, setParentesco] = useState("");
+  const paciente = datos.pacienteFirma ?? { nombre: "", documento: "", menor: false, acudiente: null };
+  const [firmante, setFirmante] = useState<DatosFirmante>(() => firmanteInicial(paciente));
+  const quien = firmante.tipo;
   const [firma, setFirma] = useState<FirmaCapturada | null>(null);
   const [conProfesional, setConProfesional] = useState(false);
   const [firmaProf, setFirmaProf] = useState<FirmaCapturada | null>(null);
@@ -190,27 +191,18 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
     setNuevo(null);
     setError(null);
     setPlantillaId(activas[0]?.id ?? "");
-    setQuien("paciente");
-    setNombre(datos.datosConsentimiento?.paciente ?? "");
-    setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^.*\s/, ""));
-    setParentesco("");
+    setFirmante(firmanteInicial(paciente));
     setFirma(null); setFirmaProf(null); setConProfesional(false);
     setVia("clinica"); setCorreo(datos.contactoPaciente?.email ?? ""); setMensajeEnvio(""); setEnlaceNuevo(null);
     setClaveFirma((k) => k + 1);
   }
-  function cambiaQuien(q: "paciente" | "representante") {
-    setQuien(q);
-    if (q === "paciente") { setNombre(datos.datosConsentimiento?.paciente ?? ""); setDocumento((datos.datosConsentimiento?.documento ?? "").replace(/^.*\s/, "")); }
-    else { setNombre(""); setDocumento(""); }
-  }
-
   async function firmar() {
     if (!firma) return setError("Falta la firma de quien firma el consentimiento.");
     if (conProfesional && !firmaProf) return setError("Falta la firma del profesional (o desmarca esa opción).");
     setGuardando(true);
     setError(null);
     const r = await conRespuesta(firmarConsentimiento(patientId, {
-      plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, firmaPaciente: firma.png, metodoPaciente: firma.metodo,
+      plantillaId, firmante, firmaPaciente: firma.png, metodoPaciente: firma.metodo,
       firmaProfesional: conProfesional && firmaProf ? firmaProf.png : null, metodoProfesional: firmaProf?.metodo,
     }), MS_FIRMA);
     setGuardando(false);
@@ -223,11 +215,11 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
   async function enviar() {
     setGuardando(true);
     setError(null);
-    const r = await conRespuesta(enviarAFirmarPascalSign(patientId, { plantillaId, firmante: { tipo: quien, nombre, documento, parentesco }, correo, mensaje: mensajeEnvio }), MS_FIRMA);
+    const r = await conRespuesta(enviarAFirmarPascalSign(patientId, { plantillaId, firmante, correo, mensaje: mensajeEnvio }), MS_FIRMA);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     onDatos(r.datos);
-    setEnlaceNuevo({ enlace: r.enlace ?? "", nombre, titulo: plantilla?.titulo ?? "consentimiento" });
+    setEnlaceNuevo({ enlace: r.enlace ?? "", nombre: firmante.nombre, titulo: plantilla?.titulo ?? "consentimiento" });
     setAbierto(false);
   }
 
@@ -280,19 +272,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
             <div tabIndex={0} role="region" aria-label="Texto del consentimiento" className="max-h-80 overflow-y-auto whitespace-pre-line rounded-lg border border-linea bg-superficie-2 p-4 text-lg leading-relaxed">{texto}</div>
           </div>
 
-          <fieldset className="grid gap-3">
-            <legend className="mb-1 text-base font-semibold">3. Quién firma (si es menor de edad o no puede firmar, su representante)</legend>
-            <div role="group" aria-label="Quién firma" className="grid w-full grid-cols-2 gap-1 sm:w-fit">
-              {([["paciente", "El paciente"], ["representante", "Un representante"]] as const).map(([id, t]) => (
-                <button key={id} type="button" aria-pressed={quien === id} onClick={() => cambiaQuien(id)} className={`min-h-11 rounded-lg border-2 border-marino-900 px-4 py-1 text-base font-semibold ${quien === id ? "bg-marino-900 text-white" : "bg-superficie text-marino-900 hover:bg-marino-50"}`}>{t}</button>
-              ))}
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div><Label htmlFor="cons-nombre">Nombre completo *</Label><Input id="cons-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} autoComplete="off" /></div>
-              <div><Label htmlFor="cons-doc">Documento *</Label><Input id="cons-doc" value={documento} onChange={(e) => setDocumento(e.target.value)} maxLength={40} autoComplete="off" inputMode="numeric" /></div>
-              {quien === "representante" ? <div className="md:col-span-2"><Label htmlFor="cons-par">Parentesco o calidad *</Label><Input id="cons-par" value={parentesco} onChange={(e) => setParentesco(e.target.value)} maxLength={100} placeholder="Madre, padre, tutor…" /></div> : null}
-            </div>
-          </fieldset>
+          <QuienFirma prefijo="cons" titulo="3. Quién firma" paciente={paciente} valor={firmante} onCambio={setFirmante} onQuien={(f) => { setFirmante(f); setFirma(null); setError(null); }} />
 
           {datos.firmaRemota ? (
           <div>
@@ -310,7 +290,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
             <>
               <div>
                 <p className="mb-1.5 text-base font-semibold">Firma {quien === "paciente" ? "del paciente" : "del representante"}</p>
-                <FirmaPascalSign key={`p-${claveFirma}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} nombreSugerido={nombre} />
+                <FirmaPascalSign key={`p-${claveFirma}-${quien}`} etiqueta={quien === "paciente" ? "Firma del paciente" : "Firma del representante"} onChange={setFirma} nombreSugerido={firmante.nombre} />
               </div>
               <label className="flex min-h-11 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={conProfesional} onChange={(e) => setConProfesional(e.target.checked)} />También firma el profesional en esta pantalla (opcional)</label>
               {conProfesional ? <div><p className="mb-1.5 text-base font-semibold">Firma del profesional</p><FirmaPascalSign key={`f-${claveFirma}`} etiqueta="Firma del profesional" onChange={setFirmaProf} alto={150} /></div> : null}
@@ -353,7 +333,7 @@ export function ConsentimientosPanel({ patientId, datos, onDatos }: { patientId:
                       <LinkButton href={`/pacientes/${patientId}/consentimientos/${c.id}/imprimir`} target="_blank" variant="secundario"><Printer aria-hidden="true" className="size-5" />Ver / imprimir</LinkButton>
                     </span>
                   </div>
-                  <p className="mt-1 text-base">Firmó {c.firmante_nombre} <span className="datos text-tinta-suave">({c.firmante_documento})</span>{c.firmante_tipo === "representante" ? <> como representante ({c.firmante_parentesco})</> : null}{c.firma_profesional_path ? <>; firma también {c.profesional_nombre}</> : null}{c.firma_origen === "pascalsign_remoto" ? <>, desde su celular con el correo verificado por PascalSign</> : null}.</p>
+                  <p className="mt-1 text-base">Firmó {c.firmante_nombre} <span className="datos text-tinta-suave">({c.firmante_documento})</span>{c.firmante_tipo === "representante" ? <> como representante ({c.firmante_parentesco})</> : null}{c.firmante_motivo_menor ? <>, menor de edad ({c.firmante_motivo_menor})</> : null}{c.firma_profesional_path ? <>; firma también {c.profesional_nombre}</> : null}{c.firma_origen === "pascalsign_remoto" ? <>, desde su celular con el correo verificado por PascalSign</> : null}.</p>
                   <p className="datos mt-0.5 break-all text-sm text-tinta-suave">Hash: {c.documento_hash}</p>
                   {c.pdf_sha256 ? <p className="datos mt-0.5 break-all text-sm text-tinta-suave">SHA-256 del PDF firmado: {c.pdf_sha256}</p> : null}
                   {c.anulacion ? <p className="mt-1 text-base"><span className="font-semibold text-peligro">Anulado</span> por {c.anulacion.autor ?? "Usuario"} el {fechaHora(c.anulacion.created_at)}. Motivo: {c.anulacion.motivo}</p> : null}

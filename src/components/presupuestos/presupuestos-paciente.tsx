@@ -18,6 +18,7 @@ import type { DatosPresupuestos } from "@/lib/presupuestos/datos";
 import { formatoCop } from "@/lib/presupuestos/dinero";
 import { ESTADO_PLAN_LABEL, ESTADO_PLAN_TONO } from "@/lib/presupuestos/estados";
 import { fechaLargaIso, tituloPlan } from "@/lib/presupuestos/resumen";
+import { nuevaLlave, SIN_RESPUESTA_REPETIBLE } from "@/lib/envio";
 import { conRespuesta, SIN_CARGA } from "@/lib/respuesta";
 
 function hoyIso(dias = 0): string {
@@ -25,7 +26,7 @@ function hoyIso(dias = 0): string {
   return d.toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
 }
 
-interface BorradorPresupuesto { convenioId: string; lineas: Linea[]; vigencia: string; profesional: string; notas: string }
+interface BorradorPresupuesto { convenioId: string; lineas: Linea[]; vigencia: string; profesional: string; notas: string; llave?: string }
 
 function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientId: string; datos: DatosPresupuestos; onCreado: (d: DatosPresupuestos, planId?: string) => void; onCancelar: () => void }) {
   const hoy = hoyIso();
@@ -41,9 +42,10 @@ function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientI
   const [vigencia, setVigencia] = useState(inicio?.vigencia && inicio.vigencia >= hoy ? inicio.vigencia : hoyIso(30));
   const [profesional, setProfesional] = useState(inicio && datos.profesionales.some((p) => p.id === inicio.profesional) ? inicio.profesional : unico);
   const [notas, setNotas] = useState(inicio?.notas ?? "");
+  const [llave, setLlave] = useState(() => inicio?.llave ?? nuevaLlave());
   const hay = lineas.length > 0 || !!notas.trim();
-  const olvidar = useGuardarBorrador(clave, { convenioId, lineas, vigencia, profesional, notas } satisfies BorradorPresupuesto, hay);
-  const limpiar = () => { setConvenioId(sugerido); setLineas([]); setVigencia(hoyIso(30)); setProfesional(unico); setNotas(""); setError(null); };
+  const olvidar = useGuardarBorrador(clave, { convenioId, lineas, vigencia, profesional, notas, llave } satisfies BorradorPresupuesto, hay);
+  const limpiar = () => { setConvenioId(sugerido); setLineas([]); setVigencia(hoyIso(30)); setProfesional(unico); setNotas(""); setError(null); setLlave(nuevaLlave()); };
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const convenio = aplicables.find((c) => c.id === convenioId) ?? null;
@@ -51,7 +53,7 @@ function NuevoPresupuesto({ patientId, datos, onCreado, onCancelar }: { patientI
 
   async function guardar() {
     setGuardando(true); setError(null);
-    const r = await conRespuesta(crearPresupuesto(patientId, { agreement_id: convenioId || null, professional_id: profesional || null, vigencia_hasta: vigencia, notas: notas || null, items: lineas.map(lineaAEntrada) }));
+    const r = await conRespuesta(crearPresupuesto(patientId, { agreement_id: convenioId || null, professional_id: profesional || null, vigencia_hasta: vigencia, notas: notas || null, items: lineas.map(lineaAEntrada) }, llave), undefined, SIN_RESPUESTA_REPETIBLE);
     setGuardando(false);
     if (!r.ok) return setError(r.error);
     olvidar();

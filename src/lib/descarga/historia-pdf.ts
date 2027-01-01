@@ -123,6 +123,7 @@ export function renglonesHistoria(p: Fila, r: Reparto, x: Indice): Renglon[] {
     const anulado = r.consAnulados.get(texto(c.id))?.[0];
     sub(`${texto(c.template_titulo)} · ${momento(c.firmado_en)}${anulado ? ` · ANULADO: ${texto(anulado.motivo)}` : ""}`);
     dato("Firmó", `${texto(c.firmante_nombre)} (${texto(c.firmante_documento)})${c.firmante_parentesco ? `, ${texto(c.firmante_parentesco)}` : ""}`);
+    dato("Motivo por el que firmó el menor", c.firmante_motivo_menor);
     dato("Profesional", [c.profesional_nombre, c.profesional_registro && `Reg. ${texto(c.profesional_registro)}`].filter(Boolean).join(" · "));
     dato("Huella del documento", c.documento_hash);
     // Los firmados con PDF van aparte, en la misma carpeta. Los demás solo existen como texto.

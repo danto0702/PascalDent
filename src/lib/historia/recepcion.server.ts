@@ -2,7 +2,8 @@ import "server-only";
 import { getSessionState } from "@/lib/auth.server";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/pacientes/constantes";
 import { obtenerPaciente, type Supabase } from "@/lib/pacientes/data.server";
-import { documentoLegible, nombreCompleto } from "@/lib/pacientes/formato";
+import { documentoLegible, nombreCompleto, pacienteQueFirma } from "@/lib/pacientes/formato";
+import type { PacienteQueFirma } from "./firmante";
 import { soloFecha } from "./formato";
 
 /** Recepción, el auxiliar integral y el administrador que no atiende hacen firmar consentimientos: eligen al profesional. La base decide (can_reception_sign) y lo repite en cada consulta. */
@@ -26,7 +27,7 @@ export interface DatosRecepcion {
   profesionales: Array<{ id: string; nombre: string }>;
   /** Para armar el texto que lee el paciente (falta el profesional, que se elige en pantalla). */
   textos: { paciente: string; documento: string; clinica: string; fecha: string };
-  numeroDocumento: string;
+  paciente: PacienteQueFirma;
   /** Solo los que hizo firmar esta persona. */
   firmados: ConsentimientoRecepcion[];
 }
@@ -58,7 +59,7 @@ export async function cargarConsentimientosRecepcion(ctx: ContextoRecepcion, pat
       clinica: (clinica.data?.name as string | undefined) ?? "la clínica",
       fecha: soloFecha(new Date().toISOString()),
     },
-    numeroDocumento: documentoLegible(paciente.numero_documento),
+    paciente: pacienteQueFirma(paciente),
     firmados: ((firmados.data ?? []) as Array<Omit<ConsentimientoRecepcion, "anulado">>).map((c) => ({ ...c, anulado: nulos.has(c.id) })),
   };
 }
