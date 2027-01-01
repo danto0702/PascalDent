@@ -30,7 +30,7 @@ function Elegir({ children, principal, disabled, ...input }: { children: React.R
 }
 
 /** Elegir o tomar, decir qué es y guardar. Los mismos datos valen para toda la tanda. */
-export function SubirImagenes({ patientId, carpeta, onEmpezar, onListo }: { patientId: string; carpeta: string; onEmpezar: () => void; onListo: (imagenes: ImagenHistoria[], cuantas: number) => void }) {
+export function SubirImagenes({ patientId, carpeta, anula, onEmpezar, onListo }: { patientId: string; carpeta: string; anula: boolean; onEmpezar: () => void; onListo: (imagenes: ImagenHistoria[], cuantas: number) => void }) {
   const id = useId();
   const [elegidos, setElegidos] = useState<Elegido[]>([]);
   const [d, ponerD] = useState<DatosImagen>(VACIO);
@@ -166,7 +166,7 @@ export function SubirImagenes({ patientId, carpeta, onEmpezar, onListo }: { pati
         <Button type="submit" loading={ocupado || abriendo} loadingText={abriendo ? "Abriendo…" : subiendo! < elegidos.length ? `Subiendo ${subiendo! + 1} de ${elegidos.length}…` : "Guardando…"}>Guardar en la historia</Button>
         <Button variant="fantasma" disabled={ocupado || abriendo} onClick={() => { if (confirmarDescarte(true)) limpiar(); }}>Cancelar</Button>
       </div>
-      <p className="text-base text-tinta-suave">Revisa que sean de este paciente. Lo guardado no se borra: si te equivocas, se anula con su motivo.</p>
+      <p className="text-base text-tinta-suave">Revisa que sean de este paciente. Lo guardado no se borra: {anula ? "si te equivocas, se anula con su motivo." : "si te equivocas, pídele al odontólogo que la anule."}</p>
     </form>
   );
 }
