@@ -8,6 +8,7 @@ import { actualizarCita, cambiarEstadoCita, crearCita } from "@/app/(app)/agenda
 import { Alert } from "@/components/ui/alert";
 import type { ParametrosAgenda } from "@/lib/agenda/data.server";
 import { decidirSobrecupo, detectarChoques, mensajeChoque, type Candidata } from "@/lib/agenda/choques";
+import { ESTADO_LABEL } from "@/lib/agenda/estados";
 import { nombreFestivo } from "@/lib/agenda/festivos";
 import { rangoVisible, tramosDelDia, type Rango } from "@/lib/agenda/grilla";
 import { aInstante, diasDeSemana, fechaCorta, fechaEnZona, fechaLarga, minutosDelDia, nombreDia, sumarDias } from "@/lib/agenda/tiempo";
@@ -147,13 +148,19 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
     });
   }
 
+  function revisar(mensajes: string[], textos: NonNullable<DatosDialogo["textos"]>): Promise<boolean> {
+    return new Promise((resolve) => {
+      setDialogo({ modo: "revisar", mensajes, verbo: "agendar", textos, onSi: () => { setDialogo(null); resolve(true); }, onOtra: () => { setDialogo(null); resolve(false); } });
+    });
+  }
+
   /** Flujo único de guardado: avisa de choques según la política, pregunta, y deja la última palabra a la base. */
   async function guardar(entrada: EntradaPanel, existente: Cita | null): Promise<ResultadoAgenda> {
     const cand: Candidata = { professionalId: entrada.professional_id, chairId: entrada.chair_id, inicio: Date.parse(entrada.inicio), fin: Date.parse(entrada.fin), excluirId: existente?.id };
     const choques = detectarChoques(cand, citas, bloqueos);
     const decision = decidirSobrecupo(config.politica_sobrecupo, choques);
     const verbo = existente ? "mover" : "agendar";
-    const ejecutar = (sobrecupo: boolean) => (existente ? conRespuesta(actualizarCita(existente.id, { ...entrada, sobrecupo })) : conRespuesta(crearCita({ ...entrada, sobrecupo })));
+    const ejecutar = (sobrecupo: boolean, confirmado: boolean) => (existente ? conRespuesta(actualizarCita(existente.id, { ...entrada, sobrecupo }, confirmado)) : conRespuesta(crearCita({ ...entrada, sobrecupo }, confirmado)));
     const cancelado: ResultadoAgenda = { ok: false, error: "" };
     const mensajes = choques.map((c) => mensajeChoque(c, nombres));
 
@@ -165,18 +172,23 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
     }
     if (decision === "automatico") sobrecupo = true;
 
-    let r = await ejecutar(sobrecupo);
+    let r = await ejecutar(sobrecupo, false);
+    // Fecha rara, paciente inactivo o con otra cita a esa hora: se avisa y la persona decide.
+    let confirmado = false;
+    if (!r.ok && r.avisos?.length) {
+      if (!(await revisar(r.avisos, { pregunta: existente ? "¿Guardar el cambio así?" : "¿Agendar así?", si: existente ? "Sí, guardar" : "Sí, agendar", no: "Corregir" }))) return cancelado;
+      confirmado = true;
+      r = await ejecutar(sobrecupo, true);
+    }
     // La base manda: otra persona pudo agendar a la vez. Se vuelve a preguntar con su mensaje.
     if (!r.ok && r.conflicto) {
       if (r.conflicto.tipo === "bloqueado" || config.politica_sobrecupo === "bloquear") {
         await consultar("bloqueado", [r.conflicto.mensaje], verbo);
         return cancelado;
       }
-      if (!sobrecupo && config.politica_sobrecupo === "preguntar") {
-        if ((await consultar("preguntar", [r.conflicto.mensaje], verbo)) === "otra") return cancelado;
-        r = await ejecutar(true);
-      } else if (!sobrecupo) {
-        r = await ejecutar(true);
+      if (!sobrecupo) {
+        if (config.politica_sobrecupo === "preguntar" && (await consultar("preguntar", [r.conflicto.mensaje], verbo)) === "otra") return cancelado;
+        r = await ejecutar(true, confirmado);
       }
     }
     if (r.ok) {
@@ -187,7 +199,12 @@ export function AgendaView({ datos }: { datos: DatosVista }) {
   }
 
   async function cambiarEstado(cita: Cita, estado: EstadoCita, motivo?: string): Promise<ResultadoAgenda> {
-    const r = await conRespuesta(cambiarEstadoCita(cita.id, estado, motivo));
+    let r = await conRespuesta(cambiarEstadoCita(cita.id, estado, motivo));
+    if (!r.ok && r.avisos?.length) {
+      const seguir = await revisar(r.avisos, { pregunta: estado === "en_sala" ? "¿Marcar que el paciente ya llegó?" : `¿Marcarla como «${ESTADO_LABEL[estado]}»?`, si: "Sí, marcar", no: "No, dejarla igual" });
+      if (!seguir) return { ok: false, error: "" };
+      r = await conRespuesta(cambiarEstadoCita(cita.id, estado, motivo, true));
+    }
     if (r.ok) {
       mostrarAviso({ tono: "exito", texto: estado === "cancelada" ? "La cita quedó cancelada." : "Listo, cambiamos el estado de la cita." });
       router.refresh();

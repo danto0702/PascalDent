@@ -193,6 +193,7 @@ export function FichaPaciente({ paciente, config, modo, proximas, historia = fal
           ) : (
             <p className="mt-3 text-base text-tinta-suave">La agenda no está disponible para tu usuario, por eso no podemos mostrar las citas.</p>
           )}
+          {proximas && !activo ? <Alert tone="aviso" className="mt-3">Este paciente está inactivo. Si vuelve a la clínica, conviene reactivarlo antes de agendarle.</Alert> : null}
           {proximas ? (
             <Link href={`/agenda?paciente=${paciente.id}`} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-amarillo-500 bg-amarillo-400 px-5 text-base font-semibold text-marino-900 no-underline shadow-sm hover:bg-amarillo-300">Agendar una cita</Link>
           ) : null}

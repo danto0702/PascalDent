@@ -90,6 +90,10 @@ export interface PacienteBusqueda {
   telefono: string | null;
 }
 
+/** Una cita que queda dentro de un horario que se va a bloquear. */
+export interface CitaAfectada { id: string; inicio: string; paciente: string; profesional: string }
+
+/** `avisos`: no se guardó todavía; se muestran y, si la persona sigue adelante, se repite con la confirmación. */
 export type ResultadoAgenda<T = object> =
   | ({ ok: true } & T)
-  | { ok: false; error: string; errores?: Record<string, string>; conflicto?: { tipo: "conflicto" | "bloqueado"; mensaje: string } };
+  | { ok: false; error: string; errores?: Record<string, string>; avisos?: string[]; citas?: CitaAfectada[]; conflicto?: { tipo: "conflicto" | "bloqueado"; mensaje: string } };

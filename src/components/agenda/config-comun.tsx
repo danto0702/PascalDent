@@ -12,7 +12,7 @@ export function useGuardar() {
   const [pendiente, empezar] = useTransition();
   const [mensaje, setMensaje] = useState<{ tono: "exito" | "peligro"; texto: string } | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
-  function ejecutar(accion: () => Promise<ResultadoAgenda>, textoOk = "Cambios guardados.", alExito?: () => void) {
+  function ejecutar(accion: () => Promise<ResultadoAgenda>, textoOk = "Cambios guardados.", alExito?: () => void, alFallar?: (r: ResultadoAgenda & { ok: false }) => boolean) {
     setMensaje(null);
     empezar(async () => {
       const r = await conRespuesta(accion());
@@ -21,7 +21,8 @@ export function useGuardar() {
         setMensaje({ tono: "exito", texto: textoOk });
         alExito?.();
         router.refresh();
-      } else {
+      } else if (!alFallar?.(r)) {
+        // alFallar devuelve true cuando la pantalla muestra el resultado a su manera.
         setErrores(r.errores ?? {});
         setMensaje({ tono: "peligro", texto: r.error });
       }

@@ -3,7 +3,7 @@
 import { CalendarClock, ClipboardList, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { EntradaCita } from "@/app/(app)/agenda/actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -294,7 +294,9 @@ function DetalleCita(props: Props & { cita: Cita; onReprogramar: () => void }) {
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [trabajando, empezar] = useTransition();
+  // Sin useTransition: el cambio puede esperar la respuesta de un diálogo y la transición no dejaría mostrarlo.
+  const [trabajando, setTrabajando] = useState(false);
+  const empezar = (tarea: () => Promise<void>) => { setTrabajando(true); void tarea().finally(() => setTrabajando(false)); };
   const prof = profesionales.find((p) => p.id === cita.professional_id);
   const sillon = sillones.find((s) => s.id === cita.chair_id);
   const razon = motivos.find((m) => m.id === cita.visit_reason_id);

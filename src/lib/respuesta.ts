@@ -15,7 +15,7 @@ export const MS_LOTE = 120_000;
 export const MS_FIRMA = 60_000;
 
 /** El fallo que arma conRespuesta. Los campos opcionales que traen algunos resultados van declarados para poder leerlos sin estrechar. */
-export interface SinRespuesta { ok: false; error: string; errores?: undefined; conflicto?: undefined; fieldErrors?: undefined }
+export interface SinRespuesta { ok: false; error: string; errores?: undefined; conflicto?: undefined; avisos?: undefined; citas?: undefined; fieldErrors?: undefined }
 
 /** Una redirección de Next viaja como excepción: hay que dejarla pasar. */
 const esRedireccion = (e: unknown): boolean => {

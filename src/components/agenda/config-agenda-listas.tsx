@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { COLORES } from "@/lib/agenda/esquemas";
 import { aInstante, fechaCorta, fechaEnZona, hhmmAMinutos, horaLegible, minutosDelDia } from "@/lib/agenda/tiempo";
-import { TIPOS_BLOQUEO, type Bloqueo, type Motivo, type Profesional, type Sillon, type TipoBloqueo } from "@/lib/agenda/tipos";
+import { TIPOS_BLOQUEO, type Bloqueo, type CitaAfectada, type Motivo, type Profesional, type Sillon, type TipoBloqueo } from "@/lib/agenda/tipos";
 import { Resultado, Seccion, useGuardar } from "./config-comun";
 
 function SelectorColor({ valor, onCambio, nombre }: { valor: string; onCambio: (c: string) => void; nombre: string }) {
@@ -194,18 +194,29 @@ export function SeccionBloqueos({ bloqueos, profesionales, timezone }: { bloqueo
   const id = useId();
   const [f, setF] = useState({ tipo: "vacaciones" as TipoBloqueo, prof: "", desde: "", hasta: "", motivo: "" });
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  // Citas que ya están en el horario que se quiere bloquear: se muestran y la persona decide.
+  const [afectadas, setAfectadas] = useState<{ titulo: string; citas: CitaAfectada[] } | null>(null);
+  const cambiar = (x: Partial<typeof f>) => { setF({ ...f, ...x }); setAfectadas(null); };
   const g = useGuardar();
   const nombre = (pid: string | null) => (pid ? profesionales.find((p) => p.id === pid)?.nombre ?? "Un profesional" : "Toda la clínica");
   const fmt = (iso: string) => `${fechaCorta(fechaEnZona(iso, timezone))}, ${horaLegible(minutosDelDia(iso, timezone))}`;
 
-  function crear(e: React.FormEvent) {
-    e.preventDefault();
+  function crear(confirmado: boolean) {
     const inicio = aInstanteLocal(f.desde, timezone);
     const fin = aInstanteLocal(f.hasta, timezone);
     if (!inicio || !fin) return void setErrorLocal("Elige desde cuándo y hasta cuándo.");
     if (Date.parse(fin) <= Date.parse(inicio)) return void setErrorLocal("El fin debe ser posterior al inicio.");
     setErrorLocal(null);
-    g.ejecutar(() => crearBloqueo({ professional_id: f.prof || null, inicio, fin, tipo: f.tipo, motivo: f.motivo.trim() || null }), "Bloqueo creado.", () => setF({ ...f, desde: "", hasta: "", motivo: "" }));
+    g.ejecutar(
+      () => crearBloqueo({ professional_id: f.prof || null, inicio, fin, tipo: f.tipo, motivo: f.motivo.trim() || null }, confirmado),
+      confirmado ? "Bloqueo creado. Las citas de ese horario siguen en la agenda: muévelas o cancélalas desde allí." : "Bloqueo creado.",
+      () => cambiar({ desde: "", hasta: "", motivo: "" }),
+      (r) => {
+        if (!r.citas?.length) return false;
+        setAfectadas({ titulo: r.error, citas: r.citas });
+        return true;
+      },
+    );
   }
 
   return (
@@ -222,32 +233,49 @@ export function SeccionBloqueos({ bloqueos, profesionales, timezone }: { bloqueo
         ))}
         {bloqueos.length === 0 ? <li className="px-3.5 py-3 text-base text-tinta-suave">No hay bloqueos próximos.</li> : null}
       </ul>
-      <form noValidate onSubmit={crear} className="mt-4 grid gap-3 rounded-lg border border-linea bg-superficie-2 p-4 md:grid-cols-2 lg:grid-cols-4">
+      <form noValidate onSubmit={(e) => { e.preventDefault(); crear(false); }} className="mt-4 grid gap-3 rounded-lg border border-linea bg-superficie-2 p-4 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <Label htmlFor={`${id}-tipo`}>Tipo</Label>
-          <Select id={`${id}-tipo`} value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoBloqueo })}>{TIPOS_BLOQUEO.map((t) => <option key={t} value={t}>{TIPO_LABEL[t]}</option>)}</Select>
+          <Select id={`${id}-tipo`} value={f.tipo} onChange={(e) => cambiar({ tipo: e.target.value as TipoBloqueo })}>{TIPOS_BLOQUEO.map((t) => <option key={t} value={t}>{TIPO_LABEL[t]}</option>)}</Select>
         </div>
         <div>
           <Label htmlFor={`${id}-prof`}>Aplica a</Label>
-          <Select id={`${id}-prof`} value={f.prof} onChange={(e) => setF({ ...f, prof: e.target.value })}>
+          <Select id={`${id}-prof`} value={f.prof} onChange={(e) => cambiar({ prof: e.target.value })}>
             <option value="">Toda la clínica</option>
             {profesionales.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </Select>
         </div>
         <div>
           <Label htmlFor={`${id}-d`}>Desde</Label>
-          <Input id={`${id}-d`} type="datetime-local" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} />
+          <Input id={`${id}-d`} type="datetime-local" value={f.desde} onChange={(e) => cambiar({ desde: e.target.value })} />
         </div>
         <div>
           <Label htmlFor={`${id}-h`}>Hasta</Label>
-          <Input id={`${id}-h`} type="datetime-local" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} />
+          <Input id={`${id}-h`} type="datetime-local" value={f.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} />
         </div>
         <div className="md:col-span-2 lg:col-span-4">
           <Label htmlFor={`${id}-m`}>Motivo (opcional)</Label>
-          <Input id={`${id}-m`} value={f.motivo} maxLength={200} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Vacaciones de fin de año" />
+          <Input id={`${id}-m`} value={f.motivo} maxLength={200} onChange={(e) => cambiar({ motivo: e.target.value })} placeholder="Vacaciones de fin de año" />
         </div>
         {errorLocal ? <div className="md:col-span-2 lg:col-span-4"><Alert tone="peligro">{errorLocal}</Alert></div> : null}
-        <div className="md:col-span-2 lg:col-span-4"><Button type="submit" loading={g.pendiente} loadingText="Guardando…"><Plus aria-hidden="true" className="size-5" />Agregar bloqueo</Button></div>
+        {afectadas ? (
+          <div role="alert" className="rounded-lg border border-aviso-borde bg-aviso-fondo p-4 md:col-span-2 lg:col-span-4">
+            <p className="text-base font-bold text-aviso">{afectadas.titulo}</p>
+            <p className="mt-0.5 text-base text-tinta">Si bloqueas, las citas no se cancelan ni se mueven solas. Habría que avisarle a cada paciente:</p>
+            <ul className="mt-2 max-h-72 divide-y divide-aviso-borde overflow-y-auto rounded-lg border border-aviso-borde bg-superficie">
+              {afectadas.citas.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 px-3.5 py-1.5">
+                  <span className="min-w-0 flex-1 basis-56 text-base text-tinta"><span className="font-semibold">{c.paciente}</span><span className="datos block text-sm text-tinta-suave">{fmt(c.inicio)}{c.profesional ? ` · ${c.profesional}` : ""}</span></span>
+                  <a href={`/agenda?fecha=${fechaEnZona(c.inicio, timezone)}`} target="_blank" rel="noopener" className="min-h-11 content-center text-sm font-semibold" aria-label={`Ver en la agenda la cita de ${c.paciente} (se abre aparte)`}>Ver en la agenda</a>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={() => crear(true)} loading={g.pendiente} loadingText="Guardando…">Bloquear de todos modos</Button>
+              <Button variant="secundario" onClick={() => setAfectadas(null)} disabled={g.pendiente}>No bloquear</Button>
+            </div>
+          </div>
+        ) : <div className="md:col-span-2 lg:col-span-4"><Button type="submit" loading={g.pendiente} loadingText="Guardando…"><Plus aria-hidden="true" className="size-5" />Agregar bloqueo</Button></div>}
       </form>
       <div className="mt-3"><Resultado mensaje={g.mensaje} /></div>
     </Seccion>

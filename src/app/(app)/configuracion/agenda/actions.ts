@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { contextoAgenda } from "@/lib/agenda/data.server";
 import { erroresDe, esquemaAjustes, esquemaBloqueo, esquemaHorarios, esquemaMotivo, esquemaProfesional, esquemaSillon } from "@/lib/agenda/esquemas";
-import type { ResultadoAgenda } from "@/lib/agenda/tipos";
+import type { CitaAfectada, ResultadoAgenda } from "@/lib/agenda/tipos";
 
 // Solo dueño o administrador: lo garantiza la base (RLS con is_clinic_admin y la feature «agenda»). Sin service_role.
 
@@ -94,11 +94,26 @@ export async function guardarSillon(entrada: unknown): Promise<ResultadoAgenda> 
   return fin();
 }
 
-export async function crearBloqueo(entrada: unknown): Promise<ResultadoAgenda> {
+const MAX_LISTA = 50;
+
+/** Si ya hay citas en ese horario, las devuelve sin bloquear; con `confirmado` bloquea y las citas quedan como están. */
+export async function crearBloqueo(entrada: unknown, confirmado = false): Promise<ResultadoAgenda> {
   const ctx = await contextoAgenda();
   if (!ctx) return { ok: false, error: SIN_SESION };
   const r = esquemaBloqueo.safeParse(entrada);
   if (!r.success) return { ok: false, error: "Revisa los datos marcados.", errores: erroresDe(r.error) };
+  if (!confirmado) {
+    let q = ctx.supabase.from("appointments").select("id, inicio, paciente:patients(nombres, apellidos), profesional:professionals(nombre)", { count: "exact" })
+      .in("estado", ["agendada", "confirmada", "en_sala", "en_atencion"]).lt("inicio", r.data.fin).gt("fin", r.data.inicio).order("inicio").limit(MAX_LISTA);
+    if (r.data.professional_id) q = q.eq("professional_id", r.data.professional_id);
+    const { data, count } = await q;
+    const filas = (data ?? []) as unknown as Array<{ id: string; inicio: string; paciente: { nombres: string; apellidos: string } | null; profesional: { nombre: string } | null }>;
+    if (filas.length) {
+      const n = count ?? filas.length;
+      const citas: CitaAfectada[] = filas.map((f) => ({ id: f.id, inicio: f.inicio, paciente: f.paciente ? `${f.paciente.nombres} ${f.paciente.apellidos}`.trim() : "Paciente", profesional: f.profesional?.nombre ?? "" }));
+      return { ok: false, error: n === 1 ? "Ya hay 1 cita en ese horario." : `Ya hay ${n} citas en ese horario.`, citas };
+    }
+  }
   const { error } = await ctx.supabase.from("schedule_blocks").insert({ ...r.data, motivo: r.data.motivo || null, clinic_id: ctx.clinicId });
   if (error) return mapear(error);
   return fin();

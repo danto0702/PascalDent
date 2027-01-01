@@ -2,8 +2,11 @@
 
 import { limpiarBusqueda } from "@/lib/pacientes/buscar";
 import { revalidatePath } from "next/cache";
-import { contextoAgenda } from "@/lib/agenda/data.server";
+import { avisoDeEstado, avisoDeFecha, avisoInactivo, avisoMismoPaciente, exigeQueLlegueElDia } from "@/lib/agenda/avisos";
+import { ESTADOS_QUE_OCUPAN } from "@/lib/agenda/choques";
+import { cargarConfig, contextoAgenda } from "@/lib/agenda/data.server";
 import { erroresDe, esquemaCita } from "@/lib/agenda/esquemas";
+import { fechaEnZona } from "@/lib/agenda/tiempo";
 import { ESTADOS_CITA, type EstadoCita, type PacienteBusqueda, type ResultadoAgenda } from "@/lib/agenda/tipos";
 import { cargarConfigCampos } from "@/lib/pacientes/data.server";
 import { validarPaciente, type EntradaPaciente } from "@/lib/pacientes/esquema";
@@ -53,12 +56,43 @@ async function sedeParaCita(ctx: NonNullable<Awaited<ReturnType<typeof contextoA
   return (data as string | null) ?? null;
 }
 
-export async function crearCita(entrada: EntradaCita): Promise<ResultadoAgenda<{ id: string }>> {
+type Ctx = NonNullable<Awaited<ReturnType<typeof contextoAgenda>>>;
+const conAvisos = (avisos: string[]): ResultadoAgenda<never> & { ok: false } => ({ ok: false, error: avisos.join(" "), avisos });
+
+/**
+ * Lo que conviene revisar antes de guardar una cita. El cruce con el mismo profesional o el mismo sillón no va aquí:
+ * de ese pregunta la base, según la política de sobrecupo.
+ */
+async function avisosDeCita(ctx: Ctx, c: { patient_id: string; professional_id: string; chair_id: string | null; inicio: string; fin: string }, citaId?: string): Promise<string[]> {
+  let otras = ctx.supabase.from("appointments").select("inicio, fin, chair_id, profesional:professionals(nombre)")
+    .eq("patient_id", c.patient_id).neq("professional_id", c.professional_id).in("estado", [...ESTADOS_QUE_OCUPAN])
+    .lt("inicio", c.fin).gt("fin", c.inicio).order("inicio").limit(5);
+  if (citaId) otras = otras.neq("id", citaId);
+  const [config, paciente, cruces] = await Promise.all([
+    cargarConfig(ctx.supabase),
+    ctx.supabase.from("patients").select("nombres, apellidos, estado").eq("id", c.patient_id).maybeSingle(),
+    otras,
+  ]);
+  const tz = config.timezone;
+  const nombre = paciente.data ? `${paciente.data.nombres} ${paciente.data.apellidos}`.trim() : "El paciente";
+  const avisos: string[] = [];
+  const fecha = avisoDeFecha(c.inicio, fechaEnZona(new Date(), tz), tz);
+  if (fecha) avisos.push(fecha);
+  if (paciente.data?.estado === "inactivo") avisos.push(avisoInactivo(nombre));
+  const filas = (cruces.data ?? []) as unknown as Array<{ inicio: string; fin: string; chair_id: string | null; profesional: { nombre: string } | null }>;
+  const otra = filas.find((x) => !c.chair_id || x.chair_id !== c.chair_id);
+  if (otra) avisos.push(avisoMismoPaciente(nombre, { inicio: otra.inicio, fin: otra.fin, profesional: otra.profesional?.nombre ?? "otro profesional" }, tz));
+  return avisos;
+}
+
+/** Con `confirmado`, la persona ya leyó los avisos y decidió seguir. */
+export async function crearCita(entrada: EntradaCita, confirmado = false): Promise<ResultadoAgenda<{ id: string }>> {
   const ctx = await contextoAgenda();
   if (!ctx) return { ok: false, error: SIN_SESION };
   const r = esquemaCita.safeParse(entrada);
   if (!r.success) return { ok: false, error: "Revisa los datos de la cita.", errores: erroresDe(r.error) };
-  const sede = await sedeParaCita(ctx, r.data.chair_id);
+  const [sede, avisos] = await Promise.all([sedeParaCita(ctx, r.data.chair_id), confirmado ? [] : avisosDeCita(ctx, r.data)]);
+  if (avisos.length) return conAvisos(avisos);
   if (!sede) return { ok: false, error: "La clínica no tiene una sede configurada." };
   const { data, error } = await ctx.supabase.from("appointments")
     .insert({ ...r.data, notas: r.data.notas?.trim() || null, clinic_id: ctx.clinicId, branch_id: sede }).select("id").single();
@@ -68,17 +102,20 @@ export async function crearCita(entrada: EntradaCita): Promise<ResultadoAgenda<{
 }
 
 /** Mover (arrastrar, reprogramar) o editar una cita: la base vuelve a revisar los choques. */
-export async function actualizarCita(id: string, entrada: Omit<EntradaCita, "patient_id">): Promise<ResultadoAgenda> {
+export async function actualizarCita(id: string, entrada: Omit<EntradaCita, "patient_id">, confirmado = false): Promise<ResultadoAgenda> {
   const ctx = await contextoAgenda();
   if (!ctx) return { ok: false, error: SIN_SESION };
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, error: "Cita no válida." };
-  const { data: actual } = await ctx.supabase.from("appointments").select("patient_id").eq("id", id).maybeSingle();
+  const { data: actual } = await ctx.supabase.from("appointments").select("patient_id, professional_id, inicio, fin").eq("id", id).maybeSingle();
   if (!actual) return { ok: false, error: "No encontramos la cita." };
   const r = esquemaCita.safeParse({ ...entrada, patient_id: actual.patient_id });
   if (!r.success) return { ok: false, error: "Revisa los datos de la cita.", errores: erroresDe(r.error) };
   const { patient_id: _omitido, ...cambios } = r.data;
   void _omitido;
-  const sede = await sedeParaCita(ctx, r.data.chair_id);
+  // Cambiar solo las notas, el motivo o el sillón no vuelve a preguntar.
+  const seMueve = Date.parse(actual.inicio) !== Date.parse(r.data.inicio) || Date.parse(actual.fin) !== Date.parse(r.data.fin) || actual.professional_id !== r.data.professional_id;
+  const [sede, avisos] = await Promise.all([sedeParaCita(ctx, r.data.chair_id), confirmado || !seMueve ? [] : avisosDeCita(ctx, r.data, id)]);
+  if (avisos.length) return conAvisos(avisos);
   const { data, error } = await ctx.supabase.from("appointments")
     .update({ ...cambios, notas: cambios.notas?.trim() || null, ...(sede ? { branch_id: sede } : {}) }).eq("id", id).select("id");
   if (error) return mapearError(error);
@@ -88,12 +125,17 @@ export async function actualizarCita(id: string, entrada: Omit<EntradaCita, "pat
 }
 
 /** Confirmar, Llegó, Atender, Atendida, No asistió o Cancelar (con motivo). */
-export async function cambiarEstadoCita(id: string, estado: EstadoCita, motivo?: string): Promise<ResultadoAgenda> {
+export async function cambiarEstadoCita(id: string, estado: EstadoCita, motivo?: string, confirmado = false): Promise<ResultadoAgenda> {
   const ctx = await contextoAgenda();
   if (!ctx) return { ok: false, error: SIN_SESION };
   if (!/^[0-9a-f-]{36}$/i.test(id) || !(ESTADOS_CITA as readonly string[]).includes(estado)) return { ok: false, error: "Cita no válida." };
   const texto = (motivo ?? "").trim().slice(0, 500);
   if (estado === "cancelada" && !texto) return { ok: false, error: "Escribe el motivo de la cancelación.", errores: { motivo: "Escribe el motivo de la cancelación." } };
+  if (!confirmado && exigeQueLlegueElDia(estado)) {
+    const [{ data: cita }, { timezone }] = await Promise.all([ctx.supabase.from("appointments").select("inicio").eq("id", id).maybeSingle(), cargarConfig(ctx.supabase)]);
+    const aviso = cita ? avisoDeEstado(cita.inicio, fechaEnZona(new Date(), timezone), timezone) : null;
+    if (aviso) return conAvisos([aviso]);
+  }
   const { data, error } = await ctx.supabase.from("appointments")
     .update({ estado, ...(estado === "cancelada" ? { motivo_cancelacion: texto } : {}) }).eq("id", id).select("id");
   if (error) return mapearError(error);
